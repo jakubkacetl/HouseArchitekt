@@ -113,6 +113,7 @@ function save() {
   }
 }
 function commit(change) {
+  cancelElementDrag();
   undoStack.push(JSON.stringify(project));
   if (undoStack.length>100) undoStack.shift();
   redoStack.length=0;
@@ -137,17 +138,17 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>$('toast').hidden=true,3500);
 }
-function selected() {
-  if (!selection) return null;
+function selected(hit=selection) {
+  if (!hit) return null;
   const f=getFloor();
-  if (selection.type==='dimension') {
-    const entity=f.dimensions.find(d=>d.id===selection.id);
+  if (hit.type==='dimension') {
+    const entity=f.dimensions.find(d=>d.id===hit.id);
     return entity ? {entity,f} : null;
   }
-  const w=f.walls.find(w=>w.id===(selection.wallId || selection.id));
+  const w=f.walls.find(w=>w.id===(hit.wallId || hit.id));
   if (!w) return null;
-  if (selection.type==='wall') return {entity:w,w,f};
-  const entity=w.openings.find(o=>o.id===selection.id);
+  if (hit.type==='wall') return {entity:w,w,f};
+  const entity=w.openings.find(o=>o.id===hit.id);
   return entity ? {entity,w,f} : null;
 }
 function refresh() {
@@ -369,13 +370,13 @@ const viewport=$('viewport');
 const plan=$('plan'), model=$('model');
 const ctx=plan.getContext('2d');
 const toolHints={
-  select:'Kliknutím vyber zeď, otvor nebo kótu.',
+  select:'Kliknutím vyber prvek. Přetažením posuneš zeď, okno, dveře nebo kótu.',
   wall:'Klikni na začátek a konec zdi. Shift zapne volný úhel.',
   window:'Klikni do zdi a umísti okno.',
   door:'Klikni do zdi a umísti dveře.',
   dimension:'Klikni na první bod kóty.'
 };
-function cancelDraft() {draft=null;hover=null;}
+function cancelDraft() {cancelElementDrag();draft=null;hover=null;}
 function setTool(name) {
   if(view!=='2d') setView('2d');
   tool=name;
@@ -392,6 +393,7 @@ function setView(next) {
 $('view2d').onclick=()=>setView('2d');
 $('view3d').onclick=()=>setView('3d');
 $('showDimensions').onchange=()=>{
+  cancelElementDrag();
   if (!$('showDimensions').checked && selection?.type==='dimension') {
     selection=null;
     renderProperties();
@@ -431,7 +433,7 @@ function refreshControls() {
   $('hint').textContent=controlHint();
   $('help').innerHTML=modelMode
     ? '<dt>Tažení</dt><dd>Otočení modelu</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>0</dt><dd>Výchozí pohled</dd>'
-    : '<dt>Kolečko</dt><dd>Přiblížení</dd><dt>Pravé tlačítko</dt><dd>Posun výkresu</dd><dt>Esc</dt><dd>Zrušit akci</dd><dt>Del</dt><dd>Smazat výběr</dd>';
+    : '<dt>Tažení ve výběru</dt><dd>Posun prvku</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>Pravé tlačítko</dt><dd>Posun výkresu</dd><dt>Esc</dt><dd>Zrušit akci</dd><dt>Del</dt><dd>Smazat výběr</dd>';
   requestDraw();
 }
 function requestDraw() {
@@ -444,7 +446,7 @@ function requestDraw() {
 }
 function resetPlan() {planAnchor=null;Object.assign(planView,{zoom:1,x:0,y:0});}
 function resetModel() {Object.assign(camera,{zoom:1,yaw:-.65,pitch:.63});}
-function fitView() {if(view==='2d') resetPlan();else resetModel();requestDraw();}
+function fitView() {cancelElementDrag();if(view==='2d') resetPlan();else resetModel();requestDraw();}
 $('fit').onclick=fitView;
 $('zoomOut').onclick=()=>zoomBy(1/1.25);
 $('zoomIn').onclick=()=>zoomBy(1.25);
@@ -480,6 +482,7 @@ function planTransform() {
 }
 function freezePlan() {planAnchor??=bounds2(getFloor());}
 function zoomBy(factor,anchor) {
+  cancelElementDrag();
   if (view==='3d') camera.zoom=clamp(camera.zoom*factor,.28,8);
   else {
     const previous=planView.zoom;
@@ -620,9 +623,20 @@ function drawPlan() {
     for(const w of lower.walls) line(tx.p(w.a),tx.p(w.b));
     ctx.setLineDash([]);
   }
-  for(const w of f.walls) drawWall2d(w,tx);
-  for(const w of f.walls) drawOpenings2d(w,tx);
-  if ($('showDimensions').checked) for(const d of f.dimensions) dimension2d(d,tx,selection?.id===d.id);
+  const drag=interaction?.drag;
+  let walls=f.walls;
+  if (drag?.changes && drag.w) {
+    const movedWall=drag.entity===drag.w
+      ? {...drag.w,...drag.changes}
+      : {...drag.w,openings:drag.w.openings.map(o=>o===drag.entity?{...o,...drag.changes}:o)};
+    walls=f.walls.map(w=>w===drag.w?movedWall:w);
+  }
+  for(const w of walls) drawWall2d(w,tx);
+  for(const w of walls) drawOpenings2d(w,tx);
+  if ($('showDimensions').checked) for(const d of f.dimensions) {
+    const shown=d===drag?.entity?{...d,...drag.changes}:d;
+    dimension2d(shown,tx,selection?.id===d.id);
+  }
   if (!hover || tool==='select') return;
   ctx.strokeStyle='#0a835e';
   ctx.fillStyle='#0a835e';
@@ -755,13 +769,74 @@ function updateCursor(p,free) {
   const tx=planTransform(), world=tx.inverse(p);
   $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
+  else if(tool==='select') {
+    if(!interaction) plan.style.cursor=findSelection(world,tx.s)?'grab':'default';
+  }
   else hover={point:snapped(world,tx.s,free)};
   requestDraw();
+}
+
+function movedOpeningOffset(o,w,f,target) {
+  const min=o.width/2,max=distance(w.a,w.b)-min;
+  if(target===o.offset || max<min) return o.offset;
+  const desired=clamp(target,min,max);
+  if (!openingProblem({...o,offset:desired},w,f)) return desired;
+  // If the cursor is over another opening, use the closest available edge.
+  let best=o.offset;
+  const edges=[min,max];
+  for (const other of w.openings) {
+    if (other===o) continue;
+    const separation=(o.width+other.width)/2;
+    edges.push(other.offset-separation,other.offset+separation);
+  }
+  for (const offset of edges) {
+    if (offset<min || offset>max || Math.abs(offset-desired)>=Math.abs(best-desired)) continue;
+    if (!openingProblem({...o,offset},w,f)) best=offset;
+  }
+  return best;
+}
+function updateElementDrag(p) {
+  const {drag,start}=interaction;
+  if (!drag.changes && distance(p,start)<5) return;
+  if (!drag.changes) {
+    selection=drag.selection;
+    renderProperties();
+    plan.style.cursor='grabbing';
+  }
+  const {entity,w,f}=drag;
+  const dx=(p.x-start.x)/drag.scale,dy=(p.y-start.y)/drag.scale;
+  if (entity===w) {
+    const x=clamp(round(dx),-1000-Math.min(w.a.x,w.b.x),1000-Math.max(w.a.x,w.b.x));
+    const y=clamp(round(dy),-1000-Math.min(w.a.y,w.b.y),1000-Math.max(w.a.y,w.b.y));
+    drag.changes={a:point(w.a.x+x,w.a.y+y),b:point(w.b.x+x,w.b.y+y)};
+    drag.moved=x!==0 || y!==0;
+  } else {
+    const u=unit(w?.a??entity.a,w?.b??entity.b);
+    const offset=w
+      ? movedOpeningOffset(entity,w,f,entity.offset+round(dx*u.x+dy*u.y))
+      : clamp(entity.offset+round(dy*u.x-dx*u.y),-50,50);
+    drag.changes={offset};
+    drag.moved=offset!==entity.offset;
+  }
+}
+function cancelElementDrag() {
+  if (!interaction?.drag) return false;
+  const id=interaction.id;
+  interaction=null;
+  if (plan.hasPointerCapture(id)) plan.releasePointerCapture(id);
+  plan.style.cursor='default';
+  requestDraw();
+  return true;
 }
 plan.oncontextmenu=model.oncontextmenu=e=>e.preventDefault();
 plan.onpointerdown=e=>{
   if(interaction || ![0,1,2].includes(e.button)) return;
-  interaction={id:e.pointerId,p:eventPoint(e,plan),pan:e.button!==0 || e.altKey,start:eventPoint(e,plan)};
+  const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
+  interaction={id:e.pointerId,p,pan,start:p};
+  if(!pan && tool==='select') {
+    const tx=planTransform(),hit=findSelection(tx.inverse(p),tx.s);
+    if(hit) interaction.drag={...selected(hit),selection:hit,scale:tx.s};
+  }
   plan.setPointerCapture(e.pointerId);
   if(interaction.pan) plan.style.cursor='grabbing';
 };
@@ -772,14 +847,27 @@ plan.onpointermove=e=>{
     planView.y+=p.y-interaction.p.y;
     interaction.p=p;
   }
+  if(interaction?.id===e.pointerId && interaction.drag) updateElementDrag(p);
   updateCursor(p,e.shiftKey);
 };
 function releasePlan(e,canceled=false) {
   if(interaction?.id!==e.pointerId) return;
   const p=eventPoint(e,plan);
-  if(!canceled && !interaction.pan && distance(p,interaction.start)<9) planClick(p,e.shiftKey);
+  if(!canceled && interaction.drag) updateElementDrag(p);
+  const {drag,pan,start}=interaction;
   interaction=null;
+  if(!canceled && drag?.moved) {
+    if(!drag.w || drag.entity===drag.w) freezePlan();
+    commit(()=>Object.assign(drag.entity,drag.changes));
+  } else if(!canceled && !drag?.changes && !pan && distance(p,start)<9) {
+    planClick(p,e.shiftKey);
+  }
   plan.style.cursor=tool==='select'?'default':'crosshair';
+  if(canceled) {
+    hover=null;
+    $('coordinates').textContent='';
+    requestDraw();
+  } else updateCursor(p,e.shiftKey);
 }
 plan.onpointerup=e=>releasePlan(e);
 plan.onpointercancel=e=>releasePlan(e,true);
@@ -789,6 +877,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && !$('fileMenu').hidden) {setMenu(false);return;}
   if($('dialog').open || ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
   const key=e.key.toLowerCase();
+  if(key==='escape' && cancelElementDrag()) return;
   if(e.ctrlKey || e.metaKey) {
     if(key==='z' || key==='y') {
       e.preventDefault();
