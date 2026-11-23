@@ -39,6 +39,7 @@
         <button data-tool="wall" data-icon-before="wall">Zeď <kbd>Z</kbd></button>
         <button data-tool="window" data-icon-before="window">Okno <kbd>O</kbd></button>
         <button data-tool="door" data-icon-before="door">Dveře <kbd>D</kbd></button>
+        <button data-tool="stair" data-icon-before="stairs">Schodiště <kbd>S</kbd></button>
         <button data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
       </div>
     </section>
@@ -50,13 +51,16 @@
         <button id="view3d" data-icon-before="cube">Model <span>3D</span></button>
       </div>
       <label id="dimensionsToggle" class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
-      <label id="floorsToggle" class="toolbar-check" hidden><input id="showAllFloors" type="checkbox" checked> Všechna podlaží</label>
+      <div id="modelOptions" hidden>
+        <label class="toolbar-check"><input id="showCeilings" type="checkbox" checked> Stropy</label>
+        <label class="toolbar-check"><input id="showAllFloors" type="checkbox" checked> Všechna podlaží</label>
+      </div>
     </div>
     <div class="viewport" id="viewport">
       <canvas id="plan" aria-label="2D půdorys"></canvas>
       <canvas id="model" aria-label="Otočný 3D model domu" hidden></canvas>
       <div class="view-label"><span id="viewIcon" data-icon="layers"></span><strong id="viewTitle"></strong><span id="viewElevation"></span></div>
-      <div id="modelEmpty" class="model-empty" hidden>Přidej zeď v půdorysu a zobrazí se zde 3D model.</div>
+      <div id="modelEmpty" class="model-empty" hidden>Přidej zeď nebo schodiště v půdorysu.</div>
       <div class="scale" id="scale"><span>0</span><i></i><span>1 m</span></div>
       <div class="zoom">
         <button id="zoomOut" class="icon-button" data-icon="minus" aria-label="Oddálit" title="Oddálit"></button>
