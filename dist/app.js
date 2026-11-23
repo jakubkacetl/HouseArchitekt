@@ -573,6 +573,7 @@ function cancelDraft() {
   hover=null;
 }
 function setTool(name) {
+  const revealInstallations=name==='installation' && !installationPanelOpen;
   if(view!=='2d') setView('2d');
   tool=name;
   cancelDraft();
@@ -582,6 +583,7 @@ function setTool(name) {
   } else if (name!=='select') installationPanelOpen=false;
   if (name!=='select') {selection=null;renderProperties();}
   refreshControls();
+  if(revealInstallations) $('installationTools').scrollIntoView({block:'nearest'});
 }
 function setView(next) {
   view=next;

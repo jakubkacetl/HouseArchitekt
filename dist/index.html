@@ -55,6 +55,14 @@
       <div class="installation-controls">
         <label class="field">Systém<select id="installationSystem"></select></label>
         <label class="field">Prvek<select id="installationType"></select></label>
+        <div id="socketGroupOptions" class="field-grid" hidden>
+          <label class="field">Počet zásuvek<select id="socketGroupCount">
+            <option>2</option><option>3</option><option>4</option><option>5</option>
+          </select></label>
+          <label class="field">Uspořádání<select id="socketGroupAngle">
+            <option value="0">Vodorovně</option><option value="90">Svisle</option>
+          </select></label>
+        </div>
         <button id="finishRoute" class="primary" hidden>Dokončit trasu</button>
       </div>
     </section>
