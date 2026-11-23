@@ -43,17 +43,18 @@ function drawPaperScale(context,x,y,scale) {
   context.fillText(metersPerBar.toLocaleString('cs-CZ')+' m',x+size,y+15);
   context.textAlign='left';
 }
-function drawPaperLegend(context,f,right,y) {
-  const present=new Set(installationOn(f).map(e=>e.system));
-  const systems=Object.entries(installationSystems).filter(([id])=>installationVisible.has(id) && present.has(id));
-  context.font='13px system-ui';
-  systems.reverse().forEach(([,system])=>{
-    const x=right-context.measureText(system.label).width;
+function drawPaperLegend(context,entries,left,y,width) {
+  const columnWidth=width/4;
+  context.font='12px system-ui';
+  context.textBaseline='middle';
+  entries.forEach((entry,i)=>{
+    const x=left+(i%4)*columnWidth, lineY=y+Math.floor(i/4)*27;
+    context.save();
+    context.translate(x+15,lineY-1);
+    drawInstallationGlyph(context,entry);
+    context.restore();
     context.fillStyle='#334e46';
-    context.fillText(system.label,x,y);
-    context.fillStyle=system.color;
-    context.fillRect(x-13,y-9,8,8);
-    right=x-27;
+    context.fillText(entry.label,x+35,lineY,columnWidth-40);
   });
 }
 function makePrintSheet() {
@@ -75,7 +76,10 @@ function makePrintSheet() {
   context.font='14px system-ui';
   context.fillText(viewLabel+' · '+floorLabel,margin,margin+44,width-2*margin);
 
-  const artTop=margin+59, artW=width-2*margin, artH=height-artTop-margin-30;
+  const present=new Set(installationOn(f).map(e=>e.system+'.'+e.type));
+  const legend=isModel?[]:installationLegendEntries().filter(e=>installationVisible.has(e.system) && present.has(e.system+'.'+e.type));
+  const legendHeight=Math.max(isModel?0:30,Math.ceil(legend.length/4)*27+5);
+  const artTop=margin+59, artW=width-2*margin, artH=height-artTop-margin-legendHeight;
   context.save();
   context.translate(margin,artTop);
   context.beginPath();
@@ -99,7 +103,7 @@ function makePrintSheet() {
   context.strokeRect(margin,artTop,artW,artH);
   if (!isModel) {
     drawPaperScale(context,margin,artTop+artH+14,scale);
-    drawPaperLegend(context,f,width-margin,artTop+artH+21);
+    drawPaperLegend(context,legend,margin+150,artTop+artH+16,artW-150);
   }
   return canvas;
 }

@@ -2,27 +2,30 @@
 
 const installationSystems={
   electricity:{label:'Elektro',color:'#8050a1',types:{
-    cable:['Kabelová trasa','route'],panel:['Rozvaděč','point','RZ'],socket:['Zásuvka','point','Z'],
-    switch:['Vypínač','point','V'],light:['Svítidlo','point','SV'],junction:['Krabice','point','K'],data:['Datová zásuvka','point','D']
+    cable:['Kabelová trasa','route'],panel:['Rozvaděč','point'],socket:['Zásuvka','point'],
+    switch:['Vypínač','point'],light:['Svítidlo','point'],junction:['Krabice','point'],data:['Datová zásuvka','point']
   }},
   water:{label:'Voda',color:'#14699e',types:{
-    cold:['Studená voda','route'],hot:['Teplá voda','route',null,'#b93258'],circulation:['Cirkulace','route',null,'#905171'],
-    outlet:['Vývod vody','point','VV'],valve:['Uzávěr','point','U'],riser:['Stoupačka vody','point','ST']
+    cold:['Studená voda','route'],hot:['Teplá voda','route','#b93258'],circulation:['Cirkulace teplé vody','route','#905171'],
+    outlet:['Vývod vody','point'],valve:['Uzávěr vody','point'],riser:['Stoupačka vody','point']
   }},
   drain:{label:'Odpad',color:'#76513c',types:{
-    sewer:['Odpadní potrubí','route'],fixture:['Napojení zařizovacího předmětu','point','NP'],
-    drain:['Vpusť','point','VP'],riser:['Odpadní stoupačka','point','ST'],cleanout:['Čisticí kus','point','Č']
+    sewer:['Odpadní potrubí','route'],fixture:['Napojení zařizovacího předmětu','point'],
+    drain:['Podlahová vpusť','point'],riser:['Odpadní stoupačka','point'],cleanout:['Čisticí kus','point']
   }},
   radiator:{label:'Radiátory',color:'#a44119',types:{
-    supply:['Přívod topení','route'],return:['Zpátečka topení','route',null,'#545d9d'],
-    radiator:['Radiátor','point','R'],manifold:['Rozdělovač radiátorů','point','RL']
+    supply:['Přívod topení','route'],return:['Zpátečka topení','route','#545d9d'],
+    radiator:['Radiátor','point'],manifold:['Rozdělovač radiátorů','point']
   }},
   underfloor:{label:'Podlahové topení',color:'#08766e',types:{
-    zone:['Vytápěná plocha','area'],manifold:['Rozdělovač podlahového topení','point','RP'],
-    feed:['Přívod k rozdělovači','route'],return:['Zpátečka k rozdělovači','route',null,'#545d9d']
+    zone:['Vytápěná plocha','area'],manifold:['Rozdělovač podlahového topení','point'],
+    feed:['Přívod k rozdělovači','route'],return:['Zpátečka k rozdělovači','route','#545d9d']
   }}
 };
 const installationVisible=new Set(Object.keys(installationSystems));
+const installationInk=e=>installationType(e)[2]??installationSystems[e.system].color;
+const installationDash=e=>e.type==='return' || e.type==='circulation'?[8,3,2,3]:[];
+const installationLineLabel=e=>e.system==='water'?{cold:'SV',hot:'TV',circulation:'C'}[e.type]??'':'';
 let installationPanelOpen=false;
 const installationLimit=500;
 const installationPointsMax=40;
@@ -139,7 +142,7 @@ function renderInstallationProperties(e) {
       '<label class="field wide">Směr řad<select name="direction"><option value="x"'+(e.direction==='x'?' selected':'')+
       '>Podél X</option><option value="y"'+(e.direction==='y'?' selected':'')+'>Podél Y</option></select></label>');
   } else if (shape==='route') {
-    let measurements=e.system==='electricity'?'':installationOptional('size','Průměr / DN (mm)',e.size,1,2000);
+    let measurements=e.system==='electricity'?'':installationOptional('size',e.system==='drain'?'Jmenovitá světlost (DN)':'Průměr (mm)',e.size,1,2000);
     if (e.system==='drain') measurements+=numberField('slope','Spád (%)',e.slope,0,100)+
       installationOptional('invert','Dno na začátku vůči podlaze (m)',e.invert,-500,500,.001);
     if (measurements) fields+=grid(measurements);
@@ -208,6 +211,7 @@ function initInstallations() {
   system.onchange=updateTypes;
   type.onchange=changeType;
   $('finishRoute').onclick=finishInstallationRoute;
+  $('showInstallationLegend').onclick=showInstallationLegend;
   $('closeInstallationTools').onclick=()=>{
     installationPanelOpen=false;
     setTool('select');
@@ -380,12 +384,12 @@ function drawInstallationArea(e,tx,active,preview=false) {
 function drawInstallationRoute(e,tx,active,preview=false) {
   const points=e.points.map(tx.p);
   if(points.length<2) return;
-  const config=installationType(e),color=config[3]??installationSystems[e.system].color;
+  const color=installationInk(e);
   ctx.save();
   ctx.strokeStyle=color;
   ctx.lineWidth=active?3.4:2;
   ctx.lineJoin='round';
-  if(preview || e.system==='electricity') ctx.setLineDash([6,4]);
+  ctx.setLineDash(preview?[6,4]:installationDash(e));
   ctx.beginPath();
   ctx.moveTo(points[0].x,points[0].y);
   for(const p of points.slice(1)) ctx.lineTo(p.x,p.y);
@@ -404,21 +408,21 @@ function drawInstallationRoute(e,tx,active,preview=false) {
     ctx.fillStyle=color;
     for(const p of points) {ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();}
   }
-  if(e.name && !preview) {
+  const label=[installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',e.name].filter(Boolean).join(' · ');
+  if(label && !preview) {
     ctx.fillStyle=color;
     ctx.font='600 11px system-ui';
-    ctx.fillText(e.name,points[0].x+5,points[0].y-5,110);
+    ctx.fillText(label,points[0].x+5,points[0].y-5,130);
   }
   ctx.restore();
 }
 function drawInstallationPoint(e,tx,active) {
-  const p=tx.p(e.p),color=installationSystems[e.system].color;
+  const p=tx.p(e.p),color=installationInk(e);
   ctx.save();
   ctx.translate(p.x,p.y);
   ctx.strokeStyle=color;
   ctx.fillStyle='#fff';
   ctx.lineWidth=active?2.5:1.5;
-  const code=installationType(e)[2];
   if(e.system==='radiator' && e.type==='radiator') {
     const length=Math.max(20,e.length*tx.s),depth=Math.max(9,e.depth*tx.s);
     ctx.save();
@@ -427,17 +431,7 @@ function drawInstallationPoint(e,tx,active) {
     ctx.strokeRect(-length/2,-depth/2,length,depth);
     for(let i=1;i<7;i++) line(point(-length/2+length*i/7,-depth/2),point(-length/2+length*i/7,depth/2));
     ctx.restore();
-  } else {
-    ctx.beginPath();
-    ctx.arc(0,0,10,0,Math.PI*2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle=color;
-    ctx.font='700 9px system-ui';
-    ctx.textAlign='center';
-    ctx.textBaseline='middle';
-    ctx.fillText(code,0,0);
-  }
+  } else drawInstallationGlyph(ctx,e,active);
   if(e.name) {
     ctx.fillStyle=color;
     ctx.font='600 11px system-ui';
@@ -459,4 +453,89 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
     drawInstallationRoute({system,type,points},tx,true,true);
   }
   if(shape==='area' && hover?.point) drawInstallationArea({a:draft.a,b:hover.point},tx,true,true);
+}
+
+// Electrical symbols follow the architectural installation drawings in IEC 60617.
+// Water, drainage and heating line styles and labels follow common Czech drawing legends.
+const markerShapes={
+  electricity:{
+    panel:['M-10-6H10V6H-10Z','M-10 6L10-6V6Z'],
+    socket:['M-7 3A7 7 0 0 1 7 3M0-9V-4'],
+    switch:['M2 3a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0M1 0l7-7'],
+    light:['M-10 0H10M-7-5V5M7-5V5'],
+    junction:['M7 0a7 7 0 1 1-14 0a7 7 0 1 1 14 0'],
+    data:['M-7 1Q0-10 7 1L0 7Z','', 'TD']
+  },
+  water:{
+    outlet:['M-8 6V1H6V7M-4-3H6M1-3V1'],
+    valve:['M-11 0H-8M8 0H11M-8-5L8 5V-5L-8 5Z'],
+    riser:['M6 0a6 6 0 1 1-12 0a6 6 0 1 1 12 0M-5 5L5-5','','V']
+  },
+  drain:{
+    fixture:['M-10 0H1M1-4V4M1-4H8M1 4H8'],
+    drain:['M-7-7H7V7H-7Z M-4-6V6M0-6V6M4-6V6M-6-3H6M-6 3H6'],
+    riser:['M7 0a7 7 0 1 1-14 0a7 7 0 1 1 14 0','M2 0a2 2 0 1 1-4 0a2 2 0 1 1 4 0','K'],
+    cleanout:['M-12 0H-8M8 0H12M-8-6H8V6H-8Z','','ČT']
+  },
+  radiator:{
+    manifold:['M-9-5H9V5H-9Z M-6-5V-9M0-5V-9M6-5V-9M-6 5V9M0 5V9M6 5V9','','R/S']
+  },
+  underfloor:{
+    manifold:['M-9-5H9V5H-9Z M-6-5V-9M0-5V-9M6-5V-9M-6 5V9M0 5V9M6 5V9','','R/S']
+  }
+};
+const glyphPaths=new Map();
+function installationPath(d) {
+  if(!glyphPaths.has(d)) glyphPaths.set(d,new Path2D(d));
+  return glyphPaths.get(d);
+}
+function drawInstallationGlyph(context,e,active=false) {
+  const shape=installationType(e)[1],color=installationInk(e);
+  context.save();
+  context.lineWidth=active?2.1:1.4;
+  context.lineJoin='round';
+  context.lineCap='round';
+  context.strokeStyle=color;
+  context.fillStyle=color;
+  let d,fill,tag;
+  if(shape==='route') {
+    context.setLineDash(installationDash(e));
+    d='M-13 0H13';
+    if(e.system==='drain') d+='M-2-4L4 0L-2 4';
+  } else if(shape==='area') d='M-10 6V-4Q-10-7-7-7Q-4-7-4-4V4Q-4 7-1 7Q2 7 2 4V-4Q2-7 5-7Q8-7 8-4V6';
+  else if(e.type==='radiator') d='M-12-5H12V5H-12Z M-8-5V5M-4-5V5M0-5V5M4-5V5M8-5V5';
+  else [d,fill,tag]=markerShapes[e.system][e.type];
+  const path=installationPath(d);
+  if(shape==='point') {
+    context.fillStyle='#fff';
+    context.fill(path);
+  }
+  context.stroke(path);
+  context.fillStyle=color;
+  if(fill) context.fill(installationPath(fill));
+  if(tag) {
+    context.font='700 8px system-ui';
+    context.textAlign='center';
+    context.textBaseline='middle';
+    const y=e.type==='data'?-1:e.type==='riser'?12:0;
+    context.fillText(tag,0,y);
+  }
+  context.restore();
+}
+function installationLegendEntries() {
+  return Object.entries(installationSystems).flatMap(([system,meta])=>Object.entries(meta.types).map(([type,[label]])=>({system,type,label})));
+}
+function showInstallationLegend() {
+  const entries=installationLegendEntries();
+  const groups=Object.entries(installationSystems).map(([system,meta])=>'<section><h3>'+meta.label+'</h3><ul>'+
+    entries.filter(e=>e.system===system).map(e=>'<li><canvas width="76" height="60" aria-hidden="true"></canvas>'+e.label+'</li>').join('')+
+    '</ul></section>').join('');
+  openDialog('Legenda instalací','<div class="installation-legend">'+groups+'</div>'+
+    '<p class="form-note">Elektro: <a href="https://agenturacas.gov.cz/wp-content/uploads/Graficke-znacky-na-schematech.pdf" target="_blank" rel="noopener">podklady IEC 60617</a>. Čáry a popisy rozvodů jsou uvedené v legendě výkresu.</p>',
+  'Zavřít',()=>{});
+  [...$('dialogFields').querySelectorAll('canvas')].forEach((canvas,i)=>{
+    const context=canvas.getContext('2d');
+    context.setTransform(2,0,0,2,38,28);
+    drawInstallationGlyph(context,entries[i]);
+  });
 }

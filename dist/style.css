@@ -89,7 +89,8 @@ label.field{display:flex;flex-direction:column;gap:4px;color:#38564e;font-size:1
 .installation-controls{display:grid;gap:9px;padding:0 12px 12px}
 .installation-visibility{position:relative;z-index:1;font-size:14px}
 .installation-visibility summary,.route-points summary,.loop-details summary{cursor:pointer;color:var(--accent);font-weight:600}
-#installationLayers{position:absolute;top:calc(100% + 8px);right:0;display:grid;gap:5px;min-width:190px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 5px 15px #24433823}
+.installation-menu{position:absolute;top:calc(100% + 8px);right:0;display:grid;gap:8px;min-width:190px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 5px 15px #24433823}
+#installationLayers{display:grid;gap:5px}
 .installation-layer{display:flex;gap:7px;align-items:center;white-space:nowrap}
 .installation-layer span{border-left:3px solid var(--layer-color);padding-left:7px}
 #installationForm>.field-grid+.field-grid{margin-top:9px}
@@ -98,7 +99,14 @@ label.field{display:flex;flex-direction:column;gap:4px;color:#38564e;font-size:1
 .loop-details ol{margin:7px 0;padding-left:24px;max-height:240px;overflow:auto}
 .loop-details li{padding:2px 0}
 .loop-details small{color:var(--muted);font-size:.82em}
-@media(max-width:530px){#installationTools{grid-column:1/-1}#installationLayers{left:0;right:auto}}
+.installation-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px 18px}
+.installation-legend h3{font-size:14px;margin:8px 0 5px}
+.installation-legend ul{list-style:none;padding:0;margin:0}
+.installation-legend li{display:flex;align-items:center;gap:5px;font-size:14px}
+.installation-legend canvas{position:static;width:38px;height:30px;flex:none}
+dialog:has(.installation-legend){width:min(700px,calc(100% - 26px))}
+dialog:has(.installation-legend) #cancelDialog{display:none}
+@media(max-width:530px){#installationTools{grid-column:1/-1}.installation-menu{right:0}}
 .form-note{font-size:13px;line-height:1.45;color:var(--muted);margin:8px 0}
 .form-error{font-size:13px;color:#a52927;margin:8px 0}
 .form-error:empty{display:none}

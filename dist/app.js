@@ -12,6 +12,7 @@ const icons = {
   pointer:'m5 3 14 10-7 1-4 6z',wall:'M3 5h18v14H3z M3 12h18 M12 5v7 M8 12v7 M16 12v7',
   window:'M4 4h16v16H4z M12 4v16 M4 12h16',door:'M4 21h16 M7 21V4h10v17 M14 13h.01',
   stairs:'M3 19h5v-5h5V9h5V4h3',
+  chimney:'M6 4h12v4H6z M7 8v12h10V8 M7 15h10 M12 8v7',
   installation:'M6 3v5a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v7 M3 3h6 M15 21h6',
   ruler:'m3 15 12-12 6 6L9 21z M7 11l3 3 M11 7l3 3 M15 3l3 3',
   plan:'M4 4h16v16H4z M4 11h9 M13 4v7 M10 20v-5h10',
@@ -90,9 +91,12 @@ function stairMetrics(s,f,run=distance(s.a,s.b)) {
 function openingProblem(o,w,f) {
   if (o.offset-o.width/2 < -.00001 || o.offset+o.width/2 > distance(w.a,w.b)+.00001) return 'Otvor musí ležet celý uvnitř zdi.';
   if (o.sill+o.height > wallHeight(w,f)+.00001) return 'Otvor přesahuje výšku zdi.';
-  if (w.openings.some(other=>other.id!==o.id &&
-    Math.abs(other.offset-o.offset)<(other.width+o.width)/2-.00001 &&
-    other.sill<o.sill+o.height-.00001 && o.sill<other.sill+other.height-.00001)) return 'Otvor se překrývá s jiným otvorem.';
+  if (!validOpeningVariant(o)) return 'Zkontroluj šířku dveří, šířku okna a výšku parapetu.';
+  const parts=openingParts(o);
+  if (w.openings.some(other=>other.id!==o.id && openingParts(other).some(b=>parts.some(a=>
+    a.left<b.right-.00001 && b.left<a.right-.00001 && a.low<b.top-.00001 && b.low<a.top-.00001)))) {
+    return 'Otvor se překrývá s jiným otvorem.';
+  }
   return '';
 }
 function validProject(p) {
@@ -105,16 +109,18 @@ function validProject(p) {
       f.installations.every(e=>validInstallation(e) && unique(e.id))))
     && (f.ceiling===undefined || (Array.isArray(f.ceiling) && f.ceiling.length<=16
       && f.ceiling.every(layer=>layer && validName(layer.name) && Number.isInteger(layer.mm) && finite(layer.mm,1,2000))))
+    && (f.chimneys===undefined || (Array.isArray(f.chimneys) && f.chimneys.length<=100 &&
+      f.chimneys.every(c=>validChimney(c) && unique(c.id))))
     && (f.stairs===undefined || (Array.isArray(f.stairs) && f.stairs.length<=100
       && f.stairs.every(s=>s && unique(s.id) && validPoint(s.a) && validPoint(s.b) && distance(s.a,s.b)>=.09999
         && finite(s.width,.1,20) && Number.isInteger(s.rises) && finite(s.rises,2,200) && floorLevels.get(s.toFloorId)>f.z)))
     && Array.isArray(f.walls) && f.walls.length<=600 && Array.isArray(f.dimensions) && f.dimensions.length<=600
     && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=.05 && finite(d.offset,-50,50))
-    && f.walls.every(w=>w && unique(w.id) && validPoint(w.a) && validPoint(w.b) && distance(w.a,w.b)>=.05
+    && f.walls.every(w=>w && unique(w.id) && validPoint(w.a) && validPoint(w.b) && distance(w.a,w.b)>=.04999
       && finite(w.thickness,.03,5) && (w.height==null || finite(w.height,.05,30))
       && Array.isArray(w.openings) && w.openings.length<=30
       && w.openings.every(o=>o && unique(o.id) && ['window','door'].includes(o.type) && finite(o.offset,0,3000)
-        && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && (o.type!=='door' || o.sill===0))
+        && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o))
       && w.openings.every(o=>!openingProblem(o,w,f))));
 }
 function readProject() {
@@ -170,8 +176,8 @@ function toast(message) {
 function selected(hit=selection) {
   if (!hit) return null;
   const f=getFloor();
-  if (hit.type==='dimension' || hit.type==='stair' || hit.type==='installation') {
-    const list=hit.type==='installation'?installationOn(f):hit.type==='stair'?stairsOn(f):f.dimensions;
+  if (hit.type==='dimension' || hit.type==='stair' || hit.type==='installation' || hit.type==='chimney') {
+    const list={installation:installationOn(f),stair:stairsOn(f),dimension:f.dimensions,chimney:chimneysOn(f)}[hit.type];
     const entity=list.find(d=>d.id===hit.id);
     return entity ? {entity,f} : null;
   }
@@ -263,7 +269,8 @@ function renderProperties() {
   const {entity,w}=current;
   const type=selection.type;
   if (type==='installation') {renderInstallationProperties(entity);return;}
-  const geometryStep=type==='stair'?.001:.01;
+  if (type==='chimney') {renderChimneyProperties(entity,f);return;}
+  const geometryStep=type==='dimension'?.01:.001;
   let fields, note='';
   if (type==='wall' || type==='dimension' || type==='stair') {
     const length=distance(entity.a,entity.b);
@@ -271,7 +278,7 @@ function renderProperties() {
     fields+=numberField('length',type==='stair'?'Délka ramene (m)':'Délka (m)',length,type==='stair'?.1:.05,2829,true,geometryStep);
     if (type==='wall') {
       fields+=numberField('thickness','Tloušťka (m)',entity.thickness,.03,5)+numberField('wallHeight','Výška stěny (m)',entity.height,.05,30,false,.001);
-      note='Výška podlaží je '+levelFormat.format(f.height)+' m. Prázdná výška stěny ji převezme.';
+      note='Tažením čtvercového úchytu zkrátíš nebo prodloužíš úsek. Prázdná výška převezme výšku podlaží.';
     } else if (type==='dimension') {
       fields+=numberField('offset','Odsazení (m)',entity.offset,-50,50);
       note='Záporné odsazení přesune kótu na druhou stranu.';
@@ -279,13 +286,17 @@ function renderProperties() {
       fields+=numberField('width','Šířka (m)',entity.width,.1,20)+numberField('rises','Počet výšek',entity.rises,2,200,false,1);
     }
   } else {
-    fields=numberField('width','Šířka (m)',entity.width,.05,30)+numberField('height','Výška (m)',entity.height,.05,30)
-      +numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true);
-    if (type==='window') fields+=numberField('sill','Parapet od podlahy (m)',entity.sill,0,30,true);
+    fields=numberField('width','Šířka (m)',entity.width,.05,30,false,.001)+numberField('height','Výška (m)',entity.height,.05,30,false,.001)
+      +numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
+    if (type==='window') fields=openingVariantFields(entity)+fields;
   }
-  $('properties').innerHTML='<strong class="inspector-title">'+labels[type]+'</strong><form id="propertyForm">'+grid(fields)+
+  const title=type==='window'?windowVariants[windowVariant(entity)]:labels[type];
+  $('properties').innerHTML='<strong class="inspector-title">'+title+'</strong><form id="propertyForm">'+grid(fields)+
     (type==='stair'?'<div id="stairMetrics"></div>':'')+(note?'<p class="form-note">'+note+'</p>':'')+
-    '<p class="form-error" id="propertyError" role="alert"></p><div class="form-actions"><button class="primary">Použít</button><button id="deleteElement" type="button" class="danger">Smazat</button></div></form>';
+    '<p class="form-error" id="propertyError" role="alert"></p><div class="form-actions"><button class="primary">Použít</button><button id="deleteElement" type="button" class="danger">Smazat</button></div></form>'+
+    (type==='wall'?'<div class="form-actions"><button id="splitWall" type="button" class="secondary">Rozdělit stěnu</button></div>':'');
+  if (type==='wall') $('splitWall').onclick=()=>wallSplitDialog(f,entity);
+  if (type==='window') bindOpeningVariant($('propertyForm'));
   // Keep endpoint edits and the displayed length synchronized.
   if (type==='wall' || type==='dimension' || type==='stair') {
     const form=$('propertyForm');
@@ -337,7 +348,12 @@ function renderProperties() {
         changes.rises=n('rises');
       } else changes.offset=n('offset');
     } else {
-      changes={offset:n('offset'),width:n('width'),height:n('height'),sill:type==='window'?n('sill'):0};
+      changes={offset:n('offset'),width:n('width'),height:n('height'),sill:0};
+      if(type==='window') {
+        const variant=values.get('variant');
+        Object.assign(changes,{variant,sill:isBalcony(variant)?0:n('sill'),doorWidth:isAssembly(variant)?n('doorWidth'):null,
+          windowSill:isAssembly(variant)?n('windowSill'):null});
+      }
       error=openingProblem({...entity,...changes},w,f);
     }
     if (error) {$('propertyError').textContent=error;return;}
@@ -349,7 +365,7 @@ function deleteSelection() {
   const current=selected();
   if (!current) return;
   const {entity,w,f}=current;
-  const listByType={wall:f.walls,dimension:f.dimensions,stair:stairsOn(f),installation:installationOn(f)};
+  const listByType={wall:f.walls,dimension:f.dimensions,stair:stairsOn(f),installation:installationOn(f),chimney:chimneysOn(f)};
   const list=listByType[selection.type]??w.openings;
   commit(()=>{list.splice(list.indexOf(entity),1);selection=null;});
 }
@@ -547,9 +563,15 @@ const toolHints={
   window:'Klikni do zdi a umísti okno.',
   door:'Klikni do zdi a umísti dveře.',
   stair:'Klikni na spodní začátek schodiště.',
+  chimney:'Klikni na první roh komína.',
   dimension:'Klikni na první bod kóty.'
 };
-function cancelDraft() {cancelElementDrag();draft=null;hover=null;}
+function cancelDraft() {
+  cancelElementDrag();
+  if(tool==='split') tool='select';
+  draft=null;
+  hover=null;
+}
 function setTool(name) {
   if(view!=='2d') setView('2d');
   tool=name;
@@ -584,6 +606,8 @@ for(const b of $('tools').querySelectorAll('button')) b.onclick=()=>setTool(b.da
 function controlHint() {
   if (view==='3d') return 'Tažením otáčej modelem. Kolečkem přibližuj.';
   if (tool==='installation') return installationHint();
+  if (tool==='split') return 'Klikni do vybrané stěny v místě rozdělení. Esc akci zruší.';
+  if (tool==='chimney' && draft) return 'Klikni na protilehlý roh komína.';
   if (tool==='wall' && draft) return 'Klikni na konec zdi. Esc zruší kreslení.';
   if (tool==='stair' && draft) return 'Klikni na horní konec schodiště. Cíl je nejbližší vyšší podlaží.';
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
@@ -645,9 +669,18 @@ function bounds2(f,visibleOnly=false) {
   for(const w of f.walls) {
     const lw=w.thickness/2;
     for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
+    if (visibleOnly) {
+      const u=unit(w.a,w.b),n=point(-u.y,u.x);
+      for(const part of w.openings.flatMap(openingParts)) {
+        if(part.role==='window') continue;
+        const reach=lw+(part.right-part.left)/part.leaves;
+        for(const edge of [part.left,part.right]) points.push(offsetPoint(offsetPoint(w.a,u,edge),n,-reach));
+      }
+    }
   }
   if ($('showDimensions').checked) for(const d of f.dimensions) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
+  for (const c of chimneysOn(f)) points.push(c.a,c.b);
   for (const e of installationOn(f)) {
     if (!visibleOnly || installationVisible.has(e.system)) points.push(...installationBounds(e));
   }
@@ -796,23 +829,44 @@ function drawOpenings2d(w,tx,chosen) {
   ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
   for (const o of w.openings) {
     const active=chosen?.id===o.id;
-    const width=o.width*tx.s;
-    const left=o.offset*tx.s-width/2;
-    ctx.fillStyle=o.type==='window'?'#cde9eb':'#f3f8f5';
-    ctx.fillRect(left,-t/2-1,width,t+2);
-    ctx.lineWidth=active?2:1.2;
-    ctx.strokeStyle=active?'#058260':o.type==='window'?'#367d91':'#638779';
-    if (o.type==='window') {
-      ctx.strokeRect(left,-t/2,width,t);
-      line(point(left,0),point(left+width,0));
-    } else {
-      line(point(left,-t/2),point(left,-t/2-width));
-      ctx.beginPath();
-      ctx.arc(left,-t/2,width,-Math.PI/2,0);
-      ctx.stroke();
+    const parts=openingParts(o);
+    for(const part of parts) {
+      const left=part.left*tx.s,right=part.right*tx.s,width=right-left;
+      ctx.fillStyle=part.role==='window'?'#cde9eb':'#f3f8f5';
+      ctx.fillRect(left,-t/2-1,width,t+2);
+      ctx.lineWidth=active?2:1.2;
+      ctx.strokeStyle=active?'#058260':part.role==='door'?'#638779':'#367d91';
+      if(part.role==='window') {
+        ctx.strokeRect(left,-t/2,width,t);
+        const glass=Math.max(0,(t-2)/6);
+        for(const y of glass>.6?[-glass,glass]:[0]) line(point(left,y),point(right,y));
+        for(let i=1;i<part.leaves;i++) {
+          const x=left+i*width/part.leaves;
+          line(point(x,-t/2),point(x,t/2));
+        }
+        if(part.leaves===1 && t>3 && width>12) {
+          const mid=left+width/2;
+          line(point(mid-4,glass),point(mid+4,-glass));
+        }
+      } else {
+        const leafWidth=width/part.leaves;
+        doorSwing2d(left,-t/2,leafWidth,1);
+        if(part.leaves===2) doorSwing2d(right,-t/2,leafWidth,-1);
+        if(part.role==='balcony') ctx.strokeRect(left,-t/2,width,t);
+      }
     }
-    if (active) ctx.strokeRect(left,-t/2,width,t);
+    if (active) ctx.strokeRect(o.offset*tx.s-o.width*tx.s/2,-t/2,o.width*tx.s,t);
   }
+  ctx.restore();
+}
+function doorSwing2d(x,y,width,direction) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(direction,1);
+  line(point(0,0),point(0,-width));
+  ctx.beginPath();
+  ctx.arc(0,0,width,-Math.PI/2,0);
+  ctx.stroke();
   ctx.restore();
 }
 function drawGrid(w,h,tx,background) {
@@ -863,6 +917,10 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   for(const w of walls) drawWall2d(w,tx,chosen);
   for(const w of walls) drawOpenings2d(w,tx,chosen);
+  for(const c of chimneysOn(f)) {
+    const shown=c===drag?.entity?{...c,...drag.changes}:c;
+    drawChimney(shown,tx,chosen?.id===c.id);
+  }
   for(const s of incomingStairs(f)) stair2d(s,tx,{cutout:true});
   for(const s of stairsOn(f)) {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
@@ -872,6 +930,10 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   if ($('showDimensions').checked) for(const d of f.dimensions) {
     const shown=d===drag?.entity?{...d,...drag.changes}:d;
     dimension2d(shown,tx,chosen?.id===d.id);
+  }
+  if (chosen?.type==='wall') {
+    const chosenWall=walls.find(w=>w.id===chosen.id);
+    if(chosenWall) drawWallHandles(chosenWall,tx);
   }
   if (interactive) drawPlanDraft(tx);
   return bar;
@@ -900,6 +962,7 @@ function drawPlanDraft(tx) {
     ctx.fillText(meters(distance(draft.a,hover.point)),end.x+12,end.y-10);
   }
   if (draft && tool==='stair') stair2d({a:draft.a,b:hover.point,width:.95},tx,{preview:true});
+  if (draft && tool==='chimney') drawChimney({a:draft.a,b:hover.point,flues:1},tx,false,true);
   if (draft && tool==='dimension') {
     if (draft.b) dimension2d({...draft,offset:signedOffset(draft.a,draft.b,hover.point)},tx,true,true);
     else dimension2d({a:draft.a,b:hover.point,offset:0},tx,true,true);
@@ -950,8 +1013,13 @@ function candidate(p,scale) {
 }
 function findSelection(p,scale) {
   const f=getFloor();
+  if(wallEndAt(f,p,scale)) return selection;
   const installation=hitInstallation(p,scale,f);
   if (installation) return installation;
+  for(const c of [...chimneysOn(f)].reverse()) {
+    const [a,,b]=chimneyOutline(c),tol=4/scale;
+    if(p.x>=a.x-tol && p.x<=b.x+tol && p.y>=a.y-tol && p.y<=b.y+tol) return {type:'chimney',id:c.id};
+  }
   for(const w of f.walls) {
     const onWall=nearest(p,w.a,w.b);
     if(onWall.d>Math.max(w.thickness/2,6/scale)) continue;
@@ -990,8 +1058,16 @@ function planClick(relative,free) {
   if(tool==='select') {selection=findSelection(p,tx.s);renderProperties();requestDraw();return;}
   if(tool==='installation') {installationClick(p,free,f);return;}
   if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
+  if(tool==='split') {
+    const split=splitPlacement(p,tx.s);
+    if(!split) {toast('Klikni do vybrané stěny.');return;}
+    const error=splitWall(f,split.w,split.offset);
+    if(error) toast(error);
+    return;
+  }
   const end=snapped(p,tx.s,free);
   if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
+  if(tool==='chimney') {chimneyClick(f,end);return;}
   if(tool==='stair') {
     const upper=nextFloor(f);
     if(!upper) {toast('Nejdřív přidej vyšší podlaží, ke kterému schodiště povede.');return;}
@@ -1038,6 +1114,7 @@ function updateCursor(p,free) {
   $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
   else if(tool==='installation') hover={point:installationSnap(world,free)};
+  else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
   else if(tool==='select') {
     if(!interaction) plan.style.cursor=findSelection(world,tx.s)?'grab':'default';
   }
@@ -1055,8 +1132,9 @@ function movedOpeningOffset(o,w,f,target) {
   const edges=[min,max];
   for (const other of w.openings) {
     if (other===o) continue;
-    const separation=(o.width+other.width)/2;
-    edges.push(other.offset-separation,other.offset+separation);
+    for(const part of openingParts(o)) for(const fixed of openingParts(other)) {
+      edges.push(o.offset+fixed.left-part.right,o.offset+fixed.right-part.left);
+    }
   }
   for (const offset of edges) {
     if (offset<min || offset>max || Math.abs(offset-desired)>=Math.abs(best-desired)) continue;
@@ -1076,7 +1154,9 @@ function updateElementDrag(p) {
   const dx=(p.x-start.x)/drag.scale,dy=(p.y-start.y)/drag.scale;
   if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy));
-  } else if (entity===w || drag.selection.type==='stair') {
+  } else if (drag.end) {
+    Object.assign(drag,wallLengthDrag(w,drag.end,dx,dy));
+  } else if (entity===w || drag.selection.type==='stair' || drag.selection.type==='chimney') {
     const {a,b}=entity;
     const x=clamp(round(dx),-1000-Math.min(a.x,b.x),1000-Math.max(a.x,b.x));
     const y=clamp(round(dy),-1000-Math.min(a.y,b.y),1000-Math.max(a.y,b.y));
@@ -1106,8 +1186,8 @@ plan.onpointerdown=e=>{
   const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
   interaction={id:e.pointerId,p,pan,start:p};
   if(!pan && tool==='select') {
-    const tx=planTransform(),hit=findSelection(tx.inverse(p),tx.s);
-    if(hit) interaction.drag={...selected(hit),selection:hit,scale:tx.s};
+    const tx=planTransform(),world=tx.inverse(p),hit=findSelection(world,tx.s);
+    if(hit) interaction.drag={...selected(hit),selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s)};
   }
   plan.setPointerCapture(e.pointerId);
   if(interaction.pan) plan.style.cursor='grabbing';
@@ -1170,7 +1250,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(key==='delete' && selection) {e.preventDefault();deleteSelection();}
-  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',s:'stair',i:'installation'};
+  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',s:'stair',i:'installation',c:'chimney'};
   if(shortcuts[key]) setTool(shortcuts[key]);
 });
 new ResizeObserver(requestDraw).observe(viewport);
@@ -1211,30 +1291,31 @@ function wallMesh(faces,w,f) {
   const len=distance(w.a,w.b),t=w.thickness/2,u=unit(w.a,w.b);
   const toWorld=(x,y,z)=>vertex(w.a.x+u.x*x-u.y*y,w.a.y+u.y*x+u.x*y,z+f.z);
   const minX=-t,maxX=len+t;
-  const edge = o => [o.offset-o.width/2,o.offset+o.width/2];
-  const cuts=[...new Set([minX,maxX,...w.openings.flatMap(edge)])].sort((a,b)=>a-b);
+  const parts=w.openings.flatMap(openingParts);
+  const cuts=[...new Set([minX,maxX,...parts.flatMap(p=>[p.left,p.right])])].sort((a,b)=>a-b);
   const material=f.z<-.01?colors.lower:f.z>.01?colors.upper:colors.wall;
   for(let i=1;i<cuts.length;i++) {
     const left=cuts[i-1],right=cuts[i],center=(left+right)/2;
-    const holes=w.openings.filter(o=>{const [a,b]=edge(o);return center>a && center<b;}).sort((a,b)=>a.sill-b.sill);
+    const holes=parts.filter(p=>center>p.left && center<p.right).sort((a,b)=>a.low-b.low);
     let bottom=0;
     for(const o of holes) {
-      box(faces,toWorld,left,right,-t,t,bottom,o.sill,material);
-      bottom=o.sill+o.height;
+      box(faces,toWorld,left,right,-t,t,bottom,o.low,material);
+      bottom=o.top;
     }
     box(faces,toWorld,left,right,-t,t,bottom,wallHeight(w,f),material);
   }
-  for(const o of w.openings) {
-    const [a,b]=edge(o);
-    const low=o.sill,high=low+o.height,bar=Math.min(.055,(b-a)/5,o.height/5);
-    if(o.type==='door') {
+  for(const {left:a,right:b,low,top:high,role,leaves} of parts) {
+    const bar=Math.min(.055,(b-a)/5,(high-low)/5);
+    if(role==='door') {
       const angle=.58;
       const leaf=(x,y,z)=>toWorld(a+bar+x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle),z);
       box(faces,leaf,0,b-a-2*bar,-.018,.018,low+.025,high-bar,colors.wood);
       continue;
     }
     box(faces,toWorld,a,b,-.012,.012,low,high,colors.glass);
-    for(const x of [a,(a+b-bar)/2,b-bar]) box(faces,toWorld,x,x+bar,-.028,.028,low,high,colors.frame);
+    const stiles=[a,b-bar];
+    for(let i=1;i<leaves;i++) stiles.push(a+(b-a)*i/leaves-bar/2);
+    for(const x of stiles) box(faces,toWorld,x,x+bar,-.028,.028,low,high,colors.frame);
     for(const z of [low,high-bar]) box(faces,toWorld,a,b,-.028,.028,z,z+bar,colors.frame);
   }
 }
@@ -1312,15 +1393,15 @@ function slabMesh(faces,f,outline,visibleOutlines,showCeilings) {
   const incoming=incomingStairs(f).map(stairCorners);
   const matchingStacks=showCeilings?[...visibleOutlines].filter(([lower,polygon])=>polygon.length && lower.z<f.z &&
     ceilingLayers(lower).length && Math.abs(assemblyTop(lower)-f.z)<.001):[];
-  const basePieces=cutSlab([outline],[...incoming,...matchingStacks.map(([,polygon])=>polygon)]);
+  const basePieces=cutSlab([outline],[...incoming,...matchingStacks.map(([,polygon])=>polygon),...chimneyCuts(f.z-.14,f.z)]);
   for(const polygon of basePieces) prismMesh(faces,polygon,f.z-.14,f.z,colors.slab);
   if(!showCeilings || !ceilingLayers(f).length) return;
   const outgoing=stairsOn(f).map(stairCorners);
-  const pieces=cutSlab([outline],outgoing);
   let level=ceilingLevel(f);
   ceilingLayers(f).forEach((layer,i)=>{
     const top=level+layer.mm/1000;
     const color=i%2?colors.upper:colors.slab;
+    const pieces=cutSlab([outline],[...outgoing,...chimneyCuts(level,top)]);
     for(const polygon of pieces) prismMesh(faces,polygon,level,top,color);
     level=top;
   });
@@ -1337,7 +1418,7 @@ function stairMesh(faces,s,f) {
   box(faces,toWorld,end-Math.min(.015,tread/2),end,-half,half,rise-riser,rise,colors.wood);
 }
 function scene() {
-  const floors=visibleFloors().filter(f=>f.walls.length || stairsOn(f).length);
+  const floors=visibleFloors().filter(f=>f.walls.length || stairsOn(f).length || chimneysOn(f).length);
   const showCeilings=$('showCeilings').checked;
   const signature=showCeilings+':'+floors.map(f=>f.id).join(',');
   if(meshCache?.signature===signature && meshCache.project===project && meshCache.revision===meshRevision) return meshCache;
@@ -1358,6 +1439,11 @@ function scene() {
       stairMesh(faces,s,f);
       bounds.maxZ=Math.max(bounds.maxZ,stairMetrics(s,f).upstairs.z);
       stairCorners(s).forEach(p=>include(p));
+    }
+    for(const c of chimneysOn(f)) {
+      chimneyMesh(faces,c,f);
+      bounds.maxZ=Math.max(bounds.maxZ,f.z+chimneyHeight(c,f));
+      chimneyOutline(c).forEach(p=>include(p));
     }
     for(const w of f.walls) {
       wallMesh(faces,w,f);
