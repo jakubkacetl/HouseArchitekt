@@ -23,6 +23,7 @@ const installationSystems={
   }}
 };
 const installationVisible=new Set(Object.keys(installationSystems));
+let installationPanelOpen=false;
 const installationLimit=500;
 const installationPointsMax=40;
 const installationOn=f=>f.installations??[];
@@ -202,13 +203,15 @@ function initInstallations() {
     changeType();
   }
   function changeType() {
-    cancelDraft();
-    enableDrawLayer();
-    refreshControls();
+    setTool('installation');
   }
   system.onchange=updateTypes;
   type.onchange=changeType;
   $('finishRoute').onclick=finishInstallationRoute;
+  $('closeInstallationTools').onclick=()=>{
+    installationPanelOpen=false;
+    setTool('select');
+  };
   // Populate options before the main application performs its initial refresh.
   type.replaceChildren(...Object.entries(installationSystems[system.value].types).map(([key,item])=>new Option(item[0],key)));
 }
@@ -251,7 +254,6 @@ function addInstallation(f,e) {
     (f.installations??=[]).push({id:uid(),...e});
     const entity=f.installations.at(-1);
     selection={type:'installation',id:entity.id};
-    tool='select';
     cancelDraft();
   });
 }
@@ -332,7 +334,7 @@ const loopColors=['#08766e','#4f56a2','#a64422','#7b458a','#386b35','#28628e'];
 function drawInstallationArea(e,tx,active,preview=false) {
   const a=tx.p(point(Math.min(e.a.x,e.b.x),Math.min(e.a.y,e.b.y)));
   const width=Math.abs(e.a.x-e.b.x)*tx.s,height=Math.abs(e.a.y-e.b.y)*tx.s;
-  if(a.x+width<0 || a.y+height<0 || a.x>viewport.clientWidth || a.y>viewport.clientHeight) return;
+  if(a.x+width<0 || a.y+height<0 || a.x>tx.w || a.y>tx.h) return;
   ctx.save();
   ctx.strokeStyle='#08786c';
   ctx.fillStyle=active?'#25ab9428':'#25ab9416';
@@ -445,12 +447,12 @@ function drawInstallationPoint(e,tx,active) {
   }
   ctx.restore();
 }
-function drawInstallations(f,tx,drag) {
+function drawInstallations(f,tx,drag,chosen,interactive) {
   const entities=installationOn(f).filter(e=>installationVisible.has(e.system)).map(e=>e===drag?.entity?{...e,...drag.changes}:e);
   for(const [shape,draw] of [['area',drawInstallationArea],['route',drawInstallationRoute],['point',drawInstallationPoint]]) {
-    for (const e of entities) if(installationType(e)[1]===shape) draw(e,tx,selection?.id===e.id);
+    for (const e of entities) if(installationType(e)[1]===shape) draw(e,tx,chosen?.id===e.id);
   }
-  if(tool!=='installation' || !draft) return;
+  if(!interactive || tool!=='installation' || !draft) return;
   const {system,type,shape}=currentInstallationType();
   if(shape==='route') {
     const points=hover?.point?[...draft.points,hover.point]:draft.points;

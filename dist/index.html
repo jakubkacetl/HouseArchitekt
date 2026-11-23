@@ -7,6 +7,7 @@
 <title>HouseArchitekt | 2D a 3D návrhář</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="installations.js"></script>
+<script defer src="print.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -22,6 +23,8 @@
       <button id="newProject" data-icon-before="plus">Nový prázdný návrh</button>
       <button id="importProject" data-icon-before="upload">Načíst soubor JSON</button>
       <button id="exportProject" data-icon-before="download">Stáhnout projekt JSON</button>
+      <button id="printView" data-icon-before="print">Vytisknout výkres</button>
+      <button id="exportPdf" data-icon-before="download">Stáhnout výkres PDF</button>
     </div>
     <input type="file" id="fileInput" accept=".json,application/json" hidden>
   </div>
@@ -46,7 +49,7 @@
       </div>
     </section>
     <section id="installationTools" class="panel" hidden>
-      <div class="panel-title"><h2>Instalace</h2></div>
+      <div class="panel-title"><h2>Instalace</h2><button type="button" id="closeInstallationTools" class="icon-button" data-icon="close" aria-label="Zavřít nabídku instalací" title="Zavřít nabídku instalací"></button></div>
       <div class="installation-controls">
         <label class="field">Systém<select id="installationSystem"></select></label>
         <label class="field">Prvek<select id="installationType"></select></label>
@@ -98,5 +101,6 @@
 </main>
 <dialog id="dialog"><form id="dialogForm"><div class="dialog-head"><h2 id="dialogTitle"></h2><button type="button" id="closeDialog" class="icon-button" data-icon="close" aria-label="Zavřít"></button></div><div id="dialogFields"></div><p class="form-error" id="dialogError" role="alert"></p><div class="dialog-actions"><button type="button" id="cancelDialog" class="secondary">Zrušit</button><button class="primary" id="dialogSubmit" type="submit">Uložit</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
+<div id="printSheet" aria-hidden="true"></div>
 </body>
 </html>

@@ -1,0 +1,173 @@
+'use strict';
+
+const paper={width:1122,height:793,density:3,margin:42};
+const a4={width:297*72/25.4,height:210*72/25.4};
+let printingModelCanvas, printingGl, printingProgram;
+
+function drawPaperModel(context,w,h) {
+  const {faces,bounds}=scene();
+  const lines=gridLines(bounds),tx=projection(w,h,bounds,1.16);
+  if(!printingModelCanvas) {
+    printingModelCanvas=document.createElement('canvas');
+    printingGl=printingModelCanvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});
+    printingModelCanvas.addEventListener('webglcontextrestored',()=>{printingProgram=null;});
+  }
+  if(printingGl && !printingGl.isContextLost()) {
+    printingProgram=drawGl(printingGl,w,h,faces,lines,tx,printingProgram,paper.density);
+    context.drawImage(printingModelCanvas,0,0,w,h);
+  } else drawModelFallback(context,w,h,faces,lines,tx);
+
+  if (!faces.length) {
+    context.fillStyle='#526c66';
+    context.font='16px system-ui';
+    context.textAlign='center';
+    context.fillText('Vybraná podlaží zatím nemají 3D model.',w/2,h/2);
+    context.textAlign='left';
+  }
+}
+function drawPaperScale(context,x,y,scale) {
+  const target=120/scale,power=10**Math.floor(Math.log10(target));
+  const metersPerBar=power*[5,2,1].find(n=>power*n<=target+1e-9);
+  const size=metersPerBar*scale;
+  context.strokeStyle='#334e46';
+  context.beginPath();
+  context.moveTo(x,y-5);
+  context.lineTo(x,y);
+  context.lineTo(x+size,y);
+  context.lineTo(x+size,y-5);
+  context.stroke();
+  context.fillStyle='#334e46';
+  context.font='12px system-ui';
+  context.fillText('0',x,y+15);
+  context.textAlign='right';
+  context.fillText(metersPerBar.toLocaleString('cs-CZ')+' m',x+size,y+15);
+  context.textAlign='left';
+}
+function drawPaperLegend(context,f,right,y) {
+  const present=new Set(installationOn(f).map(e=>e.system));
+  const systems=Object.entries(installationSystems).filter(([id])=>installationVisible.has(id) && present.has(id));
+  context.font='13px system-ui';
+  systems.reverse().forEach(([,system])=>{
+    const x=right-context.measureText(system.label).width;
+    context.fillStyle='#334e46';
+    context.fillText(system.label,x,y);
+    context.fillStyle=system.color;
+    context.fillRect(x-13,y-9,8,8);
+    right=x-27;
+  });
+}
+function makePrintSheet() {
+  const canvas=document.createElement('canvas');
+  const {width,height,density,margin}=paper;
+  canvas.width=width*density;
+  canvas.height=height*density;
+  const context=canvas.getContext('2d',{alpha:false});
+  context.scale(density,density);
+  context.fillStyle='#fff';
+  context.fillRect(0,0,width,height);
+  const f=getFloor(), isModel=view==='3d';
+  const floorLabel=isModel && $('showAllFloors').checked?'Všechna podlaží':f.name+' · '+elevation(f.z);
+  const viewLabel=isModel?'3D model':'2D půdorys';
+  context.fillStyle='#172f2c';
+  context.font='700 27px system-ui';
+  context.fillText(project.name,margin,margin+20,width-2*margin);
+  context.fillStyle='#526c66';
+  context.font='14px system-ui';
+  context.fillText(viewLabel+' · '+floorLabel,margin,margin+44,width-2*margin);
+
+  const artTop=margin+59, artW=width-2*margin, artH=height-artTop-margin-30;
+  context.save();
+  context.translate(margin,artTop);
+  context.beginPath();
+  context.rect(0,0,artW,artH);
+  context.clip();
+  let scale;
+  if (isModel) drawPaperModel(context,artW,artH);
+  else {
+    const tx=fittedPlanTransform(artW,artH,bounds2(f,true),{maxScale:Infinity});
+    scale=tx.s;
+    const screenContext=ctx;
+    ctx=context;
+    try {
+      drawPlanArtwork(artW,artH,tx,f);
+    } finally {
+      ctx=screenContext;
+    }
+  }
+  context.restore();
+  context.strokeStyle='#cddbd5';
+  context.strokeRect(margin,artTop,artW,artH);
+  if (!isModel) {
+    drawPaperScale(context,margin,artTop+artH+14,scale);
+    drawPaperLegend(context,f,width-margin,artTop+artH+21);
+  }
+  return canvas;
+}
+function pdfFromJpeg(jpeg,pixelWidth,pixelHeight) {
+  const {width,height}=a4;
+  const encoder=new TextEncoder(), parts=[], offsets=[];
+  let position=0;
+  function append(part) {
+    const bytes=typeof part==='string'?encoder.encode(part):part;
+    parts.push(bytes);
+    position+=bytes.byteLength??bytes.size;
+  }
+  function object(...content) {
+    offsets.push(position);
+    append(offsets.length+' 0 obj\n');
+    content.forEach(append);
+    append('\nendobj\n');
+  }
+
+  append('%PDF-1.4\n');
+  append(new Uint8Array([37,226,227,207,211,10]));
+  object('<< /Type /Catalog /Pages 2 0 R >>');
+  object('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+
+    '] /Resources << /XObject << /Drawing 4 0 R >> >> /Contents 5 0 R >>');
+  object('<< /Type /XObject /Subtype /Image /Width '+pixelWidth+' /Height '+pixelHeight+
+    ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n',
+  jpeg,'\nendstream');
+  const content='q\n'+width+' 0 0 '+height+' 0 0 cm\n/Drawing Do\nQ\n';
+  object('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
+
+  const startXref=position;
+  append('xref\n0 '+(offsets.length+1)+'\n0000000000 65535 f \n');
+  for (const offset of offsets) append(String(offset).padStart(10,'0')+' 00000 n \n');
+  append('trailer\n<< /Size '+(offsets.length+1)+' /Root 1 0 R >>\nstartxref\n'+startXref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+function initPrint() {
+  const sheet=$('printSheet'),pdfButton=$('exportPdf');
+  function preparePrint() {sheet.replaceChildren(makePrintSheet());}
+  addEventListener('beforeprint',()=>{
+    if (!sheet.firstElementChild) preparePrint();
+  });
+  addEventListener('afterprint',()=>sheet.replaceChildren());
+  $('printView').onclick=()=>{
+    setMenu(false);
+    try {
+      preparePrint();
+      window.print();
+    } catch {
+      sheet.replaceChildren();
+      toast('Výkres se nepodařilo připravit pro tisk.');
+    }
+  };
+  pdfButton.onclick=async()=>{
+    setMenu(false);
+    pdfButton.disabled=true;
+    try {
+      const viewName=view==='3d' && $('showAllFloors').checked?'všechna podlaží':getFloor().name;
+      const name=projectFilename(project.name+' - '+viewName+' - '+view.toUpperCase())+'.pdf';
+      const canvas=makePrintSheet();
+      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
+      if(!jpeg) throw new Error('Chybí obrázek výkresu.');
+      downloadFile(pdfFromJpeg(jpeg,canvas.width,canvas.height),name);
+    } catch {
+      toast('Výkres se nepodařilo uložit jako PDF.');
+    } finally {
+      pdfButton.disabled=false;
+    }
+  };
+}

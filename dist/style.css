@@ -130,6 +130,14 @@ dialog:has(.ceiling-rows){width:min(480px,calc(100% - 26px))}
 .dialog-head{margin-bottom:10px}
 .dialog-actions{justify-content:flex-end;margin-top:14px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:90vw;background:#163930;color:white;padding:10px 15px;border-radius:8px;z-index:8;font-size:14px}
+#printSheet{display:none}
+@page{size:A4 landscape;margin:0}
+@media print{
+  html,body{margin:0;padding:0;background:#fff}
+  .top,.workspace,dialog,#toast{display:none!important}
+  #printSheet{display:block;break-inside:avoid}
+  #printSheet canvas{display:block;position:static;width:100%;height:auto}
+}
 @media(max-width:1080px){.workspace{grid-template-columns:172px minmax(0,1fr) 212px;gap:9px;padding:9px}.brand{width:158px}.top{gap:17px;padding:0 16px}}
 @media(max-width:790px){.workspace{height:auto;grid-template-columns:150px minmax(0,1fr)}.editor{min-height:540px}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;overflow:visible}.save-state{display:none}}
 @media(max-width:530px){.top{gap:8px;padding:0 8px}.brand{width:auto}.brand small{display:none}.brand strong{font-size:14px}.brand-icon{width:28px;height:28px}.brand-icon svg{width:18px;height:18px}.top .separator{display:none}.top-actions{gap:0}.top .icon-button{width:27px}.file-button{padding:6px;gap:3px}.project-name{font-size:13px}.workspace{display:flex;flex-direction:column}.left{display:grid;grid-template-columns:1fr 1fr;overflow:visible;gap:7px}.editor{min-height:460px}.right{gap:7px}.status-bar{min-height:43px}.view-label{top:8px;left:8px}.editor-toolbar{padding:7px;gap:6px}}

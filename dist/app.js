@@ -8,6 +8,7 @@ const icons = {
   redo:'m15 5 5 5-5 5 M20 10H10a5 5 0 0 0 0 10', down:'m6 9 6 6 6-6',
   folder:'M3 6h7l2 3h9v11H3z',upload:'M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4',
   download:'M12 4v12 M7 11l5 5 5-5 M4 16v4h16v-4',
+  print:'M7 8V3h10v5 M7 17H4V8h16v9h-3 M7 14h10v7H7z M16 11h1',
   pointer:'m5 3 14 10-7 1-4 6z',wall:'M3 5h18v14H3z M3 12h18 M12 5v7 M8 12v7 M16 12v7',
   window:'M4 4h16v16H4z M12 4v16 M4 12h16',door:'M4 21h16 M7 21V4h10v17 M14 13h.01',
   stairs:'M3 19h5v-5h5V9h5V4h3',
@@ -509,13 +510,19 @@ $('newProject').onclick=()=>{
 };
 $('exportProject').onclick=()=>{
   setMenu(false);
-  const url=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
+  downloadFile(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),projectFilename(project.name)+'.json');
+};
+function projectFilename(name) {
+  return name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-') || 'skica-domu';
+}
+function downloadFile(blob,name) {
+  const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;
-  a.download=(project.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-') || 'skica-domu')+'.json';
+  a.download=name;
   a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
+  setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
 $('importProject').onclick=()=>{setMenu(false);$('fileInput').click();};
 $('fileInput').onchange=async e=>{
   const input=e.currentTarget, file=input.files[0];
@@ -533,7 +540,7 @@ $('redo').onclick=()=>history(redoStack,undoStack);
 
 const viewport=$('viewport');
 const plan=$('plan'), model=$('model');
-const ctx=plan.getContext('2d');
+let ctx=plan.getContext('2d');
 const toolHints={
   select:'Kliknutím vyber prvek v půdorysu, přetažením ho posuneš.',
   wall:'Klikni na začátek a konec zdi. Shift zapne volný úhel.',
@@ -547,7 +554,10 @@ function setTool(name) {
   if(view!=='2d') setView('2d');
   tool=name;
   cancelDraft();
-  if (name==='installation') enableDrawLayer();
+  if (name==='installation') {
+    installationPanelOpen=true;
+    enableDrawLayer();
+  } else if (name!=='select') installationPanelOpen=false;
   if (name!=='select') {selection=null;renderProperties();}
   refreshControls();
 }
@@ -592,7 +602,7 @@ function refreshControls() {
   $('dimensionsToggle').hidden=modelMode;
   $('modelOptions').hidden=!modelMode;
   $('installationVisibility').hidden=modelMode;
-  $('installationTools').hidden=modelMode || tool!=='installation';
+  $('installationTools').hidden=modelMode || !installationPanelOpen;
   $('finishRoute').hidden=modelMode || tool!=='installation' || (draft?.points?.length??0)<2;
   for (const b of $('tools').querySelectorAll('button')) {
     const active=!modelMode && b.dataset.tool===tool;
@@ -630,7 +640,7 @@ function sizeCanvas(canvas,context) {
   context.setTransform(dpr,0,0,dpr,0,0);
   return {w,h};
 }
-function bounds2(f) {
+function bounds2(f,visibleOnly=false) {
   const points=[];
   for(const w of f.walls) {
     const lw=w.thickness/2;
@@ -638,7 +648,9 @@ function bounds2(f) {
   }
   if ($('showDimensions').checked) for(const d of f.dimensions) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
-  for (const e of installationOn(f)) points.push(...installationBounds(e));
+  for (const e of installationOn(f)) {
+    if (!visibleOnly || installationVisible.has(e.system)) points.push(...installationBounds(e));
+  }
   if (!points.length) return {minX:0,maxX:10,minY:0,maxY:6};
   return points.reduce((b,p)=>({
     minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),
@@ -647,13 +659,14 @@ function bounds2(f) {
 }
 let planAnchor=null;
 function planTransform() {
-  const w=viewport.clientWidth,h=viewport.clientHeight;
-  const b=planAnchor??bounds2(getFloor());
-  const base=Math.min(100,(Math.max(80,w-100))/Math.max(4,b.maxX-b.minX),(Math.max(80,h-110))/Math.max(4,b.maxY-b.minY));
-  const s=base*planView.zoom;
-  const ox=w/2+planView.x-(b.minX+b.maxX)*s/2;
-  const oy=h/2+planView.y-(b.minY+b.maxY)*s/2;
-  return {s,p:p=>point(ox+p.x*s,oy+p.y*s), inverse:p=>point((p.x-ox)/s,(p.y-oy)/s)};
+  return fittedPlanTransform(viewport.clientWidth,viewport.clientHeight,planAnchor??bounds2(getFloor()),planView);
+}
+function fittedPlanTransform(w,h,b,{x=0,y=0,zoom=1,maxScale=100}={}) {
+  const base=Math.min(maxScale,Math.max(80,w-100)/Math.max(4,b.maxX-b.minX),Math.max(80,h-110)/Math.max(4,b.maxY-b.minY));
+  const s=base*zoom;
+  const ox=w/2+x-(b.minX+b.maxX)*s/2;
+  const oy=h/2+y-(b.minY+b.maxY)*s/2;
+  return {w,h,s,p:p=>point(ox+p.x*s,oy+p.y*s),inverse:p=>point((p.x-ox)/s,(p.y-oy)/s)};
 }
 function freezePlan() {planAnchor??=bounds2(getFloor());}
 function zoomBy(factor,anchor) {
@@ -760,10 +773,10 @@ function dimension2d(d,tx,active=false,preview=false) {
   ctx.fillText(label,0,0);
   ctx.restore();
 }
-function drawWall2d(w,tx) {
+function drawWall2d(w,tx,chosen) {
   const a=tx.p(w.a), b=tx.p(w.b), len=distance(a,b);
   const t=Math.max(1,w.thickness*tx.s);
-  const active=selection?.type==='wall' && selection.id===w.id;
+  const active=chosen?.type==='wall' && chosen.id===w.id;
   ctx.save();
   ctx.translate(a.x,a.y);
   ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
@@ -775,14 +788,14 @@ function drawWall2d(w,tx) {
   }
   ctx.restore();
 }
-function drawOpenings2d(w,tx) {
+function drawOpenings2d(w,tx,chosen) {
   const a=tx.p(w.a),b=tx.p(w.b);
   const t=Math.max(1,w.thickness*tx.s);
   ctx.save();
   ctx.translate(a.x,a.y);
   ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
   for (const o of w.openings) {
-    const active=selection?.id===o.id;
+    const active=chosen?.id===o.id;
     const width=o.width*tx.s;
     const left=o.offset*tx.s-width/2;
     ctx.fillStyle=o.type==='window'?'#cde9eb':'#f3f8f5';
@@ -802,8 +815,8 @@ function drawOpenings2d(w,tx) {
   }
   ctx.restore();
 }
-function drawGrid(w,h,tx) {
-  ctx.fillStyle='#f7faf8';
+function drawGrid(w,h,tx,background) {
+  ctx.fillStyle=background;
   ctx.fillRect(0,0,w,h);
   const origin=tx.p(point(0,0));
   let major=1;
@@ -819,24 +832,28 @@ function drawGrid(w,h,tx) {
     for(let y=shiftY;y<h;y+=size) {ctx.moveTo(0,y);ctx.lineTo(w,y);}
     ctx.stroke();
   }
-  const bar=tx.s<26?major:tx.s>135?minor:1;
-  $('scale').children[1].style.width=Math.round(bar*tx.s)+'px';
-  $('scale').children[2].textContent=bar.toLocaleString('cs-CZ')+' m';
+  return tx.s<26?major:tx.s>135?minor:1;
 }
 function drawPlan() {
   const {w,h}=sizeCanvas(plan,ctx),tx=planTransform(),f=getFloor();
   $('modelEmpty').hidden=true;
-  drawGrid(w,h,tx);
+  const bar=drawPlanArtwork(w,h,tx,f,true);
+  $('scale').children[1].style.width=Math.round(bar*tx.s)+'px';
+  $('scale').children[2].textContent=bar.toLocaleString('cs-CZ')+' m';
+}
+function drawPlanArtwork(w,h,tx,f,interactive=false) {
+  const bar=drawGrid(w,h,tx,interactive?'#f7faf8':'#fff');
   // Lower floors give a reference for aligning walls on adjacent levels.
   const lower=project.floors.filter(item=>item.z<f.z).sort((a,b)=>b.z-a.z)[0];
-  if (lower) {
+  if (lower && interactive) {
     ctx.strokeStyle='#a3bcb0';
     ctx.lineWidth=1;
     ctx.setLineDash([5,5]);
     for(const w of lower.walls) line(tx.p(w.a),tx.p(w.b));
     ctx.setLineDash([]);
   }
-  const drag=interaction?.drag;
+  const drag=interactive?interaction?.drag:null;
+  const chosen=interactive?selection:null;
   let walls=f.walls;
   if (drag?.changes && drag.w) {
     const movedWall=drag.entity===drag.w
@@ -844,18 +861,22 @@ function drawPlan() {
       : {...drag.w,openings:drag.w.openings.map(o=>o===drag.entity?{...o,...drag.changes}:o)};
     walls=f.walls.map(w=>w===drag.w?movedWall:w);
   }
-  for(const w of walls) drawWall2d(w,tx);
-  for(const w of walls) drawOpenings2d(w,tx);
+  for(const w of walls) drawWall2d(w,tx,chosen);
+  for(const w of walls) drawOpenings2d(w,tx,chosen);
   for(const s of incomingStairs(f)) stair2d(s,tx,{cutout:true});
   for(const s of stairsOn(f)) {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
-    stair2d(shown,tx,{active:selection?.id===s.id});
+    stair2d(shown,tx,{active:chosen?.id===s.id});
   }
-  drawInstallations(f,tx,drag);
+  drawInstallations(f,tx,drag,chosen,interactive);
   if ($('showDimensions').checked) for(const d of f.dimensions) {
     const shown=d===drag?.entity?{...d,...drag.changes}:d;
-    dimension2d(shown,tx,selection?.id===d.id);
+    dimension2d(shown,tx,chosen?.id===d.id);
   }
+  if (interactive) drawPlanDraft(tx);
+  return bar;
+}
+function drawPlanDraft(tx) {
   if (!hover || tool==='select') return;
   ctx.strokeStyle='#0a835e';
   ctx.fillStyle='#0a835e';
@@ -1082,7 +1103,6 @@ function cancelElementDrag() {
 plan.oncontextmenu=model.oncontextmenu=e=>e.preventDefault();
 plan.onpointerdown=e=>{
   if(interaction || ![0,1,2].includes(e.button)) return;
-  $('installationVisibility').open=false;
   const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
   interaction={id:e.pointerId,p,pan,start:p};
   if(!pan && tool==='select') {
@@ -1350,11 +1370,11 @@ function scene() {
   return meshCache;
 }
 let meshRevision=0;
-function projection(w,h,b) {
+function projection(w,h,b,zoom=camera.zoom) {
   const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2,cz=(b.minZ+b.maxZ)/2;
   const rx=b.maxX-b.minX,ry=b.maxY-b.minY,rz=b.maxZ-b.minZ;
   const span=Math.max(3,Math.hypot(rx,ry,rz));
-  const scale=Math.min(w*.85,h*.77)/span*camera.zoom;
+  const scale=Math.min(w*.85,h*.77)/span*zoom;
   const sin=Math.sin(camera.yaw),cos=Math.cos(camera.yaw),up=Math.sin(camera.pitch),down=Math.cos(camera.pitch);
   return {
     scale,
@@ -1403,11 +1423,10 @@ function initGl(gl) {
   gl.depthFunc(gl.LEQUAL);
   return program;
 }
-function drawGl(gl,w,h,faces,lines,tx) {
-  const dpr=Math.min(devicePixelRatio||1,2);
+function drawGl(gl,w,h,faces,lines,tx,program,dpr) {
   const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
-  if(model.width!==width || model.height!==height) {model.width=width;model.height=height;}
-  if(!glProgram) glProgram=initGl(gl);
+  if(gl.canvas.width!==width || gl.canvas.height!==height) {gl.canvas.width=width;gl.canvas.height=height;}
+  if(!program) program=initGl(gl);
   gl.viewport(0,0,width,height);
   gl.clearColor(...colors.ground,1);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1429,10 +1448,10 @@ function drawGl(gl,w,h,faces,lines,tx) {
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.LINES,0,lineCount);
   gl.drawArrays(gl.TRIANGLES,lineCount,data.length/6-lineCount);
+  return program;
 }
 function rgb(color) {return 'rgb('+color.map(n=>Math.round(255*n)).join(',')+')';}
 function drawModelFallback(context,w,h,faces,lines,tx) {
-  sizeCanvas(model,context);
   context.fillStyle=rgb(colors.ground);
   context.fillRect(0,0,w,h);
   context.strokeStyle=rgb(colors.grid);
@@ -1461,8 +1480,11 @@ function drawModel() {
   const {faces,bounds}=scene();
   const lines=gridLines(bounds),tx=projection(w,h,bounds);
   $('modelEmpty').hidden=faces.length>0;
-  if(modelGl) drawGl(modelGl,w,h,faces,lines,tx);
-  else if(modelCtx) drawModelFallback(modelCtx,w,h,faces,lines,tx);
+  if(modelGl) glProgram=drawGl(modelGl,w,h,faces,lines,tx,glProgram,Math.min(devicePixelRatio||1,2));
+  else if(modelCtx) {
+    sizeCanvas(model,modelCtx);
+    drawModelFallback(modelCtx,w,h,faces,lines,tx);
+  }
 }
 model.onpointerdown=e=>{
   if(interaction || e.button!==0) return;
@@ -1486,5 +1508,6 @@ model.addEventListener('webglcontextrestored',()=>{glProgram=null;requestDraw();
 
 hydrateIcons();
 initInstallations();
+initPrint();
 save();
 refresh();
