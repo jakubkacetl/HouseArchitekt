@@ -11,6 +11,7 @@ const icons = {
   pointer:'m5 3 14 10-7 1-4 6z',wall:'M3 5h18v14H3z M3 12h18 M12 5v7 M8 12v7 M16 12v7',
   window:'M4 4h16v16H4z M12 4v16 M4 12h16',door:'M4 21h16 M7 21V4h10v17 M14 13h.01',
   stairs:'M3 19h5v-5h5V9h5V4h3',
+  installation:'M6 3v5a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v7 M3 3h6 M15 21h6',
   ruler:'m3 15 12-12 6 6L9 21z M7 11l3 3 M11 7l3 3 M15 3l3 3',
   plan:'M4 4h16v16H4z M4 11h9 M13 4v7 M10 20v-5h10',
   fit:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
@@ -99,6 +100,8 @@ function validProject(p) {
   const unique = id => typeof id==='string' && id.length>0 && id.length<=80 && !ids.has(id) && !!ids.add(id);
   const floorLevels=new Map(p.floors.map(f=>[f?.id,f?.z]));
   return p.floors.every(f=>f && unique(f.id) && validName(f.name) && finite(f.z,-500,500) && finite(f.height,.2,30)
+    && (f.installations===undefined || (Array.isArray(f.installations) && f.installations.length<=installationLimit &&
+      f.installations.every(e=>validInstallation(e) && unique(e.id))))
     && (f.ceiling===undefined || (Array.isArray(f.ceiling) && f.ceiling.length<=16
       && f.ceiling.every(layer=>layer && validName(layer.name) && Number.isInteger(layer.mm) && finite(layer.mm,1,2000))))
     && (f.stairs===undefined || (Array.isArray(f.stairs) && f.stairs.length<=100
@@ -166,8 +169,8 @@ function toast(message) {
 function selected(hit=selection) {
   if (!hit) return null;
   const f=getFloor();
-  if (hit.type==='dimension' || hit.type==='stair') {
-    const list=hit.type==='stair'?stairsOn(f):f.dimensions;
+  if (hit.type==='dimension' || hit.type==='stair' || hit.type==='installation') {
+    const list=hit.type==='installation'?installationOn(f):hit.type==='stair'?stairsOn(f):f.dimensions;
     const entity=list.find(d=>d.id===hit.id);
     return entity ? {entity,f} : null;
   }
@@ -249,6 +252,7 @@ function renderProperties() {
   }
   const {entity,w}=current;
   const type=selection.type;
+  if (type==='installation') {renderInstallationProperties(entity);return;}
   const geometryStep=type==='stair'?.001:.01;
   let fields, note='';
   if (type==='wall' || type==='dimension' || type==='stair') {
@@ -335,7 +339,8 @@ function deleteSelection() {
   const current=selected();
   if (!current) return;
   const {entity,w,f}=current;
-  const list=selection.type==='wall'?f.walls:selection.type==='dimension'?f.dimensions:selection.type==='stair'?stairsOn(f):w.openings;
+  const listByType={wall:f.walls,dimension:f.dimensions,stair:stairsOn(f),installation:installationOn(f)};
+  const list=listByType[selection.type]??w.openings;
   commit(()=>{list.splice(list.indexOf(entity),1);selection=null;});
 }
 let dialogHandler;
@@ -533,6 +538,7 @@ function setTool(name) {
   if(view!=='2d') setView('2d');
   tool=name;
   cancelDraft();
+  if (name==='installation') enableDrawLayer();
   if (name!=='select') {selection=null;renderProperties();}
   refreshControls();
 }
@@ -558,6 +564,7 @@ for(const b of $('tools').querySelectorAll('button')) b.onclick=()=>setTool(b.da
 
 function controlHint() {
   if (view==='3d') return 'Tažením otáčej modelem. Kolečkem přibližuj.';
+  if (tool==='installation') return installationHint();
   if (tool==='wall' && draft) return 'Klikni na konec zdi. Esc zruší kreslení.';
   if (tool==='stair' && draft) return 'Klikni na horní konec schodiště. Cíl je nejbližší vyšší podlaží.';
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
@@ -575,6 +582,9 @@ function refreshControls() {
   $('scale').hidden=modelMode;
   $('dimensionsToggle').hidden=modelMode;
   $('modelOptions').hidden=!modelMode;
+  $('installationVisibility').hidden=modelMode;
+  $('installationTools').hidden=modelMode || tool!=='installation';
+  $('finishRoute').hidden=modelMode || tool!=='installation' || (draft?.points?.length??0)<2;
   for (const b of $('tools').querySelectorAll('button')) {
     const active=!modelMode && b.dataset.tool===tool;
     b.classList.toggle('active',active);
@@ -619,6 +629,7 @@ function bounds2(f) {
   }
   if ($('showDimensions').checked) for(const d of f.dimensions) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
+  for (const e of installationOn(f)) points.push(...installationBounds(e));
   if (!points.length) return {minX:0,maxX:10,minY:0,maxY:6};
   return points.reduce((b,p)=>({
     minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),
@@ -831,6 +842,7 @@ function drawPlan() {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
     stair2d(shown,tx,{active:selection?.id===s.id});
   }
+  drawInstallations(f,tx,drag);
   if ($('showDimensions').checked) for(const d of f.dimensions) {
     const shown=d===drag?.entity?{...d,...drag.changes}:d;
     dimension2d(shown,tx,selection?.id===d.id);
@@ -908,6 +920,8 @@ function candidate(p,scale) {
 }
 function findSelection(p,scale) {
   const f=getFloor();
+  const installation=hitInstallation(p,scale,f);
+  if (installation) return installation;
   for(const w of f.walls) {
     const onWall=nearest(p,w.a,w.b);
     if(onWall.d>Math.max(w.thickness/2,6/scale)) continue;
@@ -926,7 +940,7 @@ function findSelection(p,scale) {
   if($('showDimensions').checked) for(const d of f.dimensions) {
     if(nearest(p,...dimensionEnds(d)).d<8/scale) return {type:'dimension',id:d.id};
   }
-  return null;
+  return hitInstallation(p,scale,f,true);
 }
 function addOpening(p,scale) {
   const one=candidate(p,scale);
@@ -944,6 +958,7 @@ function addOpening(p,scale) {
 function planClick(relative,free) {
   const tx=planTransform(),p=tx.inverse(relative),f=getFloor();
   if(tool==='select') {selection=findSelection(p,tx.s);renderProperties();requestDraw();return;}
+  if(tool==='installation') {installationClick(p,free,f);return;}
   if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
   const end=snapped(p,tx.s,free);
   if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
@@ -992,6 +1007,7 @@ function updateCursor(p,free) {
   const tx=planTransform(), world=tx.inverse(p);
   $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
+  else if(tool==='installation') hover={point:installationSnap(world,free)};
   else if(tool==='select') {
     if(!interaction) plan.style.cursor=findSelection(world,tx.s)?'grab':'default';
   }
@@ -1028,7 +1044,9 @@ function updateElementDrag(p) {
   }
   const {entity,w,f}=drag;
   const dx=(p.x-start.x)/drag.scale,dy=(p.y-start.y)/drag.scale;
-  if (entity===w || drag.selection.type==='stair') {
+  if (drag.selection.type==='installation') {
+    Object.assign(drag,installationMove(entity,dx,dy));
+  } else if (entity===w || drag.selection.type==='stair') {
     const {a,b}=entity;
     const x=clamp(round(dx),-1000-Math.min(a.x,b.x),1000-Math.max(a.x,b.x));
     const y=clamp(round(dy),-1000-Math.min(a.y,b.y),1000-Math.max(a.y,b.y));
@@ -1055,6 +1073,7 @@ function cancelElementDrag() {
 plan.oncontextmenu=model.oncontextmenu=e=>e.preventDefault();
 plan.onpointerdown=e=>{
   if(interaction || ![0,1,2].includes(e.button)) return;
+  $('installationVisibility').open=false;
   const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
   interaction={id:e.pointerId,p,pan,start:p};
   if(!pan && tool==='select') {
@@ -1099,6 +1118,7 @@ plan.onlostpointercapture=e=>releasePlan(e,true);
 plan.onpointerleave=()=>{if(!interaction){hover=null;$('coordinates').textContent='';requestDraw();}};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && !$('fileMenu').hidden) {setMenu(false);return;}
+  if(e.key==='Escape' && $('installationVisibility').open) {$('installationVisibility').open=false;return;}
   if($('dialog').open || ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
   const key=e.key.toLowerCase();
   if(key==='escape' && cancelElementDrag()) return;
@@ -1115,8 +1135,13 @@ document.addEventListener('keydown',e=>{
     else {selection=null;setTool('select');renderProperties();}
   }
   if(view!=='2d' || e.altKey) return;
+  if(key==='enter' && tool==='installation' && (draft?.points?.length??0)>=2) {
+    e.preventDefault();
+    finishInstallationRoute();
+    return;
+  }
   if(key==='delete' && selection) {e.preventDefault();deleteSelection();}
-  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',s:'stair'};
+  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',s:'stair',i:'installation'};
   if(shortcuts[key]) setTool(shortcuts[key]);
 });
 new ResizeObserver(requestDraw).observe(viewport);
@@ -1451,5 +1476,6 @@ model.onpointerup=model.onpointercancel=model.onlostpointercapture=e=>{
 model.addEventListener('webglcontextrestored',()=>{glProgram=null;requestDraw();});
 
 hydrateIcons();
+initInstallations();
 save();
 refresh();

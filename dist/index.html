@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#102b28">
 <title>HouseArchitekt | 2D a 3D návrhář</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="installations.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -41,6 +42,15 @@
         <button data-tool="door" data-icon-before="door">Dveře <kbd>D</kbd></button>
         <button data-tool="stair" data-icon-before="stairs">Schodiště <kbd>S</kbd></button>
         <button data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
+        <button data-tool="installation" data-icon-before="installation">Instalace <kbd>I</kbd></button>
+      </div>
+    </section>
+    <section id="installationTools" class="panel" hidden>
+      <div class="panel-title"><h2>Instalace</h2></div>
+      <div class="installation-controls">
+        <label class="field">Systém<select id="installationSystem"></select></label>
+        <label class="field">Prvek<select id="installationType"></select></label>
+        <button id="finishRoute" class="primary" hidden>Dokončit trasu</button>
       </div>
     </section>
   </aside>
@@ -51,6 +61,10 @@
         <button id="view3d" data-icon-before="cube">Model <span>3D</span></button>
       </div>
       <label id="dimensionsToggle" class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
+      <details id="installationVisibility" class="installation-visibility">
+        <summary>Vrstvy instalací</summary>
+        <div id="installationLayers"></div>
+      </details>
       <div id="modelOptions" hidden>
         <label class="toolbar-check"><input id="showCeilings" type="checkbox" checked> Stropy</label>
         <label class="toolbar-check"><input id="showAllFloors" type="checkbox" checked> Všechna podlaží</label>

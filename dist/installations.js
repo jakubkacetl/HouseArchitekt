@@ -1,0 +1,460 @@
+'use strict';
+
+const installationSystems={
+  electricity:{label:'Elektro',color:'#8050a1',types:{
+    cable:['Kabelová trasa','route'],panel:['Rozvaděč','point','RZ'],socket:['Zásuvka','point','Z'],
+    switch:['Vypínač','point','V'],light:['Svítidlo','point','SV'],junction:['Krabice','point','K'],data:['Datová zásuvka','point','D']
+  }},
+  water:{label:'Voda',color:'#14699e',types:{
+    cold:['Studená voda','route'],hot:['Teplá voda','route',null,'#b93258'],circulation:['Cirkulace','route',null,'#905171'],
+    outlet:['Vývod vody','point','VV'],valve:['Uzávěr','point','U'],riser:['Stoupačka vody','point','ST']
+  }},
+  drain:{label:'Odpad',color:'#76513c',types:{
+    sewer:['Odpadní potrubí','route'],fixture:['Napojení zařizovacího předmětu','point','NP'],
+    drain:['Vpusť','point','VP'],riser:['Odpadní stoupačka','point','ST'],cleanout:['Čisticí kus','point','Č']
+  }},
+  radiator:{label:'Radiátory',color:'#a44119',types:{
+    supply:['Přívod topení','route'],return:['Zpátečka topení','route',null,'#545d9d'],
+    radiator:['Radiátor','point','R'],manifold:['Rozdělovač radiátorů','point','RL']
+  }},
+  underfloor:{label:'Podlahové topení',color:'#08766e',types:{
+    zone:['Vytápěná plocha','area'],manifold:['Rozdělovač podlahového topení','point','RP'],
+    feed:['Přívod k rozdělovači','route'],return:['Zpátečka k rozdělovači','route',null,'#545d9d']
+  }}
+};
+const installationVisible=new Set(Object.keys(installationSystems));
+const installationLimit=500;
+const installationPointsMax=40;
+const installationOn=f=>f.installations??[];
+const routeLength=points=>points.reduce((sum,p,i)=>sum+(i?distance(points[i-1],p):0),0);
+const validArea=(a,b)=>validPoint(a) && validPoint(b) &&
+  finite(Math.abs(a.x-b.x),.09999,80.00001) && finite(Math.abs(a.y-b.y),.09999,80.00001);
+
+function installationType(entity) {
+  if (!Object.hasOwn(installationSystems,entity.system)) return null;
+  const types=installationSystems[entity.system].types;
+  return Object.hasOwn(types,entity.type)?types[entity.type]:null;
+}
+function validInstallation(e) {
+  const type=e && installationType(e);
+  if (!type || typeof e.name!=='string' || e.name.length>80) return false;
+  if (type[1]==='route') {
+    return Array.isArray(e.points) && e.points.length>=2 && e.points.length<=installationPointsMax &&
+      e.points.every((p,i)=>validPoint(p) && (!i || distance(e.points[i-1],p)>=.01999)) &&
+      (e.system==='electricity' || e.size==null || Number.isInteger(e.size) && finite(e.size,1,2000)) &&
+      (e.system!=='drain' || finite(e.slope,0,100) && (e.invert==null || finite(e.invert,-500,500)));
+  }
+  if (type[1]==='area') {
+    return validArea(e.a,e.b) && Number.isInteger(e.spacing) && finite(e.spacing,50,500) &&
+      finite(e.limit,1,1000) && finite(e.leads,0,1000) && ['x','y'].includes(e.direction);
+  }
+  return validPoint(e.p) && (e.system!=='radiator' || e.type!=='radiator' ||
+    finite(e.length,.05,20) && finite(e.depth,.03,5) && finite(e.angle,0,360) &&
+    (e.watts==null || Number.isInteger(e.watts) && finite(e.watts,1,100000)));
+}
+function heatingLoops(e) {
+  const width=Math.abs(e.b.x-e.a.x),height=Math.abs(e.b.y-e.a.y);
+  const [run,across]=e.direction==='x'?[width,height]:[height,width];
+  const rows=Math.max(1,Math.ceil(across/(e.spacing/1000)-1e-9));
+  const step=across/rows;
+  const radius=rows===1?Math.min(step/2,run/4):step/2;
+  const straight=run-2*radius;
+  if (straight<=0) return {error:'Plocha je v zadaném směru příliš krátká pro oblouky. Změň směr nebo rozteč.'};
+  const turnLength=Math.PI*radius;
+  const maxRows=Math.floor((e.limit-e.leads+turnLength+1e-9)/(straight+turnLength));
+  if (maxRows<1) return {error:'Do limitu se nevejde ani jedna řada s přívody. Změň směr, rozděl plochu nebo uprav zadané délky.'};
+  const count=Math.ceil(rows/maxRows), perLoop=Math.floor(rows/count), remainder=rows%count;
+  let first=0;
+  const loops=Array.from({length:count},(_,i)=>{
+    const lines=perLoop+(i<remainder?1:0);
+    const inArea=lines*straight+(lines-1)*turnLength;
+    const loop={first,lines,inArea,total:inArea+e.leads};
+    first+=lines;
+    return loop;
+  });
+  return {area:width*height,run,step,radius,loops};
+}
+function installationMarkup(title,fields,summary='') {
+  return '<strong class="inspector-title">'+escapeHtml(title)+'</strong><form id="installationForm">'+fields+summary+
+    '<p class="form-error" id="installationError" role="alert"></p><div class="form-actions">'+
+    '<button class="primary">Použít</button><button type="button" id="deleteInstallation" class="danger">Smazat</button></div></form>';
+}
+function installationOptional(name,label,value,min,max,step=1) {
+  return '<label class="field">'+label+'<input type="number" name="'+name+'" value="'+(value??'')+
+    '" min="'+min+'" max="'+max+'" step="'+step+'"></label>';
+}
+function installationCoordinates(prefix,p,label) {
+  return numberField(prefix+'x','X '+label+' (m)',p.x,-1000,1000,false,.001)+
+    numberField(prefix+'y','Y '+label+' (m)',p.y,-1000,1000,false,.001);
+}
+function installationRead(e,form) {
+  const data=new FormData(form),value=key=>Number(data.get(key)),
+    optional=key=>data.get(key)===''?null:value(key);
+  const name=data.get('name').trim();
+  const shape=installationType(e)[1];
+  if (shape==='area') return {...e,name,a:readPoint(data,'a'),b:readPoint(data,'b'),
+    spacing:value('spacing'),limit:value('limit'),leads:value('leads'),direction:data.get('direction')};
+  if (shape==='route') {
+    const next={...e,name,points:e.points.map((_,i)=>readPoint(data,'p'+i))};
+    if(e.system!=='electricity') next.size=optional('size');
+    if(e.system==='drain') Object.assign(next,{slope:value('slope'),invert:optional('invert')});
+    return next;
+  }
+  const next={...e,name,p:readPoint(data,'p')};
+  if(e.system==='radiator' && e.type==='radiator') {
+    Object.assign(next,{length:value('length'),depth:value('depth'),angle:value('angle'),watts:optional('watts')});
+  }
+  return next;
+}
+function installationSummary(e) {
+  const shape=installationType(e)[1];
+  if (shape==='route') {
+    const length=routeLength(e.points);
+    const rows=[['Délka v půdorysu',meters(length)]];
+    if (e.system==='drain') {
+      const fall=length*e.slope/100;
+      rows.push(['Pokles po směru trasy',levelFormat.format(fall)+' m']);
+      if(e.invert!=null) rows.push(['Dno na konci',elevation(e.invert-fall)]);
+    }
+    return levelList(rows);
+  }
+  const result=heatingLoops(e);
+  if (result.error) return '<p class="form-error">'+result.error+'</p>';
+  const total=result.loops.reduce((sum,loop)=>sum+loop.total,0);
+  return levelList([['Vytápěná plocha',digits.format(result.area)+' m²'],['Skutečná rozteč',digits.format(result.step*1000)+' mm'],
+    ['Počet smyček',result.loops.length],['Celkem včetně přívodů',meters(total)]])+
+    '<details class="loop-details"><summary>Délky jednotlivých smyček</summary><ol>'+
+    result.loops.map(loop=>'<li>'+meters(loop.total)+' <small>('+meters(loop.inArea)+' v ploše)</small></li>').join('')+
+    '</ol></details>';
+}
+function renderInstallationProperties(e) {
+  const [title,shape]=installationType(e);
+  let fields=grid('<label class="field wide">Popis<input name="name" maxlength="80" value="'+escapeHtml(e.name)+'"></label>');
+  if (shape==='area') {
+    fields+=grid(installationCoordinates('a',e.a,'prvního rohu')+installationCoordinates('b',e.b,'druhého rohu')+
+      numberField('spacing','Rozteč nejvýše (mm)',e.spacing,50,500,false,1)+
+      numberField('limit','Limit smyčky (m)',e.limit,1,1000)+
+      numberField('leads','Přívod a zpátečka na smyčku dohromady (m)',e.leads,0,1000,true)+
+      '<label class="field wide">Směr řad<select name="direction"><option value="x"'+(e.direction==='x'?' selected':'')+
+      '>Podél X</option><option value="y"'+(e.direction==='y'?' selected':'')+'>Podél Y</option></select></label>');
+  } else if (shape==='route') {
+    let measurements=e.system==='electricity'?'':installationOptional('size','Průměr / DN (mm)',e.size,1,2000);
+    if (e.system==='drain') measurements+=numberField('slope','Spád (%)',e.slope,0,100)+
+      installationOptional('invert','Dno na začátku vůči podlaze (m)',e.invert,-500,500,.001);
+    if (measurements) fields+=grid(measurements);
+    fields+='<details class="route-points"><summary>Souřadnice bodů trasy</summary>'+
+      grid(e.points.map((p,i)=>installationCoordinates('p'+i,p,'bodu '+(i+1))).join(''))+'</details>';
+  } else {
+    let pointFields=installationCoordinates('p',e.p,'polohy');
+    if (e.system==='radiator' && e.type==='radiator') pointFields+=numberField('length','Délka (m)',e.length,.05,20)+
+      numberField('depth','Hloubka (m)',e.depth,.03,5)+numberField('angle','Natočení (°)',e.angle,0,360,false,.1)+
+      installationOptional('watts','Zadaný výkon (W)',e.watts,1,100000);
+    fields+=grid(pointFields);
+  }
+  const hasSummary=shape==='area' || shape==='route';
+  $('properties').innerHTML=installationMarkup(title,fields,hasSummary?'<div id="installationSummary"></div>':'');
+  const form=$('installationForm');
+  const update=()=>{
+    const next=installationRead(e,form);
+    if (validInstallation(next)) {
+      const expanded=$('installationSummary').querySelector('details')?.open;
+      $('installationSummary').innerHTML=installationSummary(next);
+      if (expanded && $('installationSummary').querySelector('details')) $('installationSummary').querySelector('details').open=true;
+    } else $('installationSummary').innerHTML='';
+  };
+  if (hasSummary) {form.addEventListener('input',update);update();}
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const next=installationRead(e,form);
+    if(!validInstallation(next)) {
+      $('installationError').textContent=shape==='area'?'Rozměry plochy musí být mezi 0,10 m a 80 m.':
+        shape==='route'?'Dva sousední body trasy musí být od sebe alespoň 0,02 m.':'Zkontroluj souřadnice a rozměry prvku.';
+      return;
+    }
+    commit(()=>Object.assign(e,next));
+  };
+  $('deleteInstallation').onclick=deleteSelection;
+}
+
+function initInstallations() {
+  const system=$('installationSystem'),type=$('installationType');
+  for(const [key,item] of Object.entries(installationSystems)) {
+    system.add(new Option(item.label,key));
+    const label=document.createElement('label');
+    label.className='installation-layer';
+    label.style.setProperty('--layer-color',item.color);
+    label.innerHTML='<input type="checkbox" checked><span>'+item.label+'</span>';
+    label.firstElementChild.onchange=event=>{
+      if (event.target.checked) installationVisible.add(key);
+      else installationVisible.delete(key);
+      if (!event.target.checked && tool==='installation' && system.value===key) setTool('select');
+      if (!event.target.checked && selected()?.entity.system===key) {
+        cancelElementDrag();
+        selection=null;
+        renderProperties();
+      }
+      requestDraw();
+    };
+    $('installationLayers').append(label);
+  }
+  function updateTypes() {
+    type.replaceChildren(...Object.entries(installationSystems[system.value].types).map(([key,item])=>new Option(item[0],key)));
+    changeType();
+  }
+  function changeType() {
+    cancelDraft();
+    enableDrawLayer();
+    refreshControls();
+  }
+  system.onchange=updateTypes;
+  type.onchange=changeType;
+  $('finishRoute').onclick=finishInstallationRoute;
+  // Populate options before the main application performs its initial refresh.
+  type.replaceChildren(...Object.entries(installationSystems[system.value].types).map(([key,item])=>new Option(item[0],key)));
+}
+function enableDrawLayer() {
+  const system=$('installationSystem').value;
+  installationVisible.add(system);
+  const index=Object.keys(installationSystems).indexOf(system);
+  $('installationLayers').children[index].firstElementChild.checked=true;
+}
+function currentInstallationType() {
+  const system=$('installationSystem').value,type=$('installationType').value;
+  return {system,type,shape:installationSystems[system].types[type][1]};
+}
+function installationHint() {
+  const {shape}=currentInstallationType();
+  if (shape==='route') return draft
+    ? 'Klikni na další bod. Enter trasu dokončí, Shift dovolí volný úhel.'
+    : 'Klikni na začátek trasy. Body zadávej ve směru vedení.';
+  if (shape==='area') return draft?'Klikni na protilehlý roh vytápěné plochy.':'Klikni na první roh vytápěné plochy.';
+  return 'Klikni na místo, kam chceš prvek vložit.';
+}
+function installationSnap(p,free) {
+  const q=point(round(p.x,.05),round(p.y,.05));
+  const previous=draft?.points?.at(-1);
+  if (previous && !free) {
+    if(Math.abs(q.x-previous.x)>Math.abs(q.y-previous.y)) q.y=previous.y;
+    else q.x=previous.x;
+  }
+  return q;
+}
+function startInstallationDraft(next) {
+  freezePlan();
+  draft=next;
+  refreshControls();
+}
+function addInstallation(f,e) {
+  if (installationOn(f).length>=installationLimit) {toast('Podlaží už má 500 instalačních prvků.');return;}
+  enableDrawLayer();
+  commit(()=>{
+    (f.installations??=[]).push({id:uid(),...e});
+    const entity=f.installations.at(-1);
+    selection={type:'installation',id:entity.id};
+    tool='select';
+    cancelDraft();
+  });
+}
+function finishInstallationRoute() {
+  if(tool!=='installation' || !draft?.points || draft.points.length<2) return;
+  const {system,type}=currentInstallationType();
+  const extra=system==='drain'?{slope:0,invert:null}:{};
+  addInstallation(getFloor(),{system,type,name:'',points:draft.points,...extra});
+}
+function installationClick(p,free,f) {
+  const {system,type,shape}=currentInstallationType();
+  const q=installationSnap(p,free);
+  if(!validPoint(q)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
+  const base={system,type,name:''};
+  if(shape==='route') {
+    if(!draft) return startInstallationDraft({points:[q]});
+    if(distance(draft.points.at(-1),q)<.02) return;
+    if(draft.points.length>=installationPointsMax) {toast('Trasa může mít nejvýše 40 bodů.');return;}
+    draft.points.push(q);
+    refreshControls();
+  } else if(shape==='area') {
+    if(!draft) return startInstallationDraft({a:q});
+    if(!validArea(draft.a,q)) {toast('Rozměry plochy musí být mezi 0,10 m a 80 m.');return;}
+    const direction=Math.abs(q.x-draft.a.x)>=Math.abs(q.y-draft.a.y)?'x':'y';
+    addInstallation(f,{...base,a:draft.a,b:q,spacing:150,limit:90,leads:0,direction});
+  } else if(system==='radiator' && type==='radiator') {
+    addInstallation(f,{...base,p:q,length:1,depth:.15,angle:0,watts:null});
+  } else addInstallation(f,{...base,p:q});
+}
+function installationBounds(e) {
+  const shape=installationType(e)[1];
+  if(shape==='area') return [e.a,e.b];
+  if(shape==='route') return e.points;
+  if(e.system==='radiator' && e.type==='radiator') {
+    const angle=e.angle*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    const x=(e.length*Math.abs(c)+e.depth*Math.abs(s))/2,y=(e.length*Math.abs(s)+e.depth*Math.abs(c))/2;
+    return [point(e.p.x-x,e.p.y-y),point(e.p.x+x,e.p.y+y)];
+  }
+  return [e.p];
+}
+function installationMove(e,dx,dy) {
+  const shape=installationType(e)[1];
+  const points=shape==='route'?e.points:shape==='area'?[e.a,e.b]:[e.p];
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const x=clamp(round(dx),-1000-Math.min(...xs),1000-Math.max(...xs));
+  const y=clamp(round(dy),-1000-Math.min(...ys),1000-Math.max(...ys));
+  const moved=points.map(p=>point(round(p.x+x,.001),round(p.y+y,.001)));
+  const changes=shape==='route'?{points:moved}:shape==='area'?{a:moved[0],b:moved[1]}:{p:moved[0]};
+  return {changes,moved:(x!==0 || y!==0) && validInstallation({...e,...changes})};
+}
+function hitInstallation(p,scale,f,areas=false) {
+  const visible=installationOn(f).filter(e=>installationVisible.has(e.system)).reverse();
+  const tol=7/scale;
+  if(areas) {
+    const area=visible.find(e=>installationType(e)[1]==='area' && p.x>=Math.min(e.a.x,e.b.x)-tol &&
+      p.x<=Math.max(e.a.x,e.b.x)+tol && p.y>=Math.min(e.a.y,e.b.y)-tol && p.y<=Math.max(e.a.y,e.b.y)+tol);
+    return area?{type:'installation',id:area.id}:null;
+  }
+  const marker=visible.find(e=>{
+    if(installationType(e)[1]!=='point') return false;
+    if(e.system!=='radiator' || e.type!=='radiator') return distance(p,e.p)<12/scale;
+    const a=e.angle*Math.PI/180,dx=p.x-e.p.x,dy=p.y-e.p.y;
+    return Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<=e.length/2+tol &&
+      Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<=e.depth/2+tol;
+  });
+  if(marker) return {type:'installation',id:marker.id};
+  let route=null,best=tol;
+  for(const e of visible) {
+    if(installationType(e)[1]!=='route') continue;
+    for (let i=1;i<e.points.length;i++) {
+      const d=nearest(p,e.points[i-1],e.points[i]).d;
+      if(d<best) {route=e;best=d;}
+    }
+  }
+  return route?{type:'installation',id:route.id}:null;
+}
+const loopColors=['#08766e','#4f56a2','#a64422','#7b458a','#386b35','#28628e'];
+function drawInstallationArea(e,tx,active,preview=false) {
+  const a=tx.p(point(Math.min(e.a.x,e.b.x),Math.min(e.a.y,e.b.y)));
+  const width=Math.abs(e.a.x-e.b.x)*tx.s,height=Math.abs(e.a.y-e.b.y)*tx.s;
+  if(a.x+width<0 || a.y+height<0 || a.x>viewport.clientWidth || a.y>viewport.clientHeight) return;
+  ctx.save();
+  ctx.strokeStyle='#08786c';
+  ctx.fillStyle=active?'#25ab9428':'#25ab9416';
+  ctx.lineWidth=active?2:1.1;
+  if(preview) ctx.setLineDash([5,4]);
+  ctx.fillRect(a.x,a.y,width,height);
+  ctx.strokeRect(a.x,a.y,width,height);
+  if (!preview) {
+    const r=heatingLoops(e);
+    if (!r.error && r.step*tx.s>=2.5) {
+      ctx.save();
+      ctx.translate(a.x,a.y);
+      if(e.direction==='y') ctx.transform(0,1,1,0,0,0);
+      const step=r.step*tx.s, radius=r.radius*tx.s, end=r.run*tx.s-radius;
+      ctx.lineWidth=active?1.65:1.15;
+      r.loops.forEach((loop,i)=>{
+        const start=(loop.first+.5)*step;
+        ctx.strokeStyle=loopColors[i%loopColors.length];
+        ctx.beginPath();
+        ctx.moveTo(radius,start);
+        for(let j=0;j<loop.lines;j++) {
+          const y=start+j*step,right=j%2===0,x=right?end:radius;
+          ctx.lineTo(x,y);
+          if(j<loop.lines-1) ctx.arc(x,y+radius,radius,-Math.PI/2,right?Math.PI/2:-3*Math.PI/2,!right);
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    const label=r.error?'Upravit smyčky':(e.name?e.name+' · ':'')+r.loops.length+' '+(r.loops.length===1?'smyčka':r.loops.length<=4?'smyčky':'smyček');
+    if(width>55 && height>19) {
+      ctx.fillStyle='#f7faf8ee';
+      ctx.font='600 11px system-ui';
+      ctx.textBaseline='top';
+      const max=width-9;
+      ctx.fillRect(a.x+3,a.y+3,Math.min(max,ctx.measureText(label).width+6),15);
+      ctx.fillStyle=r.error?'#9a331e':'#075a51';
+      ctx.fillText(label,a.x+6,a.y+5,Math.max(1,max-5));
+    }
+  }
+  ctx.restore();
+}
+function drawInstallationRoute(e,tx,active,preview=false) {
+  const points=e.points.map(tx.p);
+  if(points.length<2) return;
+  const config=installationType(e),color=config[3]??installationSystems[e.system].color;
+  ctx.save();
+  ctx.strokeStyle=color;
+  ctx.lineWidth=active?3.4:2;
+  ctx.lineJoin='round';
+  if(preview || e.system==='electricity') ctx.setLineDash([6,4]);
+  ctx.beginPath();
+  ctx.moveTo(points[0].x,points[0].y);
+  for(const p of points.slice(1)) ctx.lineTo(p.x,p.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if(e.system==='drain' && !preview) {
+    for(let i=1;i<points.length;i++) {
+      const a=points[i-1],b=points[i],len=distance(a,b);
+      if(len<29) continue;
+      const u=unit(a,b),n=point(-u.y,u.x),tip=offsetPoint(a,u,len*.56),back=offsetPoint(tip,u,-6);
+      line(offsetPoint(back,n,3),tip);
+      line(offsetPoint(back,n,-3),tip);
+    }
+  }
+  if(active || preview) {
+    ctx.fillStyle=color;
+    for(const p of points) {ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();}
+  }
+  if(e.name && !preview) {
+    ctx.fillStyle=color;
+    ctx.font='600 11px system-ui';
+    ctx.fillText(e.name,points[0].x+5,points[0].y-5,110);
+  }
+  ctx.restore();
+}
+function drawInstallationPoint(e,tx,active) {
+  const p=tx.p(e.p),color=installationSystems[e.system].color;
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  ctx.strokeStyle=color;
+  ctx.fillStyle='#fff';
+  ctx.lineWidth=active?2.5:1.5;
+  const code=installationType(e)[2];
+  if(e.system==='radiator' && e.type==='radiator') {
+    const length=Math.max(20,e.length*tx.s),depth=Math.max(9,e.depth*tx.s);
+    ctx.save();
+    ctx.rotate(e.angle*Math.PI/180);
+    ctx.fillRect(-length/2,-depth/2,length,depth);
+    ctx.strokeRect(-length/2,-depth/2,length,depth);
+    for(let i=1;i<7;i++) line(point(-length/2+length*i/7,-depth/2),point(-length/2+length*i/7,depth/2));
+    ctx.restore();
+  } else {
+    ctx.beginPath();
+    ctx.arc(0,0,10,0,Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle=color;
+    ctx.font='700 9px system-ui';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(code,0,0);
+  }
+  if(e.name) {
+    ctx.fillStyle=color;
+    ctx.font='600 11px system-ui';
+    ctx.textAlign='left';
+    ctx.textBaseline='alphabetic';
+    ctx.fillText(e.name,13,-8,115);
+  }
+  ctx.restore();
+}
+function drawInstallations(f,tx,drag) {
+  const entities=installationOn(f).filter(e=>installationVisible.has(e.system)).map(e=>e===drag?.entity?{...e,...drag.changes}:e);
+  for(const [shape,draw] of [['area',drawInstallationArea],['route',drawInstallationRoute],['point',drawInstallationPoint]]) {
+    for (const e of entities) if(installationType(e)[1]===shape) draw(e,tx,selection?.id===e.id);
+  }
+  if(tool!=='installation' || !draft) return;
+  const {system,type,shape}=currentInstallationType();
+  if(shape==='route') {
+    const points=hover?.point?[...draft.points,hover.point]:draft.points;
+    drawInstallationRoute({system,type,points},tx,true,true);
+  }
+  if(shape==='area' && hover?.point) drawInstallationArea({a:draft.a,b:hover.point},tx,true,true);
+}
