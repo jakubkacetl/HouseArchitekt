@@ -213,8 +213,17 @@ function renderFloors() {
   }
 }
 function chooseFloor(f) {
+  const allFloors=$('showAllFloors');
+  const leaveOverview=allFloors.checked;
+  allFloors.checked=false;
   if (f.id===project.active) {
-    if (selection) {selection=null;cancelDraft();renderProperties();requestDraw();}
+    if (selection) {
+      selection=null;
+      cancelDraft();
+      renderProperties();
+      requestDraw();
+    }
+    if (leaveOverview && view==='3d') refreshControls();
     return;
   }
   project.active=f.id;
