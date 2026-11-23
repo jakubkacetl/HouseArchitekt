@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b28">
+<title>Skica domu | 2D a 3D návrhář</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-icon" data-icon="cube"></span><div><strong>Skica domu</strong><small>2D / 3D návrhář</small></div></div>
+  <div class="project"><button id="projectName" class="project-name" data-icon-after="edit">Rodinný dům</button><span class="save-state" id="saveState"><i></i> Uloženo v prohlížeči</span></div>
+  <div class="top-actions">
+    <button id="undo" class="icon-button" data-icon="undo" title="Zpět (Ctrl+Z)" aria-label="Zpět"></button>
+    <button id="redo" class="icon-button" data-icon="redo" title="Znovu (Ctrl+Shift+Z)" aria-label="Znovu"></button>
+    <div class="separator"></div>
+    <button id="projectMenu" class="file-button" data-icon-before="folder" data-icon-after="down" aria-expanded="false">Projekt</button>
+    <div id="fileMenu" class="file-menu" hidden>
+      <button id="newProject" data-icon-before="plus">Nový prázdný návrh</button>
+      <button id="importProject" data-icon-before="upload">Načíst soubor JSON</button>
+      <button id="exportProject" data-icon-before="download">Stáhnout projekt JSON</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main class="workspace">
+  <aside class="left">
+    <section class="panel floors-panel">
+      <div class="panel-title"><h2>Podlaží</h2><button id="addFloor" class="icon-button" data-icon="plus" aria-label="Přidat podlaží" title="Přidat podlaží"></button></div>
+      <div id="floorList" class="floor-list"></div>
+      <button id="addFloorText" class="aside-add" data-icon-before="plus">Přidat podlaží</button>
+    </section>
+    <section class="panel tools-panel">
+      <div class="panel-title"><h2>Nástroje</h2></div>
+      <div id="tools" class="tools">
+        <button data-tool="select" data-icon-before="pointer">Výběr <kbd>V</kbd></button>
+        <button data-tool="wall" data-icon-before="wall">Zeď <kbd>Z</kbd></button>
+        <button data-tool="window" data-icon-before="window">Okno <kbd>O</kbd></button>
+        <button data-tool="door" data-icon-before="door">Dveře <kbd>D</kbd></button>
+        <button data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
+      </div>
+    </section>
+  </aside>
+  <section class="editor" aria-label="Návrh domu">
+    <div class="editor-toolbar">
+      <div class="view-switch" aria-label="Zobrazení">
+        <button id="view2d" data-icon-before="plan">Půdorys <span>2D</span></button>
+        <button id="view3d" data-icon-before="cube">Model <span>3D</span></button>
+      </div>
+      <label id="dimensionsToggle" class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
+      <label id="floorsToggle" class="toolbar-check" hidden><input id="showAllFloors" type="checkbox" checked> Všechna podlaží</label>
+    </div>
+    <div class="viewport" id="viewport">
+      <canvas id="plan" aria-label="2D půdorys"></canvas>
+      <canvas id="model" aria-label="Otočný 3D model domu" hidden></canvas>
+      <div class="view-label"><span id="viewIcon" data-icon="layers"></span><strong id="viewTitle"></strong><span id="viewElevation"></span></div>
+      <div id="modelEmpty" class="model-empty" hidden>Přidej zeď v půdorysu a zobrazí se zde 3D model.</div>
+      <div class="scale" id="scale"><span>0</span><i></i><span>1 m</span></div>
+      <div class="zoom">
+        <button id="zoomOut" class="icon-button" data-icon="minus" aria-label="Oddálit" title="Oddálit"></button>
+        <span id="zoomValue">100 %</span>
+        <button id="zoomIn" class="icon-button" data-icon="plus" aria-label="Přiblížit" title="Přiblížit"></button>
+        <button id="fit" class="icon-button fit-button" data-icon="fit" aria-label="Přizpůsobit zobrazení" title="Přizpůsobit zobrazení"></button>
+      </div>
+    </div>
+    <div class="status-bar"><span id="hint"></span><span id="coordinates"></span></div>
+  </section>
+  <aside class="right">
+    <section class="panel properties-panel">
+      <div class="panel-title"><h2>Vlastnosti</h2><span class="property-icon" data-icon="sliders"></span></div>
+      <div id="properties"></div>
+    </section>
+    <section class="panel help-panel">
+      <div class="panel-title"><h2>Ovládání</h2></div>
+      <dl id="help"></dl>
+    </section>
+  </aside>
+</main>
+<dialog id="dialog"><form id="dialogForm"><div class="dialog-head"><h2 id="dialogTitle"></h2><button type="button" id="closeDialog" class="icon-button" data-icon="close" aria-label="Zavřít"></button></div><div id="dialogFields"></div><p class="form-error" id="dialogError" role="alert"></p><div class="dialog-actions"><button type="button" id="cancelDialog" class="secondary">Zrušit</button><button class="primary" id="dialogSubmit" type="submit">Uložit</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

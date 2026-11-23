@@ -1,0 +1,1073 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const icons = {
+  cube:'M12 3 21 8v8l-9 5-9-5V8z M3 8l9 5 9-5 M12 13v8',
+  layers:'M12 3 22 8l-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
+  plus:'M12 5v14 M5 12h14',minus:'M5 12h14',close:'M6 6l12 12 M18 6 6 18',
+  edit:'m4 16 11-11 4 4L8 20H4z M13 7l4 4', undo:'M9 5 4 10l5 5 M4 10h10a5 5 0 0 1 0 10',
+  redo:'m15 5 5 5-5 5 M20 10H10a5 5 0 0 0 0 10', down:'m6 9 6 6 6-6',
+  folder:'M3 6h7l2 3h9v11H3z',upload:'M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4',
+  download:'M12 4v12 M7 11l5 5 5-5 M4 16v4h16v-4',
+  pointer:'m5 3 14 10-7 1-4 6z',wall:'M3 5h18v14H3z M3 12h18 M12 5v7 M8 12v7 M16 12v7',
+  window:'M4 4h16v16H4z M12 4v16 M4 12h16',door:'M4 21h16 M7 21V4h10v17 M14 13h.01',
+  ruler:'m3 15 12-12 6 6L9 21z M7 11l3 3 M11 7l3 3 M15 3l3 3',
+  plan:'M4 4h16v16H4z M4 11h9 M13 4v7 M10 20v-5h10',
+  fit:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
+  sliders:'M4 7h16 M4 12h16 M4 17h16 M8 5v4 M16 10v4 M10 15v4'
+};
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';
+}
+function hydrateIcons(root = document) {
+  for (const el of root.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+  for (const el of root.querySelectorAll('[data-icon-before]')) el.insertAdjacentHTML('afterbegin',icon(el.dataset.iconBefore));
+  for (const el of root.querySelectorAll('[data-icon-after]')) el.insertAdjacentHTML('beforeend',icon(el.dataset.iconAfter));
+}
+const digits = new Intl.NumberFormat('cs-CZ', {minimumFractionDigits:2,maximumFractionDigits:2});
+const meters = n => digits.format(n) + ' m';
+const elevation = n => (n > 0 ? '+' : '') + meters(n);
+const escapeHtml = s => String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const uid = () => crypto.randomUUID();
+const point = (x,y) => ({x,y});
+const distance = (a,b) => Math.hypot(b.x-a.x,b.y-a.y);
+const clamp = (v,min,max) => Math.min(max,Math.max(min,v));
+const round = (v,step=.01) => Number((Math.round(v/step)*step).toFixed(4));
+const labels = {wall:'Zeď',window:'Okno',door:'Dveře',dimension:'Kóta'};
+const storageKey = 'skica-domu-project-v1';
+
+function wall(a,b,thickness=.3) { return {id:uid(),a,b,thickness,openings:[]}; }
+function floor(name,z,height,walls=[]) { return {id:uid(),name,z,height,walls,dimensions:[]}; }
+function perimeter(x1,y1,x2,y2,thickness) {
+  const points=[point(x1,y1),point(x2,y1),point(x2,y2),point(x1,y2)];
+  return points.map((p,i)=>wall(p,points[(i+1)%4],thickness));
+}
+function opening(type,offset,width,height,sill=0) { return {id:uid(),type,offset,width,height,sill}; }
+function sample() {
+  const basement = floor('Sklep',-2.45,2.45,perimeter(0,0,4.5,4.5,.3));
+  const ground = floor('Přízemí',0,2.8,perimeter(0,0,10,6,.3));
+  const upper = floor('1. patro',2.8,2.65,perimeter(0,0,10,6,.3));
+  ground.walls[0].openings.push(opening('window',2.25,1.7,1.3,.9),opening('window',7.6,1.7,1.3,.9));
+  ground.walls[1].openings.push(opening('window',2.15,1.45,1.3,.9));
+  ground.walls[2].openings.push(opening('door',1.65,1,2.05),opening('window',7.75,1.85,1.3,.9));
+  ground.walls[3].openings.push(opening('window',2.25,1.25,1.3,.9));
+  const division=wall(point(5.75,0),point(5.75,6),.15);
+  division.openings.push(opening('door',3.95,.9,2.05));
+  const hall=wall(point(5.75,3.05),point(10,3.05),.15);
+  hall.openings.push(opening('door',2.4,.8,2.05));
+  ground.walls.push(division,hall);
+  upper.walls[0].openings.push(opening('window',2.5,1.45,1.25,.9),opening('window',7.45,1.45,1.25,.9));
+  upper.walls[1].openings.push(opening('window',2.4,1.45,1.25,.9));
+  upper.walls[2].openings.push(opening('window',2.35,1.45,1.25,.9),opening('window',7.6,1.45,1.25,.9));
+  const upperDivision=wall(point(5,0),point(5,6),.15);
+  upperDivision.openings.push(opening('door',4,.85,2.05));
+  upper.walls.push(upperDivision);
+  ground.dimensions.push({id:uid(),a:point(0,0),b:point(10,0),offset:-.95},{id:uid(),a:point(10,0),b:point(10,6),offset:-.95});
+  return {version:1,name:'Rodinný dům',floors:[basement,ground,upper],active:ground.id};
+}
+const finite = (v,min,max) => Number.isFinite(v) && v>=min && v<=max;
+const validPoint = p => !!p && finite(p.x,-1000,1000) && finite(p.y,-1000,1000);
+const validName = s => typeof s==='string' && s.trim().length>0 && s.length<=80;
+function openingProblem(o,w,f) {
+  if (o.offset-o.width/2 < -.00001 || o.offset+o.width/2 > distance(w.a,w.b)+.00001) return 'Otvor musí ležet celý uvnitř zdi.';
+  if (o.sill+o.height > f.height+.00001) return 'Otvor přesahuje výšku zdi.';
+  if (w.openings.some(other=>other.id!==o.id &&
+    Math.abs(other.offset-o.offset)<(other.width+o.width)/2-.00001 &&
+    other.sill<o.sill+o.height-.00001 && o.sill<other.sill+other.height-.00001)) return 'Otvor se překrývá s jiným otvorem.';
+  return '';
+}
+function validProject(p) {
+  if (!p || p.version!==1 || !validName(p.name) || !Array.isArray(p.floors) || !p.floors.length || p.floors.length>50) return false;
+  const ids=new Set();
+  const unique = id => typeof id==='string' && id.length>0 && id.length<=80 && !ids.has(id) && !!ids.add(id);
+  return p.floors.every(f=>f && unique(f.id) && validName(f.name) && finite(f.z,-500,500) && finite(f.height,.2,30)
+    && Array.isArray(f.walls) && f.walls.length<=600 && Array.isArray(f.dimensions) && f.dimensions.length<=600
+    && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=.05 && finite(d.offset,-50,50))
+    && f.walls.every(w=>w && unique(w.id) && validPoint(w.a) && validPoint(w.b) && distance(w.a,w.b)>=.05
+      && finite(w.thickness,.03,5) && Array.isArray(w.openings) && w.openings.length<=30
+      && w.openings.every(o=>o && unique(o.id) && ['window','door'].includes(o.type) && finite(o.offset,0,3000)
+        && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && (o.type!=='door' || o.sill===0))
+      && w.openings.every(o=>!openingProblem(o,w,f))));
+}
+function readProject() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(storageKey));
+    if (validProject(saved)) return saved;
+  } catch {}
+  return sample();
+}
+let project=readProject();
+let selection=null, tool='select', view='2d', draft=null, hover=null, interaction=null;
+const undoStack=[], redoStack=[];
+const planView={zoom:1,x:0,y:0};
+const camera={zoom:1,yaw:-.65,pitch:.63};
+let frameId=0;
+const getFloor=()=>project.floors.find(f=>f.id===project.active) || project.floors[0];
+project.active=getFloor().id;
+const visibleFloors=()=> $('showAllFloors').checked ? project.floors : [getFloor()];
+function save() {
+  try {
+    localStorage.setItem(storageKey,JSON.stringify(project));
+    $('saveState').innerHTML='<i></i> Uloženo v prohlížeči';
+  } catch {
+    $('saveState').textContent='Uložení v prohlížeči selhalo';
+  }
+}
+function commit(change) {
+  undoStack.push(JSON.stringify(project));
+  if (undoStack.length>100) undoStack.shift();
+  redoStack.length=0;
+  change();
+  meshRevision++;
+  save();
+  refresh();
+}
+function history(from,to) {
+  if (!from.length) return;
+  to.push(JSON.stringify(project));
+  project=JSON.parse(from.pop());
+  selection=null;
+  cancelDraft();
+  save();
+  refresh();
+}
+let toastTimer;
+function toast(message) {
+  $('toast').textContent=message;
+  $('toast').hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$('toast').hidden=true,3500);
+}
+function selected() {
+  if (!selection) return null;
+  const f=getFloor();
+  if (selection.type==='dimension') {
+    const entity=f.dimensions.find(d=>d.id===selection.id);
+    return entity ? {entity,f} : null;
+  }
+  const w=f.walls.find(w=>w.id===(selection.wallId || selection.id));
+  if (!w) return null;
+  if (selection.type==='wall') return {entity:w,w,f};
+  const entity=w.openings.find(o=>o.id===selection.id);
+  return entity ? {entity,w,f} : null;
+}
+function refresh() {
+  $('projectName').textContent=project.name;
+  $('projectName').insertAdjacentHTML('beforeend',icon('edit'));
+  $('undo').disabled=!undoStack.length;
+  $('redo').disabled=!redoStack.length;
+  renderFloors();
+  renderProperties();
+  refreshControls();
+}
+function renderFloors() {
+  const list=$('floorList');
+  list.replaceChildren();
+  for (const f of [...project.floors].sort((a,b)=>b.z-a.z)) {
+    const row=document.createElement('div');
+    row.className='floor-row'+(f.id===project.active?' active':'');
+    const choose=document.createElement('button');
+    choose.type='button';
+    choose.className='floor-choice';
+    choose.setAttribute('aria-pressed',String(f.id===project.active));
+    choose.innerHTML=icon('layers')+'<span><strong>'+escapeHtml(f.name)+'</strong><small>'+elevation(f.z)+'</small></span>';
+    choose.onclick=()=>chooseFloor(f);
+    const edit=document.createElement('button');
+    edit.className='icon-button';
+    edit.type='button';
+    edit.title='Upravit podlaží';
+    edit.setAttribute('aria-label','Upravit podlaží '+f.name);
+    edit.innerHTML=icon('edit');
+    edit.onclick=()=>floorDialog(f);
+    row.append(choose,edit);
+    list.append(row);
+  }
+}
+function chooseFloor(f) {
+  if (f.id===project.active) return;
+  project.active=f.id;
+  selection=null;
+  cancelDraft();
+  resetPlan();
+  save();
+  refresh();
+}
+function numberField(name,label,value,min,max,wide=false) {
+  return '<label class="field'+(wide?' wide':'')+'">'+label+'<input required type="number" step="0.01" name="'+name+'" value="'+round(value)+'" min="'+min+'" max="'+max+'"></label>';
+}
+function textField(name,label,value) {
+  return '<label class="field wide">'+label+'<input required maxlength="80" name="'+name+'" value="'+escapeHtml(value)+'"></label>';
+}
+function grid(fields) {return '<div class="field-grid">'+fields+'</div>';}
+function fieldPoint(prefix,p) {
+  const end=prefix==='a'?'začátku':'konce';
+  return numberField(prefix+'x','X '+end+' (m)',p.x,-1000,1000)+numberField(prefix+'y','Y '+end+' (m)',p.y,-1000,1000);
+}
+const readPoint = (values,key) => point(Number(values.get(key+'x')),Number(values.get(key+'y')));
+function renderProperties() {
+  const f=getFloor(), current=selected();
+  if (!current) {
+    $('properties').innerHTML='<strong class="inspector-title">'+escapeHtml(f.name)+'</strong><div class="form-note">'+elevation(f.z)+' od úrovně přízemí</div><div class="form-note">Výška podlaží: '+meters(f.height)+'</div><button id="editCurrentFloor" class="secondary">Upravit podlaží</button><p class="form-note">Kliknutím na prvek v půdorysu zobrazíš jeho rozměry.</p>';
+    $('editCurrentFloor').onclick=()=>floorDialog(f);
+    return;
+  }
+  const {entity,w}=current;
+  const type=selection.type;
+  let fields, note='';
+  if (type==='wall' || type==='dimension') {
+    const length=distance(entity.a,entity.b);
+    fields=fieldPoint('a',entity.a)+fieldPoint('b',entity.b);
+    fields+=type==='wall' ? numberField('thickness','Tloušťka (m)',entity.thickness,.03,5) : numberField('offset','Odsazení (m)',entity.offset,-50,50);
+    fields+='<label class="field">Délka (m)<input name="length" type="number" min="0.05" max="2829" step="0.01" value="'+round(length)+'" required></label>';
+    note=type==='wall'?'Délka v ose zdi. Změnou délky posuneš konec.':'Záporné odsazení přesune kótu na druhou stranu.';
+  } else {
+    fields=numberField('width','Šířka (m)',entity.width,.05,30)+numberField('height','Výška (m)',entity.height,.05,30)
+      +numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true);
+    if (type==='window') fields+=numberField('sill','Parapet od podlahy (m)',entity.sill,0,30,true);
+  }
+  $('properties').innerHTML='<strong class="inspector-title">'+labels[type]+'</strong><form id="propertyForm">'+grid(fields)+(note?'<p class="form-note">'+note+'</p>':'')+'<p class="form-error" id="propertyError" role="alert"></p><div class="form-actions"><button class="primary">Použít</button><button id="deleteElement" type="button" class="danger">Smazat</button></div></form>';
+  // Keep endpoint edits and the displayed length synchronized.
+  if (type==='wall' || type==='dimension') {
+    const form=$('propertyForm');
+    for (const key of ['ax','ay','bx','by']) form.elements[key].addEventListener('input',()=>{
+      const values=new FormData(form);
+      form.elements.namedItem('length').value=round(distance(readPoint(values,'a'),readPoint(values,'b')));
+    });
+    form.elements.namedItem('length').addEventListener('change',()=>{
+      const values=new FormData(form);
+      const a=readPoint(values,'a'),b=readPoint(values,'b'),old=distance(a,b),len=Number(values.get('length'));
+      if (len<.05) return;
+      form.elements.bx.value=round(a.x+(old ? (b.x-a.x)/old : 1)*len);
+      form.elements.by.value=round(a.y+(old ? (b.y-a.y)/old : 0)*len);
+    });
+  }
+  $('propertyForm').onsubmit=e=>{
+    e.preventDefault();
+    const values=new FormData(e.currentTarget);
+    const n=key=>Number(values.get(key));
+    let changes, error='';
+    if (type==='wall' || type==='dimension') {
+      changes={a:readPoint(values,'a'),b:readPoint(values,'b')};
+      if (!validPoint(changes.a) || !validPoint(changes.b) || distance(changes.a,changes.b)<.04999) error='Minimální délka je 0,05 m.';
+      if (type==='wall') {
+        changes.thickness=n('thickness');
+        for(const o of w.openings) error ||= openingProblem(o,{...w,...changes},f);
+      } else changes.offset=n('offset');
+    } else {
+      changes={offset:n('offset'),width:n('width'),height:n('height'),sill:type==='window'?n('sill'):0};
+      error=openingProblem({...entity,...changes},w,f);
+    }
+    if (error) {$('propertyError').textContent=error;return;}
+    commit(()=>Object.assign(entity,changes));
+  };
+  $('deleteElement').onclick=deleteSelection;
+}
+function deleteSelection() {
+  const current=selected();
+  if (!current) return;
+  const {entity,w,f}=current;
+  const list=selection.type==='wall'?f.walls:selection.type==='dimension'?f.dimensions:w.openings;
+  commit(()=>{list.splice(list.indexOf(entity),1);selection=null;});
+}
+let dialogHandler;
+function openDialog(title,fields,button,onSubmit,extra='') {
+  $('dialogTitle').textContent=title;
+  $('dialogFields').innerHTML=fields+extra;
+  $('dialogSubmit').textContent=button;
+  $('dialogError').textContent='';
+  dialogHandler=onSubmit;
+  $('dialog').showModal();
+}
+function floorDialog(f) {
+  if (!f && project.floors.length>=50) {toast("Projekt už má 50 podlaží.");return;}
+  const top=project.floors.reduce((highest,item)=>item.z>highest.z?item:highest,getFloor());
+  openDialog(f?'Upravit podlaží':'Přidat podlaží',grid(textField('name','Název',f?.name??'')+
+    numberField('z','Úroveň (m)',f?.z??top.z+top.height,-500,500)+numberField('height','Výška (m)',f?.height??2.7,.2,30)),
+  'Uložit',data=>{
+    const name=data.get('name').trim(),z=Number(data.get('z')),height=Number(data.get('height'));
+    if (!name) return 'Zadej název podlaží.';
+    if (f?.walls.some(w=>w.openings.some(o=>o.sill+o.height>height+.00001))) return 'Některý otvor je vyšší než zadaná výška.';
+    commit(()=>{
+      if (f) Object.assign(f,{name,z,height});
+      else {const newFloor=floor(name,z,height);project.floors.push(newFloor);project.active=newFloor.id;selection=null;cancelDraft();resetPlan();}
+    });
+  },f && project.floors.length>1?'<div class="form-actions"><button type="button" id="removeFloor" class="danger">Smazat podlaží</button></div>':'');
+  if ($('removeFloor')) $('removeFloor').onclick=()=>{
+    $('dialog').close();
+    openDialog('Smazat podlaží?', '<p class="form-note">Odstraní se podlaží '+escapeHtml(f.name)+' včetně zdí, otvorů a kót.</p>', 'Smazat',()=>{
+      commit(()=>{
+        project.floors=project.floors.filter(item=>item!==f);
+        if (project.active===f.id) {project.active=getFloor().id;selection=null;cancelDraft();resetPlan();}
+      });
+    });
+  };
+}
+$('dialogForm').onsubmit=e=>{
+  e.preventDefault();
+  const error=dialogHandler(new FormData(e.currentTarget));
+  if(error) $('dialogError').textContent=error;
+  else $('dialog').close();
+};
+for(const id of ['closeDialog','cancelDialog']) $(id).onclick=()=>$('dialog').close();
+$('addFloor').onclick=$('addFloorText').onclick=()=>floorDialog(null);
+$('projectName').onclick=()=>openDialog('Přejmenovat projekt',grid(textField('name','Název projektu',project.name)),'Uložit',data=>{
+  const name=data.get('name').trim();
+  if (!name) return 'Zadej název projektu.';
+  commit(()=>project.name=name);
+});
+function setMenu(open) {
+  $('fileMenu').hidden=!open;
+  $('projectMenu').setAttribute('aria-expanded',String(open));
+}
+$('projectMenu').onclick=() => setMenu($('fileMenu').hidden);
+document.addEventListener('click', e=>{if(!e.target.closest('.top-actions')) setMenu(false);});
+function replaceProject(next) {
+  commit(()=>{
+    project=next;
+    project.active=getFloor().id;
+    selection=null;
+    cancelDraft();
+    resetPlan();
+    resetModel();
+  });
+}
+$('newProject').onclick=()=>{
+  setMenu(false);
+  openDialog('Nový prázdný návrh',grid(textField('name','Název projektu','Nový dům'))+
+    '<p class="form-note">Otevřený návrh nahradí nový. Současný návrh můžeš předem stáhnout jako JSON.</p>','Vytvořit',data=>{
+      const name=data.get('name').trim();
+      if (!name) return 'Zadej název projektu.';
+      const ground=floor('Přízemí',0,2.8);
+      replaceProject({version:1,name,floors:[ground],active:ground.id});
+      setView('2d');
+    });
+};
+$('exportProject').onclick=()=>{
+  setMenu(false);
+  const url=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=(project.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-') || 'skica-domu')+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('importProject').onclick=()=>{setMenu(false);$('fileInput').click();};
+$('fileInput').onchange=async e=>{
+  const input=e.currentTarget, file=input.files[0];
+  input.value='';
+  if(!file) return;
+  try{
+    if (file.size>6_000_000) throw new Error();
+    const data=JSON.parse(await file.text());
+    if (!validProject(data)) throw new Error();
+    openDialog('Načíst projekt?', '<p class="form-note">Soubor '+escapeHtml(file.name)+' nahradí právě otevřený návrh.</p>','Načíst',()=>replaceProject(data));
+  } catch {toast('Soubor se nepodařilo načíst. Vyber platný projekt ve formátu JSON.');}
+};
+$('undo').onclick=()=>history(undoStack,redoStack);
+$('redo').onclick=()=>history(redoStack,undoStack);
+
+const viewport=$('viewport');
+const plan=$('plan'), model=$('model');
+const ctx=plan.getContext('2d');
+const toolHints={
+  select:'Kliknutím vyber zeď, otvor nebo kótu.',
+  wall:'Klikni na začátek a konec zdi. Shift zapne volný úhel.',
+  window:'Klikni do zdi a umísti okno.',
+  door:'Klikni do zdi a umísti dveře.',
+  dimension:'Klikni na první bod kóty.'
+};
+function cancelDraft() {draft=null;hover=null;}
+function setTool(name) {
+  if(view!=='2d') setView('2d');
+  tool=name;
+  cancelDraft();
+  if (name!=='select') {selection=null;renderProperties();}
+  refreshControls();
+}
+function setView(next) {
+  view=next;
+  cancelDraft();
+  $('coordinates').textContent='';
+  refreshControls();
+}
+$('view2d').onclick=()=>setView('2d');
+$('view3d').onclick=()=>setView('3d');
+$('showDimensions').onchange=()=>{
+  if (!$('showDimensions').checked && selection?.type==='dimension') {
+    selection=null;
+    renderProperties();
+  }
+  requestDraw();
+};
+$('showAllFloors').onchange=()=>{resetModel();refreshControls();};
+for(const b of $('tools').querySelectorAll('button')) b.onclick=()=>setTool(b.dataset.tool);
+
+function controlHint() {
+  if (view==='3d') return 'Tažením otáčej modelem. Kolečkem přibližuj.';
+  if (tool==='wall' && draft) return 'Klikni na konec zdi. Esc zruší kreslení.';
+  if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
+  if (tool==='dimension' && draft) return 'Klikni na druhý měřený bod.';
+  return toolHints[tool];
+}
+function refreshControls() {
+  const modelMode=view==='3d';
+  for(const [id,active] of [['view2d',!modelMode],['view3d',modelMode]]) {
+    $(id).classList.toggle('active',active);
+    $(id).setAttribute('aria-pressed',String(active));
+  }
+  plan.hidden=modelMode;
+  model.hidden=!modelMode;
+  $('scale').hidden=modelMode;
+  $('dimensionsToggle').hidden=modelMode;
+  $('floorsToggle').hidden=!modelMode;
+  for (const b of $('tools').querySelectorAll('button')) {
+    const active=!modelMode && b.dataset.tool===tool;
+    b.classList.toggle('active',active);
+    b.setAttribute('aria-pressed',String(active));
+  }
+  plan.style.cursor=tool==='select'?'default':'crosshair';
+  model.style.cursor='grab';
+  $('viewTitle').textContent=modelMode && $('showAllFloors').checked ? 'Všechna podlaží' : getFloor().name;
+  $('viewElevation').textContent=modelMode && $('showAllFloors').checked ? '' : elevation(getFloor().z);
+  $('hint').textContent=controlHint();
+  $('help').innerHTML=modelMode
+    ? '<dt>Tažení</dt><dd>Otočení modelu</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>0</dt><dd>Výchozí pohled</dd>'
+    : '<dt>Kolečko</dt><dd>Přiblížení</dd><dt>Pravé tlačítko</dt><dd>Posun výkresu</dd><dt>Esc</dt><dd>Zrušit akci</dd><dt>Del</dt><dd>Smazat výběr</dd>';
+  requestDraw();
+}
+function requestDraw() {
+  if (frameId) return;
+  frameId=requestAnimationFrame(()=>{
+    frameId=0;
+    if(view==='2d') drawPlan(); else drawModel();
+    $('zoomValue').textContent=Math.round((view==='2d'?planView.zoom:camera.zoom)*100)+' %';
+  });
+}
+function resetPlan() {planAnchor=null;Object.assign(planView,{zoom:1,x:0,y:0});}
+function resetModel() {Object.assign(camera,{zoom:1,yaw:-.65,pitch:.63});}
+function fitView() {if(view==='2d') resetPlan();else resetModel();requestDraw();}
+$('fit').onclick=fitView;
+$('zoomOut').onclick=()=>zoomBy(1/1.25);
+$('zoomIn').onclick=()=>zoomBy(1.25);
+function sizeCanvas(canvas,context) {
+  const w=viewport.clientWidth,h=viewport.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+  const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
+  if(canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height;}
+  context.setTransform(dpr,0,0,dpr,0,0);
+  return {w,h};
+}
+function bounds2(f) {
+  const points=[];
+  for(const w of f.walls) {
+    const lw=w.thickness/2;
+    for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
+  }
+  if ($('showDimensions').checked) for(const d of f.dimensions) points.push(d.a,d.b,...dimensionEnds(d));
+  if (!points.length) return {minX:0,maxX:10,minY:0,maxY:6};
+  return points.reduce((b,p)=>({
+    minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),
+    minY:Math.min(b.minY,p.y),maxY:Math.max(b.maxY,p.y)
+  }),{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity});
+}
+let planAnchor=null;
+function planTransform() {
+  const w=viewport.clientWidth,h=viewport.clientHeight;
+  const b=planAnchor??bounds2(getFloor());
+  const base=Math.min(100,(Math.max(80,w-100))/Math.max(4,b.maxX-b.minX),(Math.max(80,h-110))/Math.max(4,b.maxY-b.minY));
+  const s=base*planView.zoom;
+  const ox=w/2+planView.x-(b.minX+b.maxX)*s/2;
+  const oy=h/2+planView.y-(b.minY+b.maxY)*s/2;
+  return {s,p:p=>point(ox+p.x*s,oy+p.y*s), inverse:p=>point((p.x-ox)/s,(p.y-oy)/s)};
+}
+function freezePlan() {planAnchor??=bounds2(getFloor());}
+function zoomBy(factor,anchor) {
+  if (view==='3d') camera.zoom=clamp(camera.zoom*factor,.28,8);
+  else {
+    const previous=planView.zoom;
+    planView.zoom=clamp(previous*factor,.18,12);
+    if (anchor) {
+      const ratio=planView.zoom/previous;
+      const cx=anchor.x-viewport.clientWidth/2,cy=anchor.y-viewport.clientHeight/2;
+      planView.x=cx+(planView.x-cx)*ratio;
+      planView.y=cy+(planView.y-cy)*ratio;
+    }
+  }
+  requestDraw();
+}
+for (const canvas of [plan,model]) canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoomBy(Math.exp(clamp(-e.deltaY,-250,250)*.0015),eventPoint(e,canvas));
+},{passive:false});
+function unit(a,b) {
+  const len=distance(a,b);
+  return len ? point((b.x-a.x)/len,(b.y-a.y)/len) : point(1,0);
+}
+function offsetPoint(p,u,length) {return point(p.x+u.x*length,p.y+u.y*length);}
+function dimensionEnds(d) {
+  const u=unit(d.a,d.b), n=point(-u.y,u.x);
+  return [offsetPoint(d.a,n,d.offset),offsetPoint(d.b,n,d.offset)];
+}
+function line(a,b) {
+  ctx.beginPath();
+  ctx.moveTo(a.x,a.y);
+  ctx.lineTo(b.x,b.y);
+  ctx.stroke();
+}
+function dimension2d(d,tx,active=false,preview=false) {
+  const [a,b]=dimensionEnds(d).map(tx.p);
+  if (distance(a,b)<.01) return;
+  const u=unit(a,b), n=point(-u.y,u.x);
+  const sign=d.offset<0?-1:1;
+  ctx.save();
+  ctx.strokeStyle=active?'#128062':'#557d6f';
+  ctx.fillStyle=active?'#095940':'#34594e';
+  ctx.lineWidth=active?1.65:1;
+  if (preview) ctx.setLineDash([5,4]);
+  line(offsetPoint(tx.p(d.a),n,sign*4),offsetPoint(a,n,sign*8));
+  line(offsetPoint(tx.p(d.b),n,sign*4),offsetPoint(b,n,sign*8));
+  line(a,b);
+  ctx.setLineDash([]);
+  const mark=point((u.x+n.x)*.72,(u.y+n.y)*.72);
+  for (const p of [a,b]) line(offsetPoint(p,mark,-4),offsetPoint(p,mark,4));
+  const label=meters(distance(d.a,d.b));
+  const middle=point((a.x+b.x)/2,(a.y+b.y)/2);
+  const angle=Math.atan2(u.y,u.x);
+  ctx.translate(middle.x,middle.y);
+  ctx.rotate(angle>Math.PI/2?angle-Math.PI:angle< -Math.PI/2?angle+Math.PI:angle);
+  ctx.font='600 13px system-ui';
+  const width=ctx.measureText(label).width;
+  const ink=ctx.fillStyle;
+  ctx.fillStyle='#f8fbf9';
+  ctx.fillRect(-width/2-4,-9,width+8,18);
+  ctx.fillStyle=ink;
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(label,0,0);
+  ctx.restore();
+}
+function drawWall2d(w,tx) {
+  const a=tx.p(w.a), b=tx.p(w.b), len=distance(a,b);
+  const t=Math.max(1,w.thickness*tx.s);
+  const active=selection?.type==='wall' && selection.id===w.id;
+  ctx.save();
+  ctx.translate(a.x,a.y);
+  ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  ctx.fillStyle=active?'#4b9a7d':'#2c4a43';
+  ctx.fillRect(-t/2,-t/2,len+t,t);
+  if (t>6) {
+    ctx.fillStyle=active?'#89c9ae':'#8ba299';
+    ctx.fillRect(0,-t/2+1,len, t-2);
+  }
+  ctx.restore();
+}
+function drawOpenings2d(w,tx) {
+  const a=tx.p(w.a),b=tx.p(w.b);
+  const t=Math.max(1,w.thickness*tx.s);
+  ctx.save();
+  ctx.translate(a.x,a.y);
+  ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  for (const o of w.openings) {
+    const active=selection?.id===o.id;
+    const width=o.width*tx.s;
+    const left=o.offset*tx.s-width/2;
+    ctx.fillStyle=o.type==='window'?'#cde9eb':'#f3f8f5';
+    ctx.fillRect(left,-t/2-1,width,t+2);
+    ctx.lineWidth=active?2:1.2;
+    ctx.strokeStyle=active?'#058260':o.type==='window'?'#367d91':'#638779';
+    if (o.type==='window') {
+      ctx.strokeRect(left,-t/2,width,t);
+      line(point(left,0),point(left+width,0));
+    } else {
+      line(point(left,-t/2),point(left,-t/2-width));
+      ctx.beginPath();
+      ctx.arc(left,-t/2,width,-Math.PI/2,0);
+      ctx.stroke();
+    }
+    if (active) ctx.strokeRect(left,-t/2,width,t);
+  }
+  ctx.restore();
+}
+function drawGrid(w,h,tx) {
+  ctx.fillStyle='#f7faf8';
+  ctx.fillRect(0,0,w,h);
+  const origin=tx.p(point(0,0));
+  let major=1;
+  while (major*tx.s<27) major*=5;
+  const minor=major/5;
+  for(const [step,color] of [[minor,'#e9f0eb'],[major,'#dbe8e0']]) {
+    const size=step*tx.s;
+    if (size<5) continue;
+    const shiftX=((origin.x%size)+size)%size, shiftY=((origin.y%size)+size)%size;
+    ctx.strokeStyle=color;ctx.lineWidth=1;
+    ctx.beginPath();
+    for(let x=shiftX;x<w;x+=size) {ctx.moveTo(x,0);ctx.lineTo(x,h);}
+    for(let y=shiftY;y<h;y+=size) {ctx.moveTo(0,y);ctx.lineTo(w,y);}
+    ctx.stroke();
+  }
+  const bar=tx.s<26?major:tx.s>135?minor:1;
+  $('scale').children[1].style.width=Math.round(bar*tx.s)+'px';
+  $('scale').children[2].textContent=bar.toLocaleString('cs-CZ')+' m';
+}
+function drawPlan() {
+  const {w,h}=sizeCanvas(plan,ctx),tx=planTransform(),f=getFloor();
+  $('modelEmpty').hidden=true;
+  drawGrid(w,h,tx);
+  // Lower floors give a reference for aligning walls on adjacent levels.
+  const lower=project.floors.filter(item=>item.z<f.z).sort((a,b)=>b.z-a.z)[0];
+  if (lower) {
+    ctx.strokeStyle='#a3bcb0';
+    ctx.lineWidth=1;
+    ctx.setLineDash([5,5]);
+    for(const w of lower.walls) line(tx.p(w.a),tx.p(w.b));
+    ctx.setLineDash([]);
+  }
+  for(const w of f.walls) drawWall2d(w,tx);
+  for(const w of f.walls) drawOpenings2d(w,tx);
+  if ($('showDimensions').checked) for(const d of f.dimensions) dimension2d(d,tx,selection?.id===d.id);
+  if (!hover || tool==='select') return;
+  ctx.strokeStyle='#0a835e';
+  ctx.fillStyle='#0a835e';
+  ctx.lineWidth=1.6;
+  if (hover.placement) {
+    const {w,offset,width}=hover.placement;
+    const u=unit(w.a,w.b);
+    const a=tx.p(offsetPoint(w.a,u,offset-width/2)),b=tx.p(offsetPoint(w.a,u,offset+width/2));
+    ctx.lineWidth=Math.max(4,w.thickness*tx.s);
+    ctx.globalAlpha=.55;
+    line(a,b);
+    ctx.globalAlpha=1;
+  }
+  if (!hover.point) return;
+  const end=tx.p(hover.point);
+  if (draft && tool==='wall') {
+    ctx.setLineDash([6,4]);
+    line(tx.p(draft.a),end);
+    ctx.setLineDash([]);
+    ctx.font='600 13px system-ui';
+    ctx.fillText(meters(distance(draft.a,hover.point)),end.x+12,end.y-10);
+  }
+  if (draft && tool==='dimension') {
+    if (draft.b) dimension2d({...draft,offset:signedOffset(draft.a,draft.b,hover.point)},tx,true,true);
+    else dimension2d({a:draft.a,b:hover.point,offset:0},tx,true,true);
+  }
+  ctx.beginPath();
+  ctx.arc(end.x,end.y,4,0,Math.PI*2);
+  ctx.fill();
+}
+function eventPoint(e,canvas) {
+  const bounds=canvas.getBoundingClientRect();
+  return point(e.clientX-bounds.left,e.clientY-bounds.top);
+}
+function nearest(p,a,b) {
+  const u=unit(a,b),len=distance(a,b);
+  const offset=clamp((p.x-a.x)*u.x+(p.y-a.y)*u.y,0,len);
+  return {offset,d:distance(p,offsetPoint(a,u,offset))};
+}
+function nearWall(p,scale) {
+  let best=null;
+  for (const w of getFloor().walls) {
+    const n=nearest(p,w.a,w.b);
+    if(n.d<=Math.max(w.thickness/2+3/scale,9/scale) && (!best || n.d<best.d)) best={w,...n};
+  }
+  return best;
+}
+function snapped(p,scale,free) {
+  const nearestEndpoint=getFloor().walls.flatMap(w=>[w.a,w.b])
+    .reduce((best,q)=>distance(p,q)<distance(p,best)?q:best,point(Infinity,Infinity));
+  if (distance(p,nearestEndpoint)<10/scale) return {...nearestEndpoint};
+  if (tool==='wall' && draft && !free) {
+    // Prefer right angles while leaving diagonal walls available with Shift.
+    if (Math.abs(p.x-draft.a.x)>Math.abs(p.y-draft.a.y)) return point(round(p.x,.05),draft.a.y);
+    return point(draft.a.x,round(p.y,.05));
+  }
+  return point(round(p.x,.05),round(p.y,.05));
+}
+function signedOffset(a,b,p) {
+  const u=unit(a,b);
+  return clamp(round((p.y-a.y)*u.x-(p.x-a.x)*u.y,.05),-50,50);
+}
+function candidate(p,scale) {
+  const result=nearWall(p,scale);
+  if (!result) return null;
+  const width=tool==='window'?1.2:.9;
+  const len=distance(result.w.a,result.w.b);
+  if(len<width-.00001) return null;
+  return {...result,width,offset:clamp(round(result.offset,.01),width/2,len-width/2)};
+}
+function findSelection(p,scale) {
+  const f=getFloor();
+  for(const w of f.walls) {
+    const onWall=nearest(p,w.a,w.b);
+    if(onWall.d>Math.max(w.thickness/2,6/scale)) continue;
+    const o=w.openings.find(o=>Math.abs(onWall.offset-o.offset)<=o.width/2);
+    if(o) return {type:o.type,id:o.id,wallId:w.id};
+  }
+  const result=nearWall(p,scale);
+  if(result) return {type:'wall',id:result.w.id};
+  if($('showDimensions').checked) for(const d of f.dimensions) {
+    if(nearest(p,...dimensionEnds(d)).d<8/scale) return {type:'dimension',id:d.id};
+  }
+  return null;
+}
+function addOpening(p,scale) {
+  const one=candidate(p,scale);
+  if(!one) {toast('Klikni do zdi s dostatkem místa pro otvor.');return;}
+  const f=getFloor(),{w,offset,width}=one;
+  if(w.openings.length>=30) {toast('Zeď už má 30 otvorů.');return;}
+  const sill=tool==='window'?Math.min(.9,round(f.height*.4)):0;
+  const height=Math.min(tool==='window'?1.25:2.05,round(f.height-sill));
+  const o=opening(tool,offset,width,height,sill);
+  const error=openingProblem(o,w,f);
+  if(error) {toast(error);return;}
+  commit(()=>{w.openings.push(o);selection={type:o.type,id:o.id,wallId:w.id};tool='select';cancelDraft();});
+}
+function planClick(relative,free) {
+  const tx=planTransform(),p=tx.inverse(relative),f=getFloor();
+  if(tool==='select') {selection=findSelection(p,tx.s);renderProperties();requestDraw();return;}
+  if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
+  const end=snapped(p,tx.s,free);
+  if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
+  if(!draft) {
+    freezePlan();
+    draft={a:end};
+    $('hint').textContent=controlHint();
+    requestDraw();
+    return;
+  }
+  if(!draft.b && distance(draft.a,end)<.04999) return;
+  if(tool==='wall') {
+    if(f.walls.length>=600) {toast('Podlaží už má 600 zdí.');return;}
+    const w=wall(draft.a,end);
+    commit(()=>{f.walls.push(w);cancelDraft();});
+    return;
+  }
+  if(!draft.b) {
+    draft.b=end;
+    $('hint').textContent=controlHint();
+    requestDraw();
+    return;
+  }
+  if(f.dimensions.length>=600) {toast('Podlaží už má 600 kót.');return;}
+  const d={id:uid(),a:draft.a,b:draft.b,offset:signedOffset(draft.a,draft.b,p)};
+  $('showDimensions').checked=true;
+  commit(()=>{f.dimensions.push(d);cancelDraft();});
+}
+function updateCursor(p,free) {
+  const tx=planTransform(), world=tx.inverse(p);
+  $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
+  if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
+  else hover={point:snapped(world,tx.s,free)};
+  requestDraw();
+}
+plan.oncontextmenu=model.oncontextmenu=e=>e.preventDefault();
+plan.onpointerdown=e=>{
+  if(interaction || ![0,1,2].includes(e.button)) return;
+  interaction={id:e.pointerId,p:eventPoint(e,plan),pan:e.button!==0 || e.altKey,start:eventPoint(e,plan)};
+  plan.setPointerCapture(e.pointerId);
+  if(interaction.pan) plan.style.cursor='grabbing';
+};
+plan.onpointermove=e=>{
+  const p=eventPoint(e,plan);
+  if(interaction?.id===e.pointerId && interaction.pan) {
+    planView.x+=p.x-interaction.p.x;
+    planView.y+=p.y-interaction.p.y;
+    interaction.p=p;
+  }
+  updateCursor(p,e.shiftKey);
+};
+function releasePlan(e,canceled=false) {
+  if(interaction?.id!==e.pointerId) return;
+  const p=eventPoint(e,plan);
+  if(!canceled && !interaction.pan && distance(p,interaction.start)<9) planClick(p,e.shiftKey);
+  interaction=null;
+  plan.style.cursor=tool==='select'?'default':'crosshair';
+}
+plan.onpointerup=e=>releasePlan(e);
+plan.onpointercancel=e=>releasePlan(e,true);
+plan.onlostpointercapture=e=>releasePlan(e,true);
+plan.onpointerleave=()=>{if(!interaction){hover=null;$('coordinates').textContent='';requestDraw();}};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && !$('fileMenu').hidden) {setMenu(false);return;}
+  if($('dialog').open || ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
+  const key=e.key.toLowerCase();
+  if(e.ctrlKey || e.metaKey) {
+    if(key==='z' || key==='y') {
+      e.preventDefault();
+      if(key==='y' || e.shiftKey) history(redoStack,undoStack);else history(undoStack,redoStack);
+    }
+    return;
+  }
+  if (key==='0') fitView();
+  if (key==='escape' && view==='2d') {
+    if(draft) {cancelDraft();refreshControls();}
+    else {selection=null;setTool('select');renderProperties();}
+  }
+  if(view!=='2d' || e.altKey) return;
+  if(key==='delete' && selection) {e.preventDefault();deleteSelection();}
+  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension'};
+  if(shortcuts[key]) setTool(shortcuts[key]);
+});
+new ResizeObserver(requestDraw).observe(viewport);
+
+// Orthographic 3D scene. Z is the elevation and is shared by all floors.
+const modelGl=model.getContext('webgl',{antialias:true,alpha:false});
+const modelCtx=modelGl?null:model.getContext('2d');
+let meshCache=null, glProgram=null;
+const colors={
+  ground:[.955,.976,.963], grid:[.84,.89,.855], wall:[.76,.83,.78],
+  lower:[.63,.72,.67], upper:[.82,.88,.84], slab:[.57,.68,.61],
+  glass:[.45,.70,.76], frame:[.30,.48,.48], wood:[.68,.53,.36]
+};
+const vertex=(x,y,z)=>[x,y,z];
+function normal(a,b,c) {
+  const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);
+  return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+}
+function shade(vertices,color) {
+  const n=normal(...vertices),length=Math.hypot(...n)||1;
+  const light=.87+(.12*n[0]-.11*n[1]+.13*n[2])/length;
+  return color.map(c=>clamp(c*light,0,1));
+}
+function face(faces,vertices,color) {
+  faces.push({vertices,color:shade(vertices,color)});
+}
+function box(faces,toWorld,x1,x2,y1,y2,z1,z2,color) {
+  if(x2-x1<.00001 || y2-y1<.00001 || z2-z1<.00001) return;
+  const pointList=[
+    [x1,y1,z1],[x2,y1,z1],[x2,y2,z1],[x1,y2,z1],
+    [x1,y1,z2],[x2,y1,z2],[x2,y2,z2],[x1,y2,z2]
+  ].map(p=>toWorld(...p));
+  for(const indices of [[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]) {
+    face(faces,indices.map(i=>pointList[i]),color);
+  }
+}
+function wallMesh(faces,w,f) {
+  const len=distance(w.a,w.b),t=w.thickness/2,u=unit(w.a,w.b);
+  const toWorld=(x,y,z)=>vertex(w.a.x+u.x*x-u.y*y,w.a.y+u.y*x+u.x*y,z+f.z);
+  const minX=-t,maxX=len+t;
+  const edge = o => [o.offset-o.width/2,o.offset+o.width/2];
+  const cuts=[...new Set([minX,maxX,...w.openings.flatMap(edge)])].sort((a,b)=>a-b);
+  const material=f.z<-.01?colors.lower:f.z>.01?colors.upper:colors.wall;
+  for(let i=1;i<cuts.length;i++) {
+    const left=cuts[i-1],right=cuts[i],center=(left+right)/2;
+    const holes=w.openings.filter(o=>{const [a,b]=edge(o);return center>a && center<b;}).sort((a,b)=>a.sill-b.sill);
+    let bottom=0;
+    for(const o of holes) {
+      box(faces,toWorld,left,right,-t,t,bottom,o.sill,material);
+      bottom=o.sill+o.height;
+    }
+    box(faces,toWorld,left,right,-t,t,bottom,f.height,material);
+  }
+  for(const o of w.openings) {
+    const [a,b]=edge(o);
+    const low=o.sill,high=low+o.height,bar=Math.min(.055,(b-a)/5,o.height/5);
+    if(o.type==='door') {
+      const angle=.58;
+      const leaf=(x,y,z)=>toWorld(a+bar+x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle),z);
+      box(faces,leaf,0,b-a-2*bar,-.018,.018,low+.025,high-bar,colors.wood);
+      continue;
+    }
+    box(faces,toWorld,a,b,-.012,.012,low,high,colors.glass);
+    for(const x of [a,(a+b-bar)/2,b-bar]) box(faces,toWorld,x,x+bar,-.028,.028,low,high,colors.frame);
+    for(const z of [low,high-bar]) box(faces,toWorld,a,b,-.028,.028,z,z+bar,colors.frame);
+  }
+}
+const turn=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+function hull(points) {
+  const sorted=[...points].sort((a,b)=>a.x-b.x||a.y-b.y);
+  function half(items) {
+    const out=[];
+    for (const p of items) {
+      while(out.length>1 && turn(out.at(-2),out.at(-1),p)<=0) out.pop();
+      out.push(p);
+    }
+    return out.slice(0,-1);
+  }
+  return half(sorted).concat(half(sorted.reverse()));
+}
+function floorOutline(f) {
+  // Infer a slab only when the outermost wall endpoints form a closed convex outline.
+  const footprint=hull(f.walls.flatMap(w=>[w.a,w.b]));
+  for(let i=0;i<footprint.length;i++) {
+    const a=footprint[i],b=footprint[(i+1)%footprint.length],u=unit(a,b);
+    const ranges=f.walls.filter(w=>Math.abs(turn(a,b,w.a))<.0001 && Math.abs(turn(a,b,w.b))<.0001)
+      .map(w=>[w.a,w.b].map(p=>(p.x-a.x)*u.x+(p.y-a.y)*u.y).sort((a,b)=>a-b)).sort((a,b)=>a[0]-b[0]);
+    let covered=0;
+    for(const [start,end] of ranges) if(start<=covered+.0001) covered=Math.max(covered,end);
+    if(covered<distance(a,b)-.0001) return [];
+  }
+  return footprint.length>=3?footprint:[];
+}
+function slabMesh(faces,f) {
+  const polygon=floorOutline(f);
+  if(!polygon.length) return;
+  const top=polygon.map(p=>vertex(p.x,p.y,f.z));
+  const bottom=polygon.map(p=>vertex(p.x,p.y,f.z-.14));
+  face(faces,top,colors.slab);
+  face(faces,[...bottom].reverse(),colors.slab);
+  for(let i=0;i<top.length;i++) {
+    const n=(i+1)%top.length;
+    face(faces,[bottom[i],bottom[n],top[n],top[i]],colors.slab);
+  }
+}
+function scene() {
+  const floors=visibleFloors().filter(f=>f.walls.length);
+  const signature=floors.map(f=>f.id).join(',');
+  if(meshCache?.signature===signature && meshCache.project===project && meshCache.revision===meshRevision) return meshCache;
+  const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
+  const faces=[];
+  for(const f of floors) {
+    bounds.minZ=Math.min(bounds.minZ,f.z-.14);
+    bounds.maxZ=Math.max(bounds.maxZ,f.z+f.height);
+    slabMesh(faces,f);
+    for(const w of f.walls) {
+      wallMesh(faces,w,f);
+      for(const p of [w.a,w.b]) {
+        bounds.minX=Math.min(bounds.minX,p.x-w.thickness/2);
+        bounds.maxX=Math.max(bounds.maxX,p.x+w.thickness/2);
+        bounds.minY=Math.min(bounds.minY,p.y-w.thickness/2);
+        bounds.maxY=Math.max(bounds.maxY,p.y+w.thickness/2);
+      }
+    }
+  }
+  if(!floors.length) Object.assign(bounds,{minX:0,maxX:8,minY:0,maxY:6,minZ:0,maxZ:2});
+  meshCache={signature,project,revision:meshRevision,faces,bounds};
+  return meshCache;
+}
+let meshRevision=0;
+function projection(w,h,b) {
+  const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2,cz=(b.minZ+b.maxZ)/2;
+  const rx=b.maxX-b.minX,ry=b.maxY-b.minY,rz=b.maxZ-b.minZ;
+  const span=Math.max(3,Math.hypot(rx,ry,rz));
+  const scale=Math.min(w*.85,h*.77)/span*camera.zoom;
+  const sin=Math.sin(camera.yaw),cos=Math.cos(camera.yaw),up=Math.sin(camera.pitch),down=Math.cos(camera.pitch);
+  return {
+    scale,
+    project:([x,y,z])=>{
+      const dx=x-cx,dy=y-cy,dz=z-cz, side=cos*dx+sin*dy,back=-sin*dx+cos*dy;
+      return [w*.5+side*scale,h*.5+(back*up-dz*down)*scale,(back*down+dz*up)/(span*12)];
+    }
+  };
+}
+function gridLines(bounds) {
+  const {minX,maxX,minY,maxY,minZ}=bounds;
+  const span=Math.max(maxX-minX,maxY-minY);
+  const step=Math.max(1,Math.ceil(span/25));
+  const x0=Math.floor((minX-span*.48)/step)*step,x1=Math.ceil((maxX+span*.48)/step)*step;
+  const y0=Math.floor((minY-span*.48)/step)*step,y1=Math.ceil((maxY+span*.48)/step)*step;
+  const z=minZ-.06,lines=[];
+  for(let x=x0;x<=x1;x+=step) lines.push([vertex(x,y0,z),vertex(x,y1,z)]);
+  for(let y=y0;y<=y1;y+=step) lines.push([vertex(x0,y,z),vertex(x1,y,z)]);
+  return lines;
+}
+function initGl(gl) {
+  const program=gl.createProgram();
+  const sources=[
+    [gl.VERTEX_SHADER,'attribute vec3 position; attribute vec3 color; varying vec3 ink; void main(){ gl_Position=vec4(position,1.0); ink=color; }'],
+    [gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 ink; void main(){ gl_FragColor=vec4(ink,1.0); }']
+  ];
+  for(const [type,source] of sources) {
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  const position=gl.getAttribLocation(program,'position'), color=gl.getAttribLocation(program,'color');
+  gl.enableVertexAttribArray(position);
+  gl.enableVertexAttribArray(color);
+  gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);
+  gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  return program;
+}
+function drawGl(gl,w,h,faces,lines,tx) {
+  const dpr=Math.min(devicePixelRatio||1,2);
+  const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
+  if(model.width!==width || model.height!==height) {model.width=width;model.height=height;}
+  if(!glProgram) glProgram=initGl(gl);
+  gl.viewport(0,0,width,height);
+  gl.clearColor(...colors.ground,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const data=[];
+  function emit(v,c) {
+    const [x,y,z]=v;
+    data.push(x/w*2-1,1-y/h*2,-z,...c);
+  }
+  for(const line of lines) for(const v of line) emit(tx.project(v),colors.grid);
+  const lineCount=data.length/6;
+  for(const {vertices,color} of faces) {
+    const points=vertices.map(tx.project);
+    for(let i=1;i<points.length-1;i++) {
+      emit(points[0],color);
+      emit(points[i],color);
+      emit(points[i+1],color);
+    }
+  }
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.LINES,0,lineCount);
+  gl.drawArrays(gl.TRIANGLES,lineCount,data.length/6-lineCount);
+}
+function rgb(color) {return 'rgb('+color.map(n=>Math.round(255*n)).join(',')+')';}
+function drawModelFallback(context,w,h,faces,lines,tx) {
+  sizeCanvas(model,context);
+  context.fillStyle=rgb(colors.ground);
+  context.fillRect(0,0,w,h);
+  context.strokeStyle=rgb(colors.grid);
+  context.beginPath();
+  for(const line of lines) {
+    const [a,b]=line.map(tx.project);
+    context.moveTo(a[0],a[1]);context.lineTo(b[0],b[1]);
+  }
+  context.stroke();
+  const projected=faces.map(({vertices,color})=>{
+    const points=vertices.map(tx.project);
+    return {points,color,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length};
+  }).sort((a,b)=>a.depth-b.depth);
+  for(const {points,color} of projected) {
+    context.fillStyle=rgb(color);
+    context.beginPath();
+    context.moveTo(points[0][0],points[0][1]);
+    for(const p of points.slice(1)) context.lineTo(p[0],p[1]);
+    context.closePath();
+    context.fill();
+  }
+}
+function drawModel() {
+  const w=viewport.clientWidth,h=viewport.clientHeight;
+  if (!w || !h) return;
+  const {faces,bounds}=scene();
+  const lines=gridLines(bounds),tx=projection(w,h,bounds);
+  $('modelEmpty').hidden=faces.length>0;
+  if(modelGl) drawGl(modelGl,w,h,faces,lines,tx);
+  else if(modelCtx) drawModelFallback(modelCtx,w,h,faces,lines,tx);
+}
+model.onpointerdown=e=>{
+  if(interaction || e.button!==0) return;
+  interaction={id:e.pointerId,p:eventPoint(e,model)};
+  model.setPointerCapture(e.pointerId);
+  model.style.cursor='grabbing';
+};
+model.onpointermove=e=>{
+  if(interaction?.id!==e.pointerId) return;
+  const p=eventPoint(e,model);
+  camera.yaw+=(p.x-interaction.p.x)*.009;
+  camera.pitch=clamp(camera.pitch+(p.y-interaction.p.y)*.009,.09,Math.PI/2-.03);
+  interaction.p=p;
+  requestDraw();
+};
+model.onpointerup=model.onpointercancel=model.onlostpointercapture=e=>{
+  if(interaction?.id!==e.pointerId) return;
+  interaction=null;model.style.cursor='grab';
+};
+model.addEventListener('webglcontextrestored',()=>{glProgram=null;requestDraw();});
+
+hydrateIcons();
+save();
+refresh();
