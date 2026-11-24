@@ -138,7 +138,8 @@ let project=readProject();
 let selection=null, tool='select', view='2d', draft=null, hover=null, interaction=null;
 const undoStack=[], redoStack=[];
 const planView={zoom:1,x:0,y:0};
-const camera={zoom:1,yaw:-.65,pitch:.63};
+const defaultCamera={zoom:1,yaw:-.65,pitch:.63,x:0,y:0};
+const camera={...defaultCamera};
 let frameId=0;
 const getFloor=()=>project.floors.find(f=>f.id===project.active) || project.floors[0];
 project.active=getFloor().id;
@@ -677,7 +678,7 @@ $('showCeilings').onchange=$('showHiddenNetworks').onchange=requestDraw;
 for(const b of $('tools').querySelectorAll('button')) b.onclick=()=>setTool(b.dataset.tool);
 
 function controlHint() {
-  if (view==='3d') return 'Tažením otáčej modelem. Kolečkem přibližuj.';
+  if (view==='3d') return 'Levým tlačítkem otáčej, pravým posouvej a kolečkem přibližuj.';
   if (tool==='installation') return installationHint();
   if (tool==='split') return 'Klikni do vybrané stěny v místě rozdělení. Esc akci zruší.';
   if (tool==='chimney' && draft) return 'Klikni na protilehlý roh komína.';
@@ -718,7 +719,7 @@ function refreshControls() {
   $('viewElevation').textContent=modelMode && $('showAllFloors').checked ? '' : elevation(getFloor().z);
   $('hint').textContent=controlHint();
   $('help').innerHTML=modelMode
-    ? '<dt>Tažení</dt><dd>Otočení modelu</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>0</dt><dd>Výchozí pohled</dd><dt>Kóty</dt><dd>Na úrovni podlaží</dd>'
+    ? '<dt>Levé tlačítko</dt><dd>Otočení modelu</dd><dt>Pravé tlačítko</dt><dd>Posun pohledu</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>0</dt><dd>Výchozí pohled</dd><dt>Kóty</dt><dd>Na úrovni podlaží</dd>'
     : '<dt>Tažení ve výběru</dt><dd>Posun prvku</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>Pravé tlačítko</dt><dd>Bod na trase / tažením posun výkresu</dd><dt>Esc</dt><dd>Zrušit akci</dd><dt>Del</dt><dd>Smazat výběr</dd>';
   requestDraw();
 }
@@ -731,7 +732,7 @@ function requestDraw() {
   });
 }
 function resetPlan() {planAnchor=null;Object.assign(planView,{zoom:1,x:0,y:0});}
-function resetModel() {Object.assign(camera,{zoom:1,yaw:-.65,pitch:.63});}
+function resetModel() {Object.assign(camera,defaultCamera);}
 function fitView() {cancelElementDrag();if(view==='2d') resetPlan();else resetModel();requestDraw();}
 $('fit').onclick=fitView;
 $('zoomOut').onclick=()=>zoomBy(1/1.25);
@@ -1756,7 +1757,7 @@ function scene() {
   return meshCache;
 }
 let meshRevision=0;
-function projection(w,h,b,zoom=camera.zoom) {
+function projection(w,h,b,zoom=camera.zoom,{x:panX=0,y:panY=0}={}) {
   const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2,cz=(b.minZ+b.maxZ)/2;
   const rx=b.maxX-b.minX,ry=b.maxY-b.minY,rz=b.maxZ-b.minZ;
   const span=Math.max(3,Math.hypot(rx,ry,rz));
@@ -1766,7 +1767,7 @@ function projection(w,h,b,zoom=camera.zoom) {
     scale,
     project:([x,y,z])=>{
       const dx=x-cx,dy=y-cy,dz=z-cz, side=cos*dx+sin*dy,back=-sin*dx+cos*dy;
-      return [w*.5+side*scale,h*.5+(back*up-dz*down)*scale,(back*down+dz*up)/(span*12)];
+      return [w*.5+panX+side*scale,h*.5+panY+(back*up-dz*down)*scale,(back*down+dz*up)/(span*12)];
     }
   };
 }
@@ -1954,7 +1955,7 @@ function drawModel() {
   const w=viewport.clientWidth,h=viewport.clientHeight;
   if (!w || !h) return;
   const {faces,networkFaces,bounds,annotations}=visibleModel();
-  const lines=gridLines(bounds),tx=projection(w,h,bounds);
+  const lines=gridLines(bounds),tx=projection(w,h,bounds,camera.zoom,camera);
   $('modelEmpty').hidden=faces.length>0 || networkFaces.length>0 || annotations.length>0;
   if(modelGl) glProgram=drawGl(modelGl,w,h,faces,lines,tx,glProgram,Math.min(devicePixelRatio||1,2),networkFaces);
   else if(modelCtx) {
@@ -1966,16 +1967,22 @@ function drawModel() {
   drawModelAnnotations(modelAnnotationContext,tx,annotations);
 }
 model.onpointerdown=e=>{
-  if(interaction || e.button!==0) return;
-  interaction={id:e.pointerId,p:eventPoint(e,model)};
+  if(interaction || (e.button!==0 && e.button!==2)) return;
+  interaction={id:e.pointerId,p:eventPoint(e,model),pan:e.button===2};
   model.setPointerCapture(e.pointerId);
   model.style.cursor='grabbing';
 };
 model.onpointermove=e=>{
   if(interaction?.id!==e.pointerId) return;
   const p=eventPoint(e,model);
-  camera.yaw+=(p.x-interaction.p.x)*.009;
-  camera.pitch=clamp(camera.pitch+(p.y-interaction.p.y)*.009,.09,Math.PI/2-.03);
+  const dx=p.x-interaction.p.x,dy=p.y-interaction.p.y;
+  if(interaction.pan) {
+    camera.x+=dx;
+    camera.y+=dy;
+  } else {
+    camera.yaw+=dx*.009;
+    camera.pitch=clamp(camera.pitch+dy*.009,.09,Math.PI/2-.03);
+  }
   interaction.p=p;
   requestDraw();
 };
