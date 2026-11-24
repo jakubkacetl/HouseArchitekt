@@ -580,6 +580,7 @@ for(const [id,mode] of Object.entries(workspaceModes)) $(id).onclick=()=>{
   selection=null;
   setTool('select');
   renderProperties();
+  $(id).closest('.left').scrollTop=0;
 };
 $('showBuildingLayer').onchange=()=>{
   if (!buildingVisible() && selection && selection.type!=='installation' && selection.type!=='dimension') {
@@ -635,7 +636,6 @@ function refreshControls() {
     $(id).classList.toggle('active',workspaceMode===mode);
     $(id).setAttribute('aria-pressed',String(workspaceMode===mode));
   }
-  document.querySelector('.workspace').classList.toggle('network-workspace',workspaceMode==='networks' && !modelMode);
   for(const [id,active] of [['view2d',!modelMode],['view3d',modelMode]]) {
     $(id).classList.toggle('active',active);
     $(id).setAttribute('aria-pressed',String(active));

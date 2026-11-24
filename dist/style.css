@@ -52,9 +52,6 @@ h2{margin:0;font-size:15px;letter-spacing:-.15px}
 #buildingTools{padding:0}
 .workspace-modes{position:sticky;top:0;z-index:2;flex:none;justify-content:space-between}
 .workspace-modes button{flex:1;justify-content:center;padding-inline:5px}
-.network-workspace .workspace-modes{order:-3}
-.network-workspace .tools-panel{order:-2}
-.network-workspace #installationTools{order:-1}
 .installation-palette{display:grid;gap:2px;max-height:clamp(140px,30vh,375px);overflow:auto;overscroll-behavior:contain}
 .installation-palette button{display:flex;gap:6px;align-items:center;padding:5px 6px;text-align:left;font-size:14px;border:1px solid transparent;border-radius:6px}
 .installation-palette button:hover{background:#eff6f2}
@@ -119,7 +116,7 @@ label.field{display:flex;flex-direction:column;gap:4px;color:#38564e;font-size:1
 dialog:has(.installation-legend){width:min(700px,calc(100% - 26px))}
 dialog:has(.installation-legend) #cancelDialog{display:none}
 @media(max-width:530px){#installationTools{grid-column:1/-1}.installation-menu{right:0}}
-@media(max-width:530px){.workspace-modes{grid-column:1/-1}}
+@media(max-width:530px){.workspace-modes,.floors-panel{grid-column:1/-1}}
 .form-note{font-size:13px;line-height:1.45;color:var(--muted);margin:8px 0}
 .form-error{font-size:13px;color:#a52927;margin:8px 0}
 .form-error:empty{display:none}
