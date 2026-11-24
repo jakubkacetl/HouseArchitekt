@@ -88,8 +88,19 @@ function bindOpeningVariant(form) {
     field('windowSill',isAssembly(kind));
     field('swing',isBalcony(kind));
   };
-  select.onchange=update;
+  const {sill,height,openingTop}=inputs;
+  const sillHeight=()=>sill.disabled?0:sill.valueAsNumber;
+  const setMeasurement=(input,value)=>{input.value=Number.isFinite(value)?round(value,.001):'';};
+  const updateTop=()=>setMeasurement(openingTop,sillHeight()+height.valueAsNumber);
+  sill.addEventListener('input',updateTop);
+  height.addEventListener('input',updateTop);
+  openingTop.addEventListener('input',()=>setMeasurement(height,openingTop.valueAsNumber-sillHeight()));
+  select.onchange=()=>{
+    update();
+    updateTop();
+  };
   update();
+  updateTop();
 }
 function openingHandles(o,w,tx) {
   const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);

@@ -291,9 +291,12 @@ function renderProperties() {
       fields+=numberField('width','Šířka (m)',entity.width,.1,20)+numberField('rises','Počet výšek',entity.rises,2,200,false,1);
     }
   } else {
-    fields=numberField('width','Šířka (m)',entity.width,.05,30,false,.001)+numberField('height','Výška (m)',entity.height,.05,30,false,.001)
-      +numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
-    if (type==='window') fields=openingVariantFields(entity)+fields;
+    const topLabel='Horní hrana od podlahy (m)';
+    fields=numberField('width','Šířka (m)',entity.width,.05,30,type==='door',.001)+
+      numberField('height',type==='door'?topLabel:'Výška (m)',entity.height,.05,30,type==='door',.001);
+    if (type==='window') fields=openingVariantFields(entity)+fields+
+      numberField('openingTop',topLabel,entity.sill+entity.height,.05,wallHeight(w,f),true,.001);
+    fields+=numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
     fields+=doorSwingField(entity);
     note=openingHasDoor(entity)
       ?'Krajní čtverce mění šířku. Středový úchyt mění tažením do stran šířku a tažením nahoru či dolů výšku. Kruhovou šipkou nebo klávesou R změníš směr otevírání po 90°.'
