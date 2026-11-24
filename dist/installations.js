@@ -333,7 +333,7 @@ function currentInstallationType() {
 function installationHint() {
   const {shape}=currentInstallationType();
   if (shape==='route') return draft
-    ? 'Kliknutím na prvek trasu ukončíš. Kliknutí vedle přidá bod. Volný konec potvrď tlačítkem Dokončit trasu.'
+    ? 'Levým kliknutím na prvek trasu ukončíš, kliknutím vedle přidáš bod. Pravým kliknutím dokončíš trasu na posledním vloženém bodě.'
     : 'Klikni na prvek nebo volné místo, kde má trasa začít.';
   if (shape==='area') return draft?'Klikni na protilehlý roh vytápěné plochy.':'Klikni na první roh vytápěné plochy.';
   return installationPoint(currentInstallationType())

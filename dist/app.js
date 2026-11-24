@@ -1230,11 +1230,13 @@ function cancelElementDrag() {
   requestDraw();
   return true;
 }
+const routeFinishClickTolerance=5;
 plan.oncontextmenu=model.oncontextmenu=e=>e.preventDefault();
 plan.onpointerdown=e=>{
   if(interaction || ![0,1,2].includes(e.button)) return;
   const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
-  interaction={id:e.pointerId,p,pan,start:p};
+  const finishRouteOnClick=e.button===2 && !e.altKey && tool==='installation' && (draft?.points?.length??0)>=2;
+  interaction={id:e.pointerId,p,pan,start:p,finishRouteOnClick};
   if(!pan && tool==='select') {
     const tx=planTransform(),world=tx.inverse(p),rotateFrom=installationRotationTarget(p,tx);
     const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
@@ -1252,6 +1254,8 @@ plan.onpointerdown=e=>{
 plan.onpointermove=e=>{
   const p=eventPoint(e,plan);
   if(interaction?.id===e.pointerId && interaction.pan) {
+    if(interaction.finishRouteOnClick && distance(p,interaction.start)<routeFinishClickTolerance) return;
+    interaction.finishRouteOnClick=false;
     planView.x+=p.x-interaction.p.x;
     planView.y+=p.y-interaction.p.y;
     interaction.p=p;
@@ -1263,9 +1267,11 @@ function releasePlan(e,canceled=false) {
   if(interaction?.id!==e.pointerId) return;
   const p=eventPoint(e,plan);
   if(!canceled && interaction.drag) updateElementDrag(p,e.shiftKey);
-  const {drag,pan,start}=interaction;
+  const {drag,pan,start,finishRouteOnClick}=interaction;
   interaction=null;
-  if(!canceled && drag?.moved) {
+  if(!canceled && finishRouteOnClick && e.button===2 && distance(p,start)<routeFinishClickTolerance) {
+    finishInstallationRoute();
+  } else if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
     commit(()=>Object.assign(drag.entity,drag.changes));
   } else if(!canceled && !drag?.changes && drag?.routeEdit?.insert!==false && !pan && distance(p,start)<9) {
