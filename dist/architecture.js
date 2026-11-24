@@ -401,6 +401,73 @@ function chimneyMesh(faces,c,f) {
 function chimneyCuts(bottom,top) {
   return project.floors.flatMap(f=>chimneysOn(f).filter(c=>f.z<top-1e-8 && f.z+chimneyHeight(c,f)>bottom+1e-8).map(chimneyOutline));
 }
+const roomLabelLimit=300;
+const roomLabelsOn=f=>f.roomLabels??[];
+const roomLabelPoint=p=>point(round(p.x,.001),round(p.y,.001));
+const roomLabelFont='650 14px system-ui';
+function addRoomLabel(f,position) {
+  const p=roomLabelPoint(position);
+  if(!validPoint(p)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
+  if(roomLabelsOn(f).length>=roomLabelLimit) {toast('Podlaží už má 300 názvů místností.');return;}
+  openDialog('Pojmenovat místnost',grid(textField('name','Název místnosti','')),'Přidat název',data=>{
+    const name=data.get('name').trim();
+    if(!validName(name)) return 'Zadej název místnosti.';
+    const label={id:uid(),name,p};
+    freezePlan();
+    commit(()=>{
+      (f.roomLabels??=[]).push(label);
+      selection={type:'room',id:label.id};
+      tool='select';
+      cancelDraft();
+    });
+  });
+  $('dialogFields').querySelector('input').focus();
+}
+function renderRoomProperties(label) {
+  $('properties').innerHTML='<strong class="inspector-title">Název místnosti</strong><form id="roomForm">'+
+    grid(textField('name','Název místnosti',label.name))+
+    '<p class="form-error" id="roomError" role="alert"></p><div class="form-actions">'+
+    '<button class="primary">Použít</button><button type="button" id="deleteRoomLabel" class="danger">Smazat</button></div></form>';
+  $('roomForm').onsubmit=event=>{
+    event.preventDefault();
+    const name=new FormData(event.currentTarget).get('name').trim();
+    if(!validName(name)) {$('roomError').textContent='Zadej název místnosti.';return;}
+    if(name!==label.name) commit(()=>{label.name=name;});
+  };
+  $('deleteRoomLabel').onclick=deleteSelection;
+}
+function roomLabelWidth(name) {
+  return Math.min(300,ctx.measureText(name).width)+16;
+}
+function hitRoomLabel(p,scale,f) {
+  ctx.save();
+  ctx.font=roomLabelFont;
+  const hit=[...roomLabelsOn(f)].reverse().find(label=>
+    Math.abs(label.p.y-p.y)*scale<=13 && Math.abs(label.p.x-p.x)*scale<=roomLabelWidth(label.name)/2);
+  ctx.restore();
+  return hit;
+}
+function drawRoomLabels(f,tx,drag,chosen) {
+  ctx.save();
+  ctx.font=roomLabelFont;
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  for(const label of roomLabelsOn(f)) {
+    const {x,y}=tx.p(label===drag?.entity?drag.changes?.p??label.p:label.p);
+    const width=roomLabelWidth(label.name);
+    ctx.beginPath();
+    ctx.roundRect(x-width/2,y-12,width,24,5);
+    const active=chosen?.id===label.id;
+    ctx.fillStyle=active?'#d8eee7':'#fffffff2';
+    ctx.fill();
+    ctx.strokeStyle=active?'#087059':'#cddbd5';
+    ctx.lineWidth=active?1.5:1;
+    ctx.stroke();
+    ctx.fillStyle='#172f2c';
+    ctx.fillText(label.name,x,y,300);
+  }
+  ctx.restore();
+}
 function renderChimneyProperties(c,f) {
   const fields=fieldPoint('a',c.a,.001)+fieldPoint('b',c.b,.001)+numberField('height','Výška (m)',c.height,.10,50,false,.001)+
     numberField('flues','Počet průduchů',c.flues,1,4,false,1);

@@ -15,6 +15,7 @@ const icons = {
   chimney:'M6 4h12v4H6z M7 8v12h10V8 M7 15h10 M12 8v7',
   installation:'M6 3v5a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v7 M3 3h6 M15 21h6',
   ruler:'m3 15 12-12 6 6L9 21z M7 11l3 3 M11 7l3 3 M15 3l3 3',
+  label:'M4 5h11l5 7-5 7H4z M8 11h.01',
   plan:'M4 4h16v16H4z M4 11h9 M13 4v7 M10 20v-5h10',
   fit:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
   sliders:'M4 7h16 M4 12h16 M4 17h16 M8 5v4 M16 10v4 M10 15v4'
@@ -117,6 +118,8 @@ function validProject(p) {
     && (f.stairs===undefined || (Array.isArray(f.stairs) && f.stairs.length<=100
       && f.stairs.every(s=>s && unique(s.id) && validPoint(s.a) && validPoint(s.b) && distance(s.a,s.b)>=.09999
         && finite(s.width,.1,20) && Number.isInteger(s.rises) && finite(s.rises,2,200) && floorLevels.get(s.toFloorId)>f.z)))
+    && (f.roomLabels===undefined || (Array.isArray(f.roomLabels) && f.roomLabels.length<=roomLabelLimit &&
+      f.roomLabels.every(label=>label && unique(label.id) && validName(label.name) && validPoint(label.p))))
     && Array.isArray(f.walls) && f.walls.length<=600 && Array.isArray(f.dimensions) && f.dimensions.length<=600
     && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=(d.system ? .00999 : .05) && finite(d.offset,-50,50) &&
       (d.system===undefined || Object.hasOwn(installationSystems,d.system)))
@@ -178,11 +181,14 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>$('toast').hidden=true,3500);
 }
+function elementsOn(f) {
+  return {installation:installationOn(f),stair:stairsOn(f),dimension:f.dimensions,chimney:chimneysOn(f),room:roomLabelsOn(f)};
+}
 function selected(hit=selection) {
   if (!hit) return null;
   const f=getFloor();
-  if (hit.type==='dimension' || hit.type==='stair' || hit.type==='installation' || hit.type==='chimney') {
-    const list={installation:installationOn(f),stair:stairsOn(f),dimension:f.dimensions,chimney:chimneysOn(f)}[hit.type];
+  const list=elementsOn(f)[hit.type];
+  if (list) {
     const entity=list.find(d=>d.id===hit.id);
     return entity ? {entity,f} : null;
   }
@@ -275,6 +281,7 @@ function renderProperties() {
   const type=selection.type;
   if (type==='installation') {renderInstallationProperties(entity);return;}
   if (type==='chimney') {renderChimneyProperties(entity,f);return;}
+  if (type==='room') {renderRoomProperties(entity);return;}
   const networkDimension=type==='dimension' && entity.system;
   const geometryStep=type==='dimension' && !networkDimension ? .01 : .001;
   const minimumLength=type==='stair' ? .1 : networkDimension ? .01 : .05;
@@ -381,8 +388,7 @@ function deleteSelection() {
   const current=selected();
   if (!current) return;
   const {entity,w,f}=current;
-  const listByType={wall:f.walls,dimension:f.dimensions,stair:stairsOn(f),installation:installationOn(f),chimney:chimneysOn(f)};
-  const list=listByType[selection.type]??w.openings;
+  const list=selection.type==='wall'?f.walls:elementsOn(f)[selection.type]??w.openings;
   commit(()=>{
     list.splice(list.indexOf(entity),1);
     if(selection.type==='installation') removeInstallationReferences(new Set([entity.id]));
@@ -592,6 +598,7 @@ const toolHints={
   door:'Klikni do zdi a umísti dveře.',
   stair:'Klikni na spodní začátek schodiště.',
   chimney:'Klikni na první roh komína.',
+  room:'Klikni do místnosti na místo, kde má být její název.',
   dimension:'Klikni na první bod kóty.'
 };
 function cancelDraft() {
@@ -775,6 +782,7 @@ function bounds2(f,{doorSwing=false}={}) {
   for(const d of visibleDimensions(f)) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
   for (const c of chimneysOn(f)) points.push(c.a,c.b);
+  for (const label of roomLabelsOn(f)) points.push(label.p);
   for (const e of installationOn(f)) {
     if (networkVisible(e.system)) points.push(...installationBounds(e));
   }
@@ -1054,6 +1062,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
     stair2d(shown,tx,{active:chosen?.id===s.id});
   }
+  drawRoomLabels(f,tx,drag,chosen);
   drawInstallations(f,tx,drag,chosen,interactive);
   for(const d of visibleDimensions(f)) {
     const shown=d===drag?.entity?{...d,...drag.changes}:d;
@@ -1168,6 +1177,8 @@ function candidate(p,scale) {
 function findSelection(p,scale) {
   const f=getFloor();
   if(wallEndAt(f,p,scale)) return selection;
+  const room=workspaceMode==='networks'?null:hitRoomLabel(p,scale,f);
+  if(room) return {type:'room',id:room.id};
   const installation=hitInstallation(p,scale,f);
   const prioritizeBuilding=workspaceMode==='building';
   if (installation && !prioritizeBuilding) return installation;
@@ -1218,6 +1229,7 @@ function planClick(relative,free) {
   const tx=planTransform(),p=tx.inverse(relative),f=getFloor();
   if(tool==='select') {selection=findSelection(p,tx.s);renderProperties();requestDraw();return;}
   if(tool==='installation') {installationClick(p,free,f,tx.s);return;}
+  if(tool==='room') {addRoomLabel(f,p);return;}
   if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
   if(tool==='split') {
     const split=splitPlacement(p,tx.s);
@@ -1279,6 +1291,7 @@ function updateCursor(p,free) {
     if(!interaction) plan.style.cursor=hover.blocked?'not-allowed':hover.endpoint?'pointer':'crosshair';
   }
   else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
+  else if(tool==='room') hover={point:roomLabelPoint(world)};
   else if(tool==='select') {
     const route=selectedInstallationRoute();
     if(!interaction) {
@@ -1337,6 +1350,10 @@ function updateElementDrag(p,event) {
   } else if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy,f));
     plan.style.cursor=drag.blocked?'not-allowed':'grabbing';
+  } else if (drag.selection.type==='room') {
+    const position=roomLabelPoint(point(entity.p.x+dx,entity.p.y+dy));
+    drag.changes={p:position};
+    drag.moved=validPoint(position) && distance(position,entity.p)>0;
   } else if (drag.openingHandle) {
     const {kind,center}=drag.openingHandle;
     if(kind==='swing') {
@@ -1491,7 +1508,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(key==='delete' && selection) {e.preventDefault();deleteSelection();}
-  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',s:'stair',i:'installation',c:'chimney'};
+  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',s:'stair',i:'installation',c:'chimney',m:'room'};
   if(shortcuts[key]) setTool(shortcuts[key]);
 });
 new ResizeObserver(requestDraw).observe(viewport);
