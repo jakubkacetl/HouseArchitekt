@@ -78,8 +78,8 @@ function electricalDrawingLabel(e) {
   return [e.circuit,e.mount?electricalMounts[e.mount].toLowerCase():'',
     dimensionsVisible() && e.mountHeight!=null?'v. '+levelFormat.format(e.mountHeight)+' m':''];
 }
-function electricalMountField(e) {
-  return '<label class="field">Montáž<select name="mount"><option value="">Neurčeno</option>'+
+function electricalMountField(e,wide=false) {
+  return '<label class="field'+(wide?' wide':'')+'">Montáž<select name="mount"><option value="">Neurčeno</option>'+
     Object.entries(electricalMounts).map(([value,label])=>'<option value="'+value+'"'+
       (e.mount===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
 }
@@ -152,8 +152,8 @@ function installationMarkup(title,fields,summary='') {
     '<p class="form-error" id="installationError" role="alert"></p><div class="form-actions">'+
     '<button class="primary">Použít</button><button type="button" id="deleteInstallation" class="danger">Smazat</button></div></form>';
 }
-function installationOptional(name,label,value,min,max,step=1) {
-  return '<label class="field">'+label+'<input type="number" name="'+name+'" value="'+(value??'')+
+function installationOptional(name,label,value,min,max,step=1,wide=false) {
+  return '<label class="field'+(wide?' wide':'')+'">'+label+'<input type="number" name="'+name+'" value="'+(value??'')+
     '" min="'+min+'" max="'+max+'" step="'+step+'"></label>';
 }
 function installationCoordinates(prefix,p,label) {
@@ -268,7 +268,9 @@ function renderInstallationProperties(e) {
   if(otherTypes) fields+=grid('<label class="field wide">Typ prvku<select name="installationKind"></select></label>');
   if(e.system==='electricity') {
     fields+=grid('<label class="field wide">Označení okruhu nebo vedení<input name="circuit" maxlength="40" value="'+escapeHtml(e.circuit??'')+'"></label>'+
-      electricalMountField(e)+installationOptional('mountHeight',shape==='route'?'Výška celé trasy nad podlahou (m)':'Výška nad podlahou (m)',e.mountHeight,0,20,.001));
+      electricalMountField(e,shape==='route')+
+      installationOptional('mountHeight',shape==='route'?'Výška celé trasy nad podlahou (m)':'Výška nad podlahou (m)',
+        e.mountHeight,0,20,.001,shape==='route'));
   }
   if (shape==='area') {
     fields+=grid(installationCoordinates('a',e.a,'prvního rohu')+installationCoordinates('b',e.b,'druhého rohu')+
