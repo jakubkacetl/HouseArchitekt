@@ -1090,7 +1090,7 @@ function addOpening(p,scale) {
 function planClick(relative,free) {
   const tx=planTransform(),p=tx.inverse(relative),f=getFloor();
   if(tool==='select') {selection=findSelection(p,tx.s);renderProperties();requestDraw();return;}
-  if(tool==='installation') {installationClick(p,free,f);return;}
+  if(tool==='installation') {installationClick(p,free,f,tx.s);return;}
   if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
   if(tool==='split') {
     const split=splitPlacement(p,tx.s);
@@ -1147,7 +1147,10 @@ function updateCursor(p,free) {
   const tx=planTransform(), world=tx.inverse(p);
   $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
-  else if(tool==='installation') hover={point:installationSnap(world,free)};
+  else if(tool==='installation') {
+    hover=installationCursor(world,free,getFloor(),tx.s);
+    if(!interaction) plan.style.cursor=hover.endpoint?'pointer':'crosshair';
+  }
   else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
   else if(tool==='select') {
     if(!interaction) plan.style.cursor=electricalRotationTarget(p,tx) || findSelection(world,tx.s)?'grab':'default';

@@ -304,7 +304,7 @@ function initInstallations() {
   }
   system.onchange=category.onchange=updatePalette;
   $('socketGroupCount').onchange=$('installationAngle').onchange=requestDraw;
-  $('finishRoute').onclick=finishInstallationRoute;
+  $('finishRoute').onclick=()=>finishInstallationRoute();
   $('showInstallationLegend').onclick=showInstallationLegend;
   updatePalette();
 }
@@ -323,8 +323,8 @@ function currentInstallationType() {
 function installationHint() {
   const {shape}=currentInstallationType();
   if (shape==='route') return draft
-    ? 'Klikni na další bod. Enter trasu dokončí, Shift dovolí volný úhel.'
-    : 'Klikni na začátek trasy. Body zadávej ve směru vedení.';
+    ? 'Kliknutím na prvek trasu ukončíš. Kliknutí vedle přidá bod. Volný konec potvrď tlačítkem Dokončit trasu.'
+    : 'Klikni na prvek nebo volné místo, kde má trasa začít.';
   if (shape==='area') return draft?'Klikni na protilehlý roh vytápěné plochy.':'Klikni na první roh vytápěné plochy.';
   return electricalPoint(currentInstallationType())
     ?'Klikni pro vložení. R otočí značku o 90°.'
@@ -338,6 +338,22 @@ function installationSnap(p,free) {
     else q.x=previous.x;
   }
   return q;
+}
+function installationCursor(p,free,f,scale) {
+  const {system,shape}=currentInstallationType();
+  const endpoint=shape==='route'?installationPointAt(p,scale,installationOn(f).filter(e=>e.system===system).reverse()):null;
+  return endpoint?{point:endpoint.p,endpoint:true,free}:{point:installationSnap(p,free),free};
+}
+function routeExtension(cursor) {
+  const previous=draft.points.at(-1),end=cursor.point;
+  if (distance(previous,end)<.01999) return [];
+  if (cursor.endpoint && !cursor.free) {
+    const dx=Math.abs(end.x-previous.x),dy=Math.abs(end.y-previous.y);
+    if (Math.min(dx,dy)>=.01999) {
+      return [dx>dy?point(end.x,previous.y):point(previous.x,end.y),end];
+    }
+  }
+  return [end];
 }
 function startInstallationDraft(next) {
   freezePlan();
@@ -357,22 +373,25 @@ function addInstallation(f,e) {
     cancelDraft();
   });
 }
-function finishInstallationRoute() {
-  if(tool!=='installation' || !draft?.points || draft.points.length<2) return;
+function finishInstallationRoute(points=draft?.points) {
+  if(tool!=='installation' || !points || points.length<2) return;
   const {system,type}=currentInstallationType();
   const extra=system==='drain'?{slope:0,invert:null}:{};
-  addInstallation(getFloor(),{system,type,name:'',points:draft.points,...extra});
+  addInstallation(getFloor(),{system,type,name:'',points,...extra});
 }
-function installationClick(p,free,f) {
+function installationClick(p,free,f,scale) {
   const {system,type,shape}=currentInstallationType();
-  const q=installationSnap(p,free);
+  const cursor=installationCursor(p,free,f,scale),q=cursor.point;
   if(!validPoint(q)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
   const base={system,type,name:''};
   if(shape==='route') {
     if(!draft) return startInstallationDraft({points:[q]});
-    if(distance(draft.points.at(-1),q)<.02) return;
-    if(draft.points.length>=installationPointsMax) {toast('Trasa může mít nejvýše 40 bodů.');return;}
-    draft.points.push(q);
+    const extension=routeExtension(cursor);
+    if(!extension.length) return;
+    const points=[...draft.points,...extension];
+    if(points.length>installationPointsMax) {toast('Trasa může mít nejvýše 40 bodů. Shift dovolí přímé napojení.');return;}
+    if(cursor.endpoint) {finishInstallationRoute(points);return;}
+    draft.points=points;
     refreshControls();
   } else if(shape==='area') {
     if(!draft) return startInstallationDraft({a:q});
@@ -407,17 +426,10 @@ function installationMove(e,dx,dy) {
   const changes=shape==='route'?{points:moved}:shape==='area'?{a:moved[0],b:moved[1]}:{p:moved[0]};
   return {changes,moved:(x!==0 || y!==0) && validInstallation({...e,...changes})};
 }
-function hitInstallation(p,scale,f,areas=false) {
-  const visible=installationOn(f).filter(e=>networkVisible(e.system)).reverse();
-  const tol=7/scale;
-  if(areas) {
-    const area=visible.find(e=>installationType(e)[1]==='area' && p.x>=Math.min(e.a.x,e.b.x)-tol &&
-      p.x<=Math.max(e.a.x,e.b.x)+tol && p.y>=Math.min(e.a.y,e.b.y)-tol && p.y<=Math.max(e.a.y,e.b.y)+tol);
-    return area?{type:'installation',id:area.id}:null;
-  }
-  const marker=visible.find(e=>{
+function installationPointAt(p,scale,entities) {
+  const glyphScale=markerScale(planView.zoom),tol=7/scale;
+  return entities.find(e=>{
     if(installationType(e)[1]!=='point') return false;
-    const glyphScale=markerScale(planView.zoom);
     if(e.type==='socketGroup') {
       const a=(e.angle??0)*Math.PI/180,dx=(p.x-e.p.x)*scale/glyphScale,dy=(p.y-e.p.y)*scale/glyphScale;
       return Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<=socketGroupHalfSpan(e)+10 &&
@@ -428,6 +440,16 @@ function hitInstallation(p,scale,f,areas=false) {
     return Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<=e.length/2+tol &&
       Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<=e.depth/2+tol;
   });
+}
+function hitInstallation(p,scale,f,areas=false) {
+  const visible=installationOn(f).filter(e=>networkVisible(e.system)).reverse();
+  const tol=7/scale;
+  if(areas) {
+    const area=visible.find(e=>installationType(e)[1]==='area' && p.x>=Math.min(e.a.x,e.b.x)-tol &&
+      p.x<=Math.max(e.a.x,e.b.x)+tol && p.y>=Math.min(e.a.y,e.b.y)-tol && p.y<=Math.max(e.a.y,e.b.y)+tol);
+    return area?{type:'installation',id:area.id}:null;
+  }
+  const marker=installationPointAt(p,scale,visible);
   if(marker) return {type:'installation',id:marker.id};
   let route=null,best=tol;
   for(const e of visible) {
@@ -628,7 +650,7 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
   }
   if(!draft) return;
   if(shape==='route') {
-    const points=hover?.point?[...draft.points,hover.point]:draft.points;
+    const points=hover?.point?[...draft.points,...routeExtension(hover)]:draft.points;
     drawInstallationRoute({system,type,points},tx,true,true);
   }
   if(shape==='area' && hover?.point) drawInstallationArea({a:draft.a,b:hover.point},tx,true,true);
