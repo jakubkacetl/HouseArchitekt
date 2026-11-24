@@ -83,11 +83,11 @@
         <button id="view2d" data-icon-before="plan">Půdorys <span>2D</span></button>
         <button id="view3d" data-icon-before="cube">Model <span>3D</span></button>
       </div>
-      <label id="dimensionsToggle" class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
+      <label class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
       <details id="installationVisibility" class="installation-visibility">
-        <summary>Vrstvy výkresu</summary>
+        <summary data-icon-before="layers" data-icon-after="down">Vrstvy výkresu</summary>
         <div class="installation-menu">
-          <label id="buildingLayer" class="installation-layer"><input id="showBuildingLayer" type="checkbox" checked> Stavba</label>
+          <label class="installation-layer"><input id="showBuildingLayer" type="checkbox" checked> Stavba</label>
           <div id="installationLayers"></div>
           <button id="showInstallationLegend" class="secondary" type="button">Legenda značek</button>
         </div>
@@ -100,8 +100,9 @@
     <div class="viewport" id="viewport">
       <canvas id="plan" aria-label="2D půdorys"></canvas>
       <canvas id="model" aria-label="Otočný 3D model domu" hidden></canvas>
+      <canvas id="modelAnnotations" aria-hidden="true" hidden></canvas>
       <div class="view-label"><span id="viewIcon" data-icon="layers"></span><strong id="viewTitle"></strong><span id="viewElevation"></span></div>
-      <div id="modelEmpty" class="model-empty" hidden>Přidej zeď, schodiště nebo komín v půdorysu.</div>
+      <div id="modelEmpty" class="model-empty" hidden>Ve vybraných podlažích nejsou žádné viditelné prvky.</div>
       <div class="scale" id="scale"><span>0</span><i></i><span>1 m</span></div>
       <div class="zoom">
         <button id="zoomOut" class="icon-button" data-icon="minus" aria-label="Oddálit" title="Oddálit"></button>

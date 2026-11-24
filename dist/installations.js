@@ -46,13 +46,15 @@ const installationSystems={
     feed:['Přívod k rozdělovači','route'],return:['Zpátečka k rozdělovači','route','#545d9d']
   }}
 };
-const installationVisible=new Set(Object.keys(installationSystems));
+const installationLayerInputs=new Map();
 const installationInk=e=>installationType(e)[2]??installationSystems[e.system].color;
 const installationDash=e=>e.type==='return' || e.type==='circulation'?[8,3,2,3]:e.type==='dataCable'?[5,4]:e.type==='ledStrip'?[2,3]:[];
 const installationLineLabel=e=>e.system==='water'?{cold:'SV',hot:'TV',circulation:'C'}[e.type]??'':'';
 let activeNetworkType='cable';
-const networkVisible=system=>workspaceMode==='overview'?installationVisible.has(system):
-  workspaceMode==='networks' && $('installationSystem').value===system;
+const networkVisible=system=>installationLayerInputs.get(system).checked;
+function revealInstallationLayer(system) {
+  if(!networkVisible(system)) setDrawingLayer(system,installationLayerInputs.get(system),true);
+}
 const normalAngle=angle=>((angle%360)+360)%360;
 const markerScale=zoom=>clamp(zoom**.7,.78,2.7);
 const installationPoint=e=>!!e && installationType(e)?.[1]==='point';
@@ -273,17 +275,11 @@ function initInstallations() {
     const label=document.createElement('label');
     label.className='installation-layer';
     label.style.setProperty('--layer-color',item.color);
-    label.innerHTML='<input type="checkbox" checked><span>'+item.label+'</span>';
-    label.firstElementChild.onchange=event=>{
-      if (event.target.checked) installationVisible.add(key);
-      else installationVisible.delete(key);
-      if (!event.target.checked && selected()?.entity.system===key) {
-        cancelElementDrag();
-        selection=null;
-        renderProperties();
-      }
-      requestDraw();
-    };
+    label.innerHTML='<input type="checkbox"><span>'+item.label+'</span>';
+    const input=label.firstElementChild;
+    input.checked=drawingLayers[key]!==false;
+    input.onchange=()=>changeDrawingLayer(key,input);
+    installationLayerInputs.set(key,input);
     $('installationLayers').append(label);
   }
   function updatePalette() {
@@ -312,7 +308,11 @@ function initInstallations() {
     setTool('select');
     renderProperties();
   }
-  system.onchange=category.onchange=updatePalette;
+  system.onchange=()=>{
+    revealInstallationLayer(system.value);
+    updatePalette();
+  };
+  category.onchange=updatePalette;
   $('socketGroupCount').onchange=$('installationAngle').onchange=requestDraw;
   $('finishRoute').onclick=()=>finishInstallationRoute();
   $('showInstallationLegend').onclick=showInstallationLegend;
@@ -744,6 +744,25 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
     drawInstallationRoute({system,type,points},tx,true,true);
   }
   if(shape==='area' && hover?.point) drawInstallationArea({a:draft.a,b:hover.point},tx,true,true);
+}
+function drawProjectedInstallations(entities,tx) {
+  for(const e of entities) {
+    if(installationType(e)[1]!=='area') continue;
+    const corners=[e.a,point(e.b.x,e.a.y),e.b,point(e.a.x,e.b.y)].map(tx.p);
+    ctx.save();
+    ctx.fillStyle='#25ab9428';
+    ctx.strokeStyle=installationInk(e);
+    ctx.lineWidth=1.1;
+    ctx.beginPath();
+    ctx.moveTo(corners[0].x,corners[0].y);
+    for(const p of corners.slice(1)) ctx.lineTo(p.x,p.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  for(const e of entities) if(installationType(e)[1]==='route') drawInstallationRoute(e,tx,false);
+  for(const e of entities) if(installationPoint(e)) drawInstallationPoint(e,tx,false);
 }
 function drawRouteHandles(route,tx) {
   const last=route.points.length-1;

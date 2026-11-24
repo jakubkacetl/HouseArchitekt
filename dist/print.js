@@ -4,8 +4,7 @@ const paper={width:1122,height:793,density:3,margin:42};
 const a4={width:297*72/25.4,height:210*72/25.4};
 let printingModelCanvas, printingGl, printingProgram;
 
-function drawPaperModel(context,w,h) {
-  const {faces,bounds}=scene();
+function drawPaperModel(context,w,h,{faces,bounds,annotations}) {
   const lines=gridLines(bounds),tx=projection(w,h,bounds,1.16);
   if(!printingModelCanvas) {
     printingModelCanvas=document.createElement('canvas');
@@ -17,11 +16,12 @@ function drawPaperModel(context,w,h) {
     context.drawImage(printingModelCanvas,0,0,w,h);
   } else drawModelFallback(context,w,h,faces,lines,tx);
 
-  if (!faces.length) {
+  drawModelAnnotations(context,tx,annotations,1.16);
+  if (!faces.length && !annotations.length) {
     context.fillStyle='#526c66';
     context.font='16px system-ui';
     context.textAlign='center';
-    context.fillText('Vybraná podlaží zatím nemají 3D model.',w/2,h/2);
+    context.fillText('Ve vybraných podlažích nejsou žádné viditelné prvky.',w/2,h/2);
     context.textAlign='left';
   }
 }
@@ -74,11 +74,14 @@ function makePrintSheet() {
   context.fillText(project.name,margin,margin+20,width-2*margin);
   context.fillStyle='#526c66';
   context.font='14px system-ui';
-  context.fillText(viewLabel+' · '+floorLabel,margin,margin+44,width-2*margin);
+  const scene=isModel?visibleModel():null;
+  const annotationLabel=scene?.annotations.length?' · Sítě a kóty promítnuté na úroveň podlaží':'';
+  context.fillText(viewLabel+' · '+floorLabel+annotationLabel,margin,margin+44,width-2*margin);
 
-  const present=new Set(installationOn(f).map(e=>e.system+'.'+e.type));
-  const legend=isModel?[]:installationLegendEntries().filter(e=>networkVisible(e.system) && present.has(e.system+'.'+e.type));
-  const legendHeight=Math.max(isModel?0:30,Math.ceil(legend.length/4)*27+5);
+  const installations=isModel?scene.annotations.flatMap(floor=>floor.installations):installationOn(f);
+  const present=new Set(installations.map(e=>e.system+'.'+e.type));
+  const legend=installationLegendEntries().filter(e=>networkVisible(e.system) && present.has(e.system+'.'+e.type));
+  const legendHeight=Math.max(isModel?0:30,legend.length?Math.ceil(legend.length/4)*27+5:0);
   const artTop=margin+59, artW=width-2*margin, artH=height-artTop-margin-legendHeight;
   context.save();
   context.translate(margin,artTop);
@@ -86,9 +89,9 @@ function makePrintSheet() {
   context.rect(0,0,artW,artH);
   context.clip();
   let scale;
-  if (isModel) drawPaperModel(context,artW,artH);
+  if (isModel) drawPaperModel(context,artW,artH,scene);
   else {
-    const tx=fittedPlanTransform(artW,artH,bounds2(f,true),{maxScale:Infinity});
+    const tx=fittedPlanTransform(artW,artH,bounds2(f,{doorSwing:true}),{maxScale:Infinity});
     scale=tx.s;
     const screenContext=ctx;
     ctx=context;
@@ -103,8 +106,9 @@ function makePrintSheet() {
   context.strokeRect(margin,artTop,artW,artH);
   if (!isModel) {
     drawPaperScale(context,margin,artTop+artH+14,scale);
-    drawPaperLegend(context,legend,margin+150,artTop+artH+16,artW-150);
   }
+  const legendInset=isModel?0:150;
+  drawPaperLegend(context,legend,margin+legendInset,artTop+artH+16,artW-legendInset);
   return canvas;
 }
 function pdfFromJpeg(jpeg,pixelWidth,pixelHeight) {
