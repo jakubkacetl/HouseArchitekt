@@ -73,18 +73,25 @@ function installationType(entity) {
   return Object.hasOwn(types,entity.type)?types[entity.type]:null;
 }
 const electricalMounts={recessed:'Ve zdi',surface:'Na zdi'};
-function electricalDrawingLabel(e) {
-  if(e.system!=='electricity') return [];
-  return [e.circuit,e.mount?electricalMounts[e.mount].toLowerCase():'',
-    dimensionsVisible() && e.mountHeight!=null?'v. '+levelFormat.format(e.mountHeight)+' m':''];
+function installationDrawingLabels(e) {
+  const labels=e.system==='electricity'
+    ?[e.circuit,e.mount?electricalMounts[e.mount].toLowerCase():'']:[];
+  if(dimensionsVisible()) {
+    if(e.system==='drain' && installationType(e)[1]==='route') {
+      if(e.invert!=null) labels.push('dno '+elevation(e.invert)+' až '+elevation(e.invert-routeLength(e.points)*e.slope/100));
+    } else if(e.mountHeight!=null) {
+      labels.push('v. '+levelFormat.format(e.mountHeight)+' m');
+    }
+  }
+  return labels;
 }
 function electricalMountField(e) {
   return '<label class="field wide">Montáž<select name="mount"><option value="">Neurčeno</option>'+
     Object.entries(electricalMounts).map(([value,label])=>'<option value="'+value+'"'+
       (e.mount===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
 }
-function electricalDimensionSnap(p,f,scale) {
-  const items=installationOn(f).filter(e=>e.system==='electricity').reverse();
+function networkDimensionSnap(p,f,scale,system) {
+  const items=installationOn(f).filter(e=>e.system===system).reverse();
   const marker=installationPointAt(p,scale,items);
   if(marker) return marker.p;
   const routes=items.filter(e=>installationType(e)[1]==='route');
@@ -94,6 +101,13 @@ function electricalDimensionSnap(p,f,scale) {
     if(index<0) continue;
     const vertex=route.points[index],d=distance(p,vertex);
     if(d<best) {best=d;snap=vertex;}
+  }
+  for(const e of items) {
+    if(installationType(e)[1]!=='area') continue;
+    for(const corner of [e.a,e.b,point(e.a.x,e.b.y),point(e.b.x,e.a.y)]) {
+      const d=distance(p,corner);
+      if(d<best) {best=d;snap=corner;}
+    }
   }
   if(snap) return snap;
   for(const route of routes) {
@@ -118,12 +132,14 @@ function installationPlacementError(e,f) {
   }
   return '';
 }
+const hasInstallationHeight=(system,shape)=>shape==='point' || shape==='route' && system!=='drain';
 function validInstallation(e) {
   const type=e && installationType(e);
   if (!type || typeof e.name!=='string' || e.name.length>80) return false;
+  if(hasInstallationHeight(e.system,type[1]) && e.mountHeight!=null &&
+    !finite(e.mountHeight,e.system==='electricity'?0:-500,e.system==='electricity'?20:500)) return false;
   if (e.system==='electricity') {
     if(e.circuit!=null && (typeof e.circuit!=='string' || e.circuit.length>40)) return false;
-    if(e.mountHeight!=null && !finite(e.mountHeight,0,20)) return false;
     if(e.mount!=null && !Object.hasOwn(electricalMounts,e.mount)) return false;
     if(e.type==='socketGroup' && (!Number.isInteger(e.count) || !finite(e.count,2,5))) return false;
   }
@@ -239,15 +255,16 @@ function installationRead(e,form) {
     spacing:value('spacing'),limit:value('limit'),leads:value('leads'),direction:data.get('direction')};
   const type=data.get('installationKind')??e.type;
   const electrical=e.system==='electricity'
-    ?{circuit:data.get('circuit').trim(),mount:data.get('mount')||null,mountHeight:optional('mountHeight')}
+    ?{circuit:data.get('circuit').trim(),mount:data.get('mount')||null}
     :{};
+  const height=hasInstallationHeight(e.system,shape)?{mountHeight:optional('mountHeight')}:{};
   if (shape==='route') {
-    const next={...e,name,type,...electrical,points:readRouteSegments(e.points,data)};
+    const next={...e,name,type,...electrical,...height,points:readRouteSegments(e.points,data)};
     if(e.system!=='electricity') next.size=optional('size');
     if(e.system==='drain') Object.assign(next,{slope:value('slope'),invert:optional('invert')});
     return next;
   }
-  const next={...e,name,type,...electrical,p:readPoint(data,'p'),angle:normalAngle(value('angle'))};
+  const next={...e,name,type,...electrical,...height,p:readPoint(data,'p'),angle:normalAngle(value('angle'))};
   if(e.system==='electricity') {
     next.count=next.type==='socketGroup'?value('count'):null;
   }
@@ -284,9 +301,14 @@ function renderInstallationProperties(e) {
   if(otherTypes) fields+=grid('<label class="field wide">Typ prvku<select name="installationKind"></select></label>');
   if(e.system==='electricity') {
     fields+=grid('<label class="field wide">Označení okruhu nebo vedení<input name="circuit" maxlength="40" value="'+escapeHtml(e.circuit??'')+'"></label>'+
-      electricalMountField(e)+
-      installationOptional('mountHeight',shape==='route'?'Výška celé trasy nad podlahou (m)':'Výška nad podlahou (m)',
-        e.mountHeight,0,20,.001,true));
+      electricalMountField(e));
+  }
+  if(hasInstallationHeight(e.system,shape)) {
+    const electrical=e.system==='electricity';
+    const label=electrical
+      ?(shape==='route'?'Výška celé trasy nad podlahou (m)':'Výška nad podlahou (m)')
+      :(shape==='route'?'Výška osy potrubí vůči podlaze (m)':'Výška bodu vůči podlaze (m)');
+    fields+=grid(installationOptional('mountHeight',label,e.mountHeight,electrical?0:-500,electrical?20:500,.001,true));
   }
   if (shape==='area') {
     fields+=grid(installationCoordinates('a',e.a,'prvního rohu')+installationCoordinates('b',e.b,'druhého rohu')+
@@ -715,7 +737,7 @@ function drawInstallationRoute(e,tx,active,preview=false) {
     ctx.fillStyle=color;
     for(const p of points) {ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();}
   }
-  const label=[installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',e.name,...electricalDrawingLabel(e)].filter(Boolean).join(' · ');
+  const label=[installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
   const placement=label && !preview?routeLabelPlacement(points):null;
   if(placement) {
     const scale=markerScale(tx.zoom);
@@ -770,7 +792,7 @@ function drawInstallationPoint(e,tx,active) {
     }
     ctx.restore();
   }
-  const label=[e.name,...electricalDrawingLabel(e)].filter(Boolean).join(' · ');
+  const label=[e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
   if(label) {
     ctx.fillStyle=color;
     ctx.font='600 '+11*scale+'px system-ui';
