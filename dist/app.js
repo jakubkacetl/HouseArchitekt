@@ -1250,7 +1250,7 @@ function updateCursor(p,free) {
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
   else if(tool==='installation') {
     hover=installationCursor(world,free,getFloor(),tx.s);
-    if(!interaction) plan.style.cursor=hover.endpoint?'pointer':'crosshair';
+    if(!interaction) plan.style.cursor=hover.blocked?'not-allowed':hover.endpoint?'pointer':'crosshair';
   }
   else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
   else if(tool==='select') {
@@ -1311,7 +1311,8 @@ function updateElementDrag(p,event) {
     drag.changes={points:points??entity.points};
     drag.moved=!!points && (edit.insert || distance(points[edit.index],edit.point)>1e-6);
   } else if (drag.selection.type==='installation') {
-    Object.assign(drag,installationMove(entity,dx,dy));
+    Object.assign(drag,installationMove(entity,dx,dy,f));
+    plan.style.cursor=drag.blocked?'not-allowed':'grabbing';
   } else if (drag.openingHandle) {
     const {kind,center}=drag.openingHandle;
     if(kind==='swing') {
@@ -1399,6 +1400,8 @@ function releasePlan(e,canceled=false) {
     finishInstallationRoute();
   } else if(!canceled && drag?.openingHandle?.kind==='swing' && !drag.changes && distance(p,start)<5) {
     cycleDoorSwing(drag.entity);
+  } else if(!canceled && drag?.blocked) {
+    toast(drag.blocked);
   } else if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
     commit(()=>Object.assign(drag.entity,drag.changes));

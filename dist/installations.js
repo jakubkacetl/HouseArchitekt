@@ -102,6 +102,22 @@ function electricalDimensionSnap(p,f,scale) {
   }
   return snap;
 }
+const wallSwitchTypes=new Set(['switch','switchSeries','switchTwoWay','switchCross','switchTwoWayDouble',
+  'pushButton','dimmer','blindSwitch']);
+const wallSwitch=e=>e.system==='electricity' && wallSwitchTypes.has(e.type);
+function installationPlacementError(e,f) {
+  if(!wallSwitch(e)) return '';
+  const tolerance=1e-8;
+  for(const w of f.walls) {
+    const axis=unit(w.a,w.b),dx=e.p.x-w.a.x,dy=e.p.y-w.a.y;
+    if(Math.abs(dy*axis.x-dx*axis.y)>w.thickness/2+tolerance) continue;
+    const offset=dx*axis.x+dy*axis.y;
+    if(w.openings.some(o=>Math.abs(offset-o.offset)<=o.width/2+tolerance)) {
+      return 'Vypínač umísti mimo otvor okna nebo dveří.';
+    }
+  }
+  return '';
+}
 function validInstallation(e) {
   const type=e && installationType(e);
   if (!type || typeof e.name!=='string' || e.name.length>80) return false;
@@ -332,6 +348,14 @@ function renderInstallationProperties(e) {
         shape==='route'?'Úsek musí mít alespoň 0,02 m a celá trasa musí zůstat v rozsahu výkresu.':'Zkontroluj souřadnice a rozměry prvku.';
       return;
     }
+    if(wallSwitch(next)) {
+      const samePosition=next.p.x===round(e.p.x,.001) && next.p.y===round(e.p.y,.001);
+      if(samePosition) next.p=e.p;
+      if(!samePosition || !wallSwitch(e)) {
+        const error=installationPlacementError(next,getFloor());
+        if(error) {$('installationError').textContent=error;return;}
+      }
+    }
     commit(()=>Object.assign(e,next));
   };
   $('deleteInstallation').onclick=deleteSelection;
@@ -421,9 +445,11 @@ function installationSnap(p,free) {
   return q;
 }
 function installationCursor(p,free,f,scale) {
-  const {system,shape}=currentInstallationType();
+  const {system,type,shape}=currentInstallationType();
   const endpoint=shape==='route'?installationPointAt(p,scale,installationOn(f).filter(e=>e.system===system).reverse()):null;
-  return endpoint?{point:endpoint.p,endpoint:true,free}:{point:installationSnap(p,free),free};
+  if(endpoint) return {point:endpoint.p,endpoint:true,free};
+  const snapped=installationSnap(p,free);
+  return {point:snapped,free,blocked:installationPlacementError({system,type,p:snapped},f)};
 }
 function routeExtension(cursor) {
   const previous=draft.points.at(-1),end=cursor.point;
@@ -469,6 +495,7 @@ function finishInstallationRoute(points=draft?.points) {
 function installationClick(p,free,f,scale) {
   const {system,type,shape}=currentInstallationType();
   const cursor=installationCursor(p,free,f,scale),q=cursor.point;
+  if(cursor.blocked) {toast(cursor.blocked);return;}
   if(!validPoint(q)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
   const base={system,type,name:''};
   if(shape==='route') {
@@ -499,7 +526,7 @@ function installationBounds(e) {
   }
   return [e.p];
 }
-function installationMove(e,dx,dy) {
+function installationMove(e,dx,dy,f) {
   const shape=installationType(e)[1];
   if(shape==='route') return {changes:{},moved:false};
   const points=shape==='area'?[e.a,e.b]:[e.p];
@@ -508,7 +535,9 @@ function installationMove(e,dx,dy) {
   const y=clamp(round(dy),-1000-Math.min(...ys),1000-Math.max(...ys));
   const moved=points.map(p=>point(round(p.x+x,.001),round(p.y+y,.001)));
   const changes=shape==='area'?{a:moved[0],b:moved[1]}:{p:moved[0]};
-  return {changes,moved:(x!==0 || y!==0) && validInstallation({...e,...changes})};
+  const next={...e,...changes},hasMoved=x!==0 || y!==0;
+  const blocked=hasMoved?installationPlacementError(next,f):'';
+  return {changes:blocked?{}:changes,moved:hasMoved && !blocked && validInstallation(next),blocked};
 }
 function selectedInstallationRoute() {
   const current=selected();
@@ -803,7 +832,7 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
   }
   if(tool!=='installation') return;
   const {system,type,shape}=currentInstallationType();
-  if(shape==='point' && hover?.point) {
+  if(shape==='point' && hover?.point && !hover.blocked) {
     ctx.save();
     ctx.globalAlpha=.55;
     const item={system,type};
