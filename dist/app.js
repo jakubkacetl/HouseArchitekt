@@ -584,9 +584,7 @@ function readDrawingLayers() {
   return {};
 }
 const drawingLayers=readDrawingLayers();
-const buildingVisible=()=>$('showBuildingLayer').checked;
 const dimensionsVisible=()=>$('showDimensions').checked;
-$('showBuildingLayer').checked=drawingLayers.building!==false;
 $('showDimensions').checked=drawingLayers.dimensions!==false;
 
 function setDrawingLayer(key,input,visible) {
@@ -606,10 +604,8 @@ function changeDrawingLayer(key,input) {
   setDrawingLayer(key,input,visible);
   if(visible) return;
   const type=selection?.type;
-  const hideSelection=type && (type==='installation'?selected()?.entity.system===key:
-    type==='dimension'?key==='dimensions':key==='building');
-  const hideDraft=tool==='installation'?currentInstallationType().system===key:
-    tool==='dimension'?key==='dimensions':tool!=='select' && key==='building';
+  const hideSelection=type==='installation'?selected()?.entity.system===key:type==='dimension' && key==='dimensions';
+  const hideDraft=tool==='installation'?currentInstallationType().system===key:tool==='dimension' && key==='dimensions';
   if(hideDraft) {
     tool='select';
     cancelDraft();
@@ -630,7 +626,6 @@ for(const [id,mode] of Object.entries(workspaceModes)) $(id).onclick=()=>{
   refreshControls();
   $(id).closest('.left').scrollTop=0;
 };
-$('showBuildingLayer').onchange=event=>changeDrawingLayer('building',event.currentTarget);
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
 document.addEventListener('click',event=>{
   if(!event.target.closest('#installationVisibility')) $('installationVisibility').open=false;
@@ -644,9 +639,7 @@ function setTool(name) {
     revealInstallationLayer(currentInstallationType().system);
   } else if (name!=='select') {
     workspaceMode='building';
-    if(name==='dimension') {
-      if(!dimensionsVisible()) setDrawingLayer('dimensions',$('showDimensions'),true);
-    } else if(!buildingVisible()) setDrawingLayer('building',$('showBuildingLayer'),true);
+    if(name==='dimension' && !dimensionsVisible()) setDrawingLayer('dimensions',$('showDimensions'),true);
   }
   if (name!=='select') {selection=null;renderProperties();}
   refreshControls();
@@ -730,7 +723,7 @@ function sizeCanvas(canvas,context) {
 }
 function bounds2(f,{doorSwing=false}={}) {
   const points=[];
-  for(const w of buildingVisible()?f.walls:[]) {
+  for(const w of f.walls) {
     const lw=w.thickness/2;
     for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
     if (doorSwing) {
@@ -743,10 +736,8 @@ function bounds2(f,{doorSwing=false}={}) {
     }
   }
   if (dimensionsVisible()) for(const d of f.dimensions) points.push(d.a,d.b,...dimensionEnds(d));
-  if (buildingVisible()) {
-    for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
-    for (const c of chimneysOn(f)) points.push(c.a,c.b);
-  }
+  for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
+  for (const c of chimneysOn(f)) points.push(c.a,c.b);
   for (const e of installationOn(f)) {
     if (networkVisible(e.system)) points.push(...installationBounds(e));
   }
@@ -991,7 +982,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   const bar=drawGrid(w,h,tx,interactive?'#f7faf8':'#fff');
   // Lower floors give a reference for aligning walls on adjacent levels.
   const lower=project.floors.filter(item=>item.z<f.z).sort((a,b)=>b.z-a.z)[0];
-  if (lower && interactive && buildingVisible()) {
+  if (lower && interactive) {
     ctx.strokeStyle='#a3bcb0';
     ctx.lineWidth=1;
     ctx.setLineDash([5,5]);
@@ -1000,7 +991,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   const drag=interactive?interaction?.drag:null;
   const chosen=interactive?selection:null;
-  let walls=buildingVisible()?f.walls:[];
+  let walls=f.walls;
   if (drag?.changes && drag.w) {
     const movedWall=drag.entity===drag.w
       ? {...drag.w,...drag.changes}
@@ -1009,12 +1000,12 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   drawWalls2d(walls,tx,chosen);
   for(const w of walls) drawOpenings2d(w,tx,chosen);
-  for(const c of buildingVisible()?chimneysOn(f):[]) {
+  for(const c of chimneysOn(f)) {
     const shown=c===drag?.entity?{...c,...drag.changes}:c;
     drawChimney(shown,tx,chosen?.id===c.id);
   }
-  if(buildingVisible()) for(const s of incomingStairs(f)) stair2d(s,tx,{cutout:true});
-  for(const s of buildingVisible()?stairsOn(f):[]) {
+  for(const s of incomingStairs(f)) stair2d(s,tx,{cutout:true});
+  for(const s of stairsOn(f)) {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
     stair2d(shown,tx,{active:chosen?.id===s.id});
   }
@@ -1082,7 +1073,7 @@ function nearWall(p,scale) {
   return best;
 }
 function snapped(p,scale,free) {
-  const nearestEndpoint=(buildingVisible()?getFloor().walls:[]).flatMap(w=>[w.a,w.b])
+  const nearestEndpoint=getFloor().walls.flatMap(w=>[w.a,w.b])
     .reduce((best,q)=>distance(p,q)<distance(p,best)?q:best,point(Infinity,Infinity));
   if (distance(p,nearestEndpoint)<10/scale) return {...nearestEndpoint};
   if (tool==='wall' && draft && !free) {
@@ -1108,9 +1099,9 @@ function findSelection(p,scale) {
   const f=getFloor();
   if(wallEndAt(f,p,scale)) return selection;
   const installation=hitInstallation(p,scale,f);
-  const prioritizeBuilding=workspaceMode==='building' && buildingVisible();
+  const prioritizeBuilding=workspaceMode==='building';
   if (installation && !prioritizeBuilding) return installation;
-  if (buildingVisible() && workspaceMode!=='networks') {
+  if (workspaceMode!=='networks') {
     const building=hitBuilding(p,scale,f);
     if(building) return building;
   }
@@ -1773,7 +1764,7 @@ function drawModelFallback(context,w,h,faces,lines,tx) {
 }
 function visibleModel() {
   const building=scene();
-  const faces=buildingVisible()?building.faces:[];
+  const {faces}=building;
   const bounds=faces.length?{...building.bounds}:null;
   const annotations=visibleFloors().map(f=>({
     z:f.z,

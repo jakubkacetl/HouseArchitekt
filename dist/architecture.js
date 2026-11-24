@@ -143,7 +143,7 @@ function wallThicknessHandle(w,tx) {
   return {edge,at:offsetPoint(edge,normal,14),normal};
 }
 function wallThicknessHandleAt(p,tx) {
-  if(selection?.type!=='wall' || !buildingVisible()) return null;
+  if(selection?.type!=='wall') return null;
   const w=selected()?.entity;
   if(!w) return null;
   const handle=wallThicknessHandle(w,tx);
