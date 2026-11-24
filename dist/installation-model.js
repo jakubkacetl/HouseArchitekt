@@ -10,10 +10,10 @@ const pointSizes={
 };
 const socketSpacing=.071;
 function installationPointSize(e) {
-  if(radiatorPoint(e)) return [e.length,e.depth,e.modelHeight??.6];
+  if(radiatorPoint(e)) return [e.length,e.depth,.6];
   const [width,depth,height]=pointSizes[e.system][e.type]??[.086,.045,.086];
-  return [e.modelWidth??(e.type==='socketGroup'?width+(e.count-1)*socketSpacing:width),
-    e.modelDepth??depth,e.modelHeight??height];
+  const groupWidth=e.type==='socketGroup'?width+(e.count-1)*socketSpacing:width;
+  return [groupWidth,depth,height];
 }
 function defaultInstallationElevation(e,shape) {
   if(shape==='area') return -.03;
@@ -99,7 +99,8 @@ function installationMesh(faces,e,floorZ) {
     box(faces,toWorld,-width/2,width/2,-depth/2,depth/2,-height/2,height/2,color);
     return;
   }
-  const radius=(e.modelDiameter??e.size??routeDiameters[e.system])/2000;
+  // For drains, use the nominal diameter to approximate the outside of the pipe.
+  const radius=(e.size??routeDiameters[e.system])/2000;
   if(shape==='area') heatingMesh(faces,e,floorZ,radius);
   else installationTube(faces,installationRoutePath(e,floorZ,radius),radius,color,e.system==='drain'?e.slope/100:0);
 }

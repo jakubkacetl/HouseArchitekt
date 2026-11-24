@@ -199,14 +199,12 @@ function validInstallation(e) {
   if (type[1]==='route') {
     return Array.isArray(e.points) && e.points.length>=2 && e.points.length<=installationPointsMax &&
       e.points.every((p,i)=>validPoint(p) && (!i || distance(e.points[i-1],p)>=.01999)) &&
-      (e.system!=='drain' || finite(e.slope,0,100) && (e.invert==null || finite(e.invert,-500,500)) &&
-        (e.modelDiameter==null || Number.isInteger(e.modelDiameter) && finite(e.modelDiameter,1,2000)));
+      (e.system!=='drain' || finite(e.slope,0,100) && (e.invert==null || finite(e.invert,-500,500)));
   }
   if (type[1]==='area') {
     return validArea(e.a,e.b) && Number.isInteger(e.spacing) && finite(e.spacing,50,500) &&
       finite(e.limit,1,1000) && finite(e.leads,0,1000) && ['x','y'].includes(e.direction);
   }
-  if (['modelWidth','modelDepth','modelHeight'].some(key=>e[key]!=null && !finite(e[key],.001,20))) return false;
   return validPoint(e.p) && (e.angle==null || finite(e.angle,0,360)) && (!radiatorPoint(e) ||
     finite(e.length,.05,20) && finite(e.depth,.03,5) && finite(e.angle,0,360) &&
     (e.watts==null || Number.isInteger(e.watts) && finite(e.watts,1,100000)));
@@ -315,16 +313,13 @@ function installationRead(e,form) {
   if (shape==='route') {
     const next={...e,name,type,...electrical,...height,points:readRouteSegments(e.points,data)};
     next.size=optional('size');
-    if(e.system==='drain') Object.assign(next,{slope:value('slope'),invert:optional('invert'),modelDiameter:optional('modelDiameter')});
+    if(e.system==='drain') Object.assign(next,{slope:value('slope'),invert:optional('invert')});
     return next;
   }
   const next={...e,name,type,...electrical,...height,p:readPoint(data,'p'),angle:normalAngle(value('angle'))};
   if(e.system==='electricity') {
     next.count=next.type==='socketGroup'?value('count'):null;
   }
-  next.modelHeight=optional('modelHeight');
-  next.modelWidth=optional('modelWidth');
-  next.modelDepth=optional('modelDepth');
   if(radiatorPoint(next)) {
     Object.assign(next,{length:value('length'),depth:value('depth'),watts:optional('watts')});
   }
@@ -376,7 +371,7 @@ function renderInstallationProperties(e) {
   } else if (shape==='route') {
     let measurements=installationOptional('size',e.system==='drain'?'Jmenovitá světlost (DN)':
       e.system==='electricity'?'Průměr kabelu (mm)':'Průměr (mm)',e.size,1,2000);
-    if (e.system==='drain') measurements+=installationOptional('modelDiameter','Vnější průměr pro 3D (mm)',e.modelDiameter,1,2000)+numberField('slope','Spád (%)',e.slope,0,100)+
+    if (e.system==='drain') measurements+=numberField('slope','Spád (%)',e.slope,0,100)+
       installationOptional('invert','Dno na začátku vůči podlaze (m)',e.invert,-500,500,.001);
     if (measurements) fields+=grid(measurements);
     fields+='<details class="route-points"><summary>Rozměry úseků trasy</summary>'+
@@ -388,17 +383,12 @@ function renderInstallationProperties(e) {
     if (e.system==='radiator') pointFields+=numberField('length','Délka (m)',e.length??radiatorDefaults.length,.05,20)+
       numberField('depth','Hloubka (m)',e.depth??radiatorDefaults.depth,.03,5)+
       installationOptional('watts','Zadaný výkon (W)',e.watts,1,100000);
-    fields+=grid(pointFields)+grid(
-      installationOptional('modelWidth','Šířka ve 3D (m)',e.modelWidth,.001,20,.001)+
-      installationOptional('modelDepth','Hloubka ve 3D (m)',e.modelDepth,.001,20,.001)+
-      installationOptional('modelHeight','Výška tělesa ve 3D (m)',e.modelHeight,.001,20,.001));
-
+    fields+=grid(pointFields);
   }
   const hasSummary=shape==='area' || shape==='route';
   const note=shape==='route'?'<p class="form-note">Ve Výběru (V) táhni za úsek nebo dvojklikem přidej bod. Čtvercové konce můžeš přetáhnout samostatně.</p>':
     installationPoint(e)?'<p class="form-note">Kruhový úchyt přichytává k násobkům 90°. Shift při tažení drží kroky po 90°, Ctrl nebo ⌘ umožní volný úhel. R otočí prvek o 90°.</p>':'';
-  const modelNote='<p class="form-note">Pro prázdné rozměry a výšku umístění použije 3D model orientační hodnoty.</p>';
-  $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+modelNote+note);
+  $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+note);
   const form=$('installationForm');
   if(e.system==='electricity') bindCircuitFields(form);
   if(otherTypes) {
@@ -406,13 +396,6 @@ function renderInstallationProperties(e) {
     appendInstallationTypeOptions(type,e.system,shape);
     type.value=e.type;
     const updateSpecificFields=()=>{
-      if(shape==='point' && e.system==='radiator') {
-        for(const key of ['modelWidth','modelDepth']) {
-          const field=form.elements.namedItem(key);
-          field.disabled=type.value==='radiator';
-          field.closest('label').hidden=field.disabled;
-        }
-      }
       for(const [name,kind] of Object.entries({count:'socketGroup',length:'radiator',depth:'radiator',watts:'radiator'})) {
         const field=form.elements.namedItem(name);
         if(!field) continue;
