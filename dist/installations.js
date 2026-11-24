@@ -227,7 +227,7 @@ function renderInstallationProperties(e) {
   }
   const hasSummary=shape==='area' || shape==='route';
   const note=shape==='route'?'<p class="form-note">Ve Výběru (V) táhni za úsek nebo dvojklikem přidej bod. Čtvercové konce můžeš přetáhnout samostatně.</p>':
-    installationPoint(e)?'<p class="form-note">Ve Výběru (V) otoč prvek kruhovým úchytem nebo klávesou R.</p>':'';
+    installationPoint(e)?'<p class="form-note">Kruhový úchyt přichytává k násobkům 90°. Shift při tažení drží kroky po 90°, Ctrl nebo ⌘ umožní volný úhel. R otočí prvek o 90°.</p>':'';
   $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+note);
   const form=$('installationForm');
   if(otherTypes) {

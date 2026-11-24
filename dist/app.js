@@ -289,6 +289,8 @@ function renderProperties() {
     fields=numberField('width','Šířka (m)',entity.width,.05,30,false,.001)+numberField('height','Výška (m)',entity.height,.05,30,false,.001)
       +numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
     if (type==='window') fields=openingVariantFields(entity)+fields;
+    fields+=doorSwingField(entity);
+    note='Čtverce mění šířku. Šipkami nahoru a dolů změníš výšku. U dveří změníš směr otevření kruhovou šipkou nebo klávesou R.';
   }
   const title=type==='window'?windowVariants[windowVariant(entity)]:labels[type];
   $('properties').innerHTML='<strong class="inspector-title">'+title+'</strong><form id="propertyForm">'+grid(fields)+
@@ -354,6 +356,7 @@ function renderProperties() {
         Object.assign(changes,{variant,sill:isBalcony(variant)?0:n('sill'),doorWidth:isAssembly(variant)?n('doorWidth'):null,
           windowSill:isAssembly(variant)?n('windowSill'):null});
       }
+      changes.swing=openingHasDoor({...entity,...changes})?values.get('swing'):undefined;
       error=openingProblem({...entity,...changes},w,f);
     }
     if (error) {$('propertyError').textContent=error;return;}
@@ -728,10 +731,10 @@ function bounds2(f,{doorSwing=false}={}) {
     for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
     if (doorSwing) {
       const u=unit(w.a,w.b),n=point(-u.y,u.x);
-      for(const part of w.openings.flatMap(openingParts)) {
+      for(const o of w.openings) for(const part of openingParts(o)) {
         if(part.role==='window') continue;
         const reach=lw+(part.right-part.left)/part.leaves;
-        for(const edge of [part.left,part.right]) points.push(offsetPoint(offsetPoint(w.a,u,edge),n,-reach));
+        for(const edge of [part.left,part.right]) points.push(offsetPoint(offsetPoint(w.a,u,edge),n,doorOpensRight(o)?reach:-reach));
       }
     }
   }
@@ -932,9 +935,10 @@ function drawOpenings2d(w,tx,chosen) {
           line(point(mid-4,glass),point(mid+4,-glass));
         }
       } else {
-        const leafWidth=width/part.leaves;
-        doorSwing2d(left,-t/2,leafWidth,1);
-        if(part.leaves===2) doorSwing2d(right,-t/2,leafWidth,-1);
+        const leafWidth=width/part.leaves,side=doorOpensRight(o)?1:-1;
+        const hingeAtEnd=doorHingeAtEnd(o);
+        doorSwing2d(hingeAtEnd?right:left,side*t/2,leafWidth,hingeAtEnd?-1:1,side);
+        if(part.leaves===2) doorSwing2d(hingeAtEnd?left:right,side*t/2,leafWidth,hingeAtEnd?1:-1,side);
         if(part.role==='balcony') ctx.strokeRect(left,-t/2,width,t);
       }
     }
@@ -942,10 +946,10 @@ function drawOpenings2d(w,tx,chosen) {
   }
   ctx.restore();
 }
-function doorSwing2d(x,y,width,direction) {
+function doorSwing2d(x,y,width,direction,side) {
   ctx.save();
   ctx.translate(x,y);
-  ctx.scale(direction,1);
+  ctx.scale(direction,-side);
   line(point(0,0),point(0,-width));
   ctx.beginPath();
   ctx.arc(0,0,width,-Math.PI/2,0);
@@ -1017,6 +1021,10 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   if (chosen?.type==='wall') {
     const chosenWall=walls.find(w=>w.id===chosen.id);
     if(chosenWall) drawWallHandles(chosenWall,tx,!!drag?.thicknessHandle);
+  }
+  if(tool==='select' && (chosen?.type==='window' || chosen?.type==='door')) {
+    const wall=walls.find(w=>w.id===chosen.wallId),opening=wall?.openings.find(o=>o.id===chosen.id);
+    if(opening) drawOpeningHandles(opening,wall,tx,drag?.openingHandle?.kind);
   }
   if (interactive) drawPlanDraft(tx);
   return bar;
@@ -1212,8 +1220,8 @@ function updateCursor(p,free) {
   else if(tool==='select') {
     const route=selectedInstallationRoute();
     if(!interaction) {
-      const thicknessHandle=wallThicknessHandleAt(p,tx);
-      plan.style.cursor=thicknessHandle?wallThicknessCursor(thicknessHandle.normal):
+      const thicknessHandle=wallThicknessHandleAt(p,tx),openingHandle=openingHandleAt(p,tx);
+      plan.style.cursor=openingHandle?openingHandleCursor(openingHandle,selected().w):thicknessHandle?wallThicknessCursor(thicknessHandle.normal):
         (installationRotationTarget(p,tx) || (route && routeVertexAt(route,world,tx.s)>=0) ||
           findSelection(world,tx.s))?'grab':'default';
     }
@@ -1242,19 +1250,22 @@ function movedOpeningOffset(o,w,f,target) {
   }
   return best;
 }
-function updateElementDrag(p,snap=false) {
+function updateElementDrag(p,event) {
   const {drag,start}=interaction;
-  if (!drag.changes && distance(p,start)<5) return;
+  if (drag.openingHandle?.kind==='swing' || (!drag.changes && distance(p,start)<5)) return;
   if (!drag.changes) {
     selection=drag.selection;
     renderProperties();
-    plan.style.cursor=drag.thicknessHandle?wallThicknessCursor(drag.thicknessHandle.normal):'grabbing';
+    plan.style.cursor=drag.openingHandle?openingHandleCursor(drag.openingHandle,drag.w):drag.thicknessHandle?wallThicknessCursor(drag.thicknessHandle.normal):'grabbing';
   }
   const {entity,w,f}=drag;
   const dx=(p.x-start.x)/drag.scale,dy=(p.y-start.y)/drag.scale;
   if (drag.rotateFrom) {
     const dx=p.x-drag.rotateFrom.x,dy=p.y-drag.rotateFrom.y;
-    const angle=Math.hypot(dx,dy)<4?(entity.angle??0):normalAngle(round(Math.atan2(dx,-dy)*180/Math.PI,snap?15:1));
+    const current=normalAngle(round(Math.atan2(dx,-dy)*180/Math.PI,1));
+    const step=round(current,90);
+    const snap=!event.ctrlKey && !event.metaKey && (event.shiftKey || Math.abs(current-step)<=10);
+    const angle=Math.hypot(dx,dy)<4?(entity.angle??0):snap?normalAngle(step):current;
     drag.changes={angle};
     drag.moved=angle!==normalAngle(entity.angle??0);
   } else if (drag.routeEdit) {
@@ -1265,6 +1276,9 @@ function updateElementDrag(p,snap=false) {
     drag.moved=!!points && (edit.insert || distance(points[edit.index],edit.point)>1e-6);
   } else if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy));
+  } else if (drag.openingHandle) {
+    drag.changes=resizeOpening(entity,w,f,drag.openingHandle.kind,dx,dy);
+    drag.moved=Object.entries(drag.changes).some(([key,value])=>Math.abs(value-entity[key])>1e-8);
   } else if (drag.thicknessHandle) {
     Object.assign(drag,wallThicknessDrag(w,drag.thicknessHandle.normal,dx,dy));
   } else if (drag.end) {
@@ -1303,13 +1317,13 @@ plan.onpointerdown=e=>{
   if(!pan && tool==='select') {
     const tx=planTransform(),world=tx.inverse(p),rotateFrom=installationRotationTarget(p,tx);
     const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
-    const thicknessHandle=wallThicknessHandleAt(p,tx);
-    const hit=thicknessHandle || rotateFrom || vertex>=0?selection:findSelection(world,tx.s);
+    const thicknessHandle=wallThicknessHandleAt(p,tx),openingHandle=openingHandleAt(p,tx);
+    const hit=openingHandle || thicknessHandle || rotateFrom || vertex>=0?selection:findSelection(world,tx.s);
     if(hit) {
       const current=selected(hit);
       const routeEdit=hit.type==='installation' && installationType(current.entity)[1]==='route'
         ?routeEditTarget(current.entity,world,tx.s,vertex):null;
-      interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),thicknessHandle,rotateFrom,routeEdit};
+      interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),thicknessHandle,openingHandle,rotateFrom,routeEdit};
     }
   }
   plan.setPointerCapture(e.pointerId);
@@ -1324,21 +1338,23 @@ plan.onpointermove=e=>{
     planView.y+=p.y-interaction.p.y;
     interaction.p=p;
   }
-  if(interaction?.id===e.pointerId && interaction.drag) updateElementDrag(p,e.shiftKey);
+  if(interaction?.id===e.pointerId && interaction.drag) updateElementDrag(p,e);
   updateCursor(p,e.shiftKey);
 };
 function releasePlan(e,canceled=false) {
   if(interaction?.id!==e.pointerId) return;
   const p=eventPoint(e,plan);
-  if(!canceled && interaction.drag) updateElementDrag(p,e.shiftKey);
+  if(!canceled && interaction.drag) updateElementDrag(p,e);
   const {drag,pan,start,finishRouteOnClick}=interaction;
   interaction=null;
   if(!canceled && finishRouteOnClick && e.button===2 && distance(p,start)<routeFinishClickTolerance) {
     finishInstallationRoute();
+  } else if(!canceled && drag?.openingHandle?.kind==='swing' && distance(p,start)<5) {
+    cycleDoorSwing(drag.entity);
   } else if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
     commit(()=>Object.assign(drag.entity,drag.changes));
-  } else if(!canceled && !drag?.changes && !drag?.thicknessHandle && drag?.routeEdit?.insert!==false && !pan && distance(p,start)<9) {
+  } else if(!canceled && !drag?.changes && !drag?.openingHandle && !drag?.thicknessHandle && drag?.routeEdit?.insert!==false && !pan && distance(p,start)<9) {
     planClick(p,e.shiftKey);
   }
   plan.style.cursor=tool==='select'?'default':'crosshair';
@@ -1380,7 +1396,11 @@ document.addEventListener('keydown',e=>{
     else {selection=null;setTool('select');renderProperties();}
   }
   if(view!=='2d' || e.altKey) return;
-  if(key==='r' && rotateInstallationShortcut(e.shiftKey ? -90 : 90)) {e.preventDefault();return;}
+  if(key==='r') {
+    if(rotateInstallationShortcut(e.shiftKey ? -90 : 90)) {e.preventDefault();return;}
+    const o=tool==='select' && (selection?.type==='window' || selection?.type==='door')?selected()?.entity:null;
+    if(o && openingHasDoor(o)) {e.preventDefault();cycleDoorSwing(o);return;}
+  }
   if(key==='enter' && tool==='installation' && (draft?.points?.length??0)>=2) {
     e.preventDefault();
     finishInstallationRoute();
@@ -1498,11 +1518,13 @@ function wallOpeningMesh(faces,profile,f,parts) {
     const p=profile.local(x,y);
     return vertex(p.x,p.y,z+f.z);
   };
-  for(const {left:a,right:b,low,top:high,role,leaves} of parts) {
+  for(const {left:a,right:b,low,top:high,role,leaves,swing} of parts) {
     const bar=Math.min(.055,(b-a)/5,(high-low)/5);
     if(role==='door') {
-      const angle=.58;
-      const leaf=(x,y,z)=>toWorld(a+bar+x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle),z);
+      const hingeAtEnd=doorHingeAtEnd({swing}),side=doorOpensRight({swing})?1:-1;
+      const angle=hingeAtEnd?Math.PI-side*.58:side*.58;
+      const hinge=hingeAtEnd?b-bar:a+bar;
+      const leaf=(x,y,z)=>toWorld(hinge+x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle),z);
       box(faces,leaf,0,b-a-2*bar,-.018,.018,low+.025,high-bar,colors.wood);
       continue;
     }

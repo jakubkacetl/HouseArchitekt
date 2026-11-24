@@ -14,7 +14,27 @@ const windowVariant=o=>o.variant??'double';
 const isAssembly=kind=>kind==='balconyLeft' || kind==='balconyRight';
 const isBalcony=kind=>kind==='balcony' || kind==='balconyDouble' || isAssembly(kind);
 
+const doorSwings={
+  startLeft:'Pant u začátku · vlevo od osy',
+  endLeft:'Pant u konce · vlevo od osy',
+  endRight:'Pant u konce · vpravo od osy',
+  startRight:'Pant u začátku · vpravo od osy'
+};
+const openingHasDoor=o=>o.type==='door' || isBalcony(windowVariant(o));
+const doorSwing=o=>o.swing??'startLeft';
+const doorOpensRight=o=>doorSwing(o).endsWith('Right');
+const doorHingeAtEnd=o=>doorSwing(o).startsWith('end');
+
+function doorSwingField(o) {
+  return '<label class="field wide">Směr otevírání<select name="swing">'+Object.entries(doorSwings).map(([id,label])=>
+    '<option value="'+id+'"'+(doorSwing(o)===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+}
+function cycleDoorSwing(o) {
+  const values=Object.keys(doorSwings);
+  commit(()=>{o.swing=values[(values.indexOf(doorSwing(o))+1)%values.length];});
+}
 function validOpeningVariant(o) {
+  if(o.swing!==undefined && (!openingHasDoor(o) || !Object.hasOwn(doorSwings,o.swing))) return false;
   if(o.type==='door') return o.variant===undefined && o.sill===0;
   const kind=windowVariant(o);
   if(!Object.hasOwn(windowVariants,kind) || (isBalcony(kind) && o.sill!==0)) return false;
@@ -24,7 +44,7 @@ function validOpeningVariant(o) {
 function openingParts(o) {
   const left=o.offset-o.width/2,right=o.offset+o.width/2;
   const kind=windowVariant(o),top=o.sill+o.height;
-  if(o.type==='door') return [{left,right,low:o.sill,top,role:'door',leaves:1}];
+  if(o.type==='door') return [{left,right,low:o.sill,top,role:'door',leaves:1,swing:doorSwing(o)}];
   if(isAssembly(kind)) {
     const doorFirst=kind==='balconyLeft';
     const join=doorFirst?left+o.doorWidth:right-o.doorWidth;
@@ -58,9 +78,115 @@ function bindOpeningVariant(form) {
     field('sill',!isBalcony(kind));
     field('doorWidth',isAssembly(kind));
     field('windowSill',isAssembly(kind));
+    field('swing',isBalcony(kind));
   };
   select.onchange=update;
   update();
+}
+function openingHandles(o,w,tx) {
+  const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
+  const center=tx.p(offsetPoint(w.a,axis,o.offset)),half=o.width*tx.s/2;
+  const gap=Math.max(1,w.thickness*tx.s)/2+17;
+  const handles=[
+    {kind:'left',at:offsetPoint(center,axis,-Math.max(half,10))},
+    {kind:'right',at:offsetPoint(center,axis,Math.max(half,10))},
+    {kind:'height',at:offsetPoint(center,normal,-gap)}
+  ];
+  if(openingHasDoor(o)) handles.push({kind:'swing',at:offsetPoint(center,normal,gap)});
+  return handles;
+}
+function openingHandleAt(p,tx) {
+  if(selection?.type!=='door' && selection?.type!=='window') return null;
+  const current=selected();
+  return current?openingHandles(current.entity,current.w,tx).find(h=>distance(p,h.at)<=8):null;
+}
+function openingHandleCursor(handle,w) {
+  if(handle.kind==='swing') return 'pointer';
+  if(handle.kind==='height') return 'ns-resize';
+  return wallThicknessCursor(unit(w.a,w.b));
+}
+function drawOpeningHandles(o,w,tx,activeHandle) {
+  ctx.save();
+  ctx.strokeStyle='#087059';
+  ctx.fillStyle='#fff';
+  ctx.lineWidth=1.6;
+  for(const {kind,at:{x,y}} of openingHandles(o,w,tx)) {
+    if(kind==='left' || kind==='right') {
+      ctx.fillRect(x-4,y-4,8,8);
+      ctx.strokeRect(x-4,y-4,8,8);
+      continue;
+    }
+    ctx.beginPath();
+    ctx.arc(x,y,8,0,2*Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    if(kind==='height') {
+      ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);
+      ctx.moveTo(x-2.5,y-2.5);ctx.lineTo(x,y-5);ctx.lineTo(x+2.5,y-2.5);
+      ctx.moveTo(x-2.5,y+2.5);ctx.lineTo(x,y+5);ctx.lineTo(x+2.5,y+2.5);
+    } else {
+      ctx.arc(x,y,4,-Math.PI/2,Math.PI);
+      ctx.moveTo(x-2.5,y-4);ctx.lineTo(x+2,y-4);ctx.lineTo(x,y-.5);
+    }
+    ctx.stroke();
+  }
+  if(activeHandle && activeHandle!=='swing') {
+    const label=meters(activeHandle==='height'?o.height:o.width);
+    const {at}=openingHandles(o,w,tx).find(h=>h.kind===activeHandle);
+    ctx.font='600 12px system-ui';
+    const width=ctx.measureText(label).width;
+    const x=clamp(at.x+width/2+13,width/2+6,tx.w-width/2-6);
+    const y=clamp(at.y-13,10,tx.h-10);
+    ctx.fillRect(x-width/2-4,y-8,width+8,16);
+    ctx.fillStyle='#087059';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(label,x,y);
+  }
+  ctx.restore();
+}
+function resizeOpening(o,w,f,kind,dx,dy) {
+  if(kind==='height') {
+    const min=isAssembly(windowVariant(o))?o.windowSill+.05:.05;
+    let max=Math.min(30,wallHeight(w,f)-o.sill);
+    for(const part of openingParts(o)) for(const other of w.openings) {
+      if(other===o) continue;
+      for(const fixed of openingParts(other)) {
+        if(part.left<fixed.right-.00001 && fixed.left<part.right-.00001 && part.low<fixed.top-.00001) {
+          max=Math.min(max,fixed.low-o.sill);
+        }
+      }
+    }
+    return {height:clamp(round(o.height-dy,.001),Math.min(min,o.height),Math.max(max,o.height))};
+  }
+  const axis=unit(w.a,w.b),side=kind==='left'?-1:1;
+  const edge=o.offset+side*o.width/2,opposite=o.offset-side*o.width/2;
+  const min=isAssembly(windowVariant(o))?o.doorWidth+.10:.05;
+  const length=distance(w.a,w.b);
+  const lower=side<0?Math.max(0,opposite-30):opposite+min;
+  const upper=side<0?opposite-min:Math.min(length,opposite+30);
+  const desired=clamp(edge+round(dx*axis.x+dy*axis.y,.001),Math.min(lower,edge),Math.max(upper,edge));
+  const changesAt=at=>({width:Math.abs(at-opposite),offset:(at+opposite)/2});
+  const parts=openingParts(o),shifted=openingParts({...o,...changesAt(edge+side)});
+  const cuts=[desired];
+  // Collision status can change only where a moving part edge meets a fixed edge.
+  for(let i=0;i<parts.length;i++) for(const other of w.openings) {
+    if(other===o) continue;
+    for(const fixed of openingParts(other)) {
+      const part=parts[i];
+      if(part.low>=fixed.top-.00001 || fixed.low>=part.top-.00001) continue;
+      if(Math.abs(shifted[i].left-part.left)>.5) cuts.push(edge+fixed.right-part.left);
+      if(Math.abs(shifted[i].right-part.right)>.5) cuts.push(edge+fixed.left-part.right);
+    }
+  }
+  const direction=Math.sign(desired-edge);
+  let at=edge;
+  for(const cut of cuts.filter(x=>x>=Math.min(edge,desired) && x<=Math.max(edge,desired)).sort((a,b)=>(a-b)*direction)) {
+    if(openingProblem({...o,...changesAt((at+cut)/2)},w,f)) break;
+    at=cut;
+  }
+  return changesAt(at);
 }
 function splitWall(f,w,offset) {
   const len=distance(w.a,w.b);
