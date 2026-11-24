@@ -1380,11 +1380,12 @@ plan.onpointerdown=e=>{
     const tx=planTransform(),world=tx.inverse(p),rotateFrom=installationRotationTarget(p,tx);
     const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
     const thicknessHandle=wallThicknessHandleAt(p,tx),openingHandle=openingHandleAt(p,tx);
-    const hit=openingHandle || thicknessHandle || rotateFrom || vertex>=0?selection:findSelection(world,tx.s);
+    const activeRouteEdit=route?routeEditTarget(route,world,tx.s,vertex):null;
+    const hit=openingHandle || thicknessHandle || rotateFrom || activeRouteEdit?selection:findSelection(world,tx.s);
     if(hit) {
       const current=selected(hit);
       const routeEdit=hit.type==='installation' && installationType(current.entity)[1]==='route'
-        ?routeEditTarget(current.entity,world,tx.s,vertex):null;
+        ?activeRouteEdit??routeEditTarget(current.entity,world,tx.s):null;
       interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),thicknessHandle,openingHandle,rotateFrom,routeEdit};
     }
   }

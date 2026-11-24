@@ -386,7 +386,7 @@ function renderInstallationProperties(e) {
     fields+=grid(pointFields);
   }
   const hasSummary=shape==='area' || shape==='route';
-  const note=shape==='route'?'<p class="form-note">Ve Výběru (V) posuneš tažením celý úsek. Pravým kliknutím na trasu vložíš bod. Čtvercové konce lze přetáhnout samostatně.</p>':
+  const note=shape==='route'?'<p class="form-note">Ve Výběru (V) posuneš tažením celý úsek. Pravým kliknutím na trasu vložíš bod. Tažením podél krajního úseku upravíš jeho délku. Čtvercové konce lze přetáhnout samostatně.</p>':
     installationPoint(e)?'<p class="form-note">Kruhový úchyt přichytává k násobkům 90°. Shift při tažení drží kroky po 90°, Ctrl nebo ⌘ umožní volný úhel. R otočí prvek o 90°.</p>':'';
   $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+note);
   const form=$('installationForm');
@@ -659,11 +659,34 @@ function routeLineIntersection(a,u,b,v) {
   if(Math.abs(det)<1e-6) return null;
   return offsetPoint(a,u,((b.x-a.x)*v.y-(b.y-a.y)*v.x)/det);
 }
+function stretchTerminalRouteSegment(points,index,amount) {
+  const step=index===1?1:-1;
+  const anchor=step===1?0:points.length-1;
+  const bend=anchor+step;
+  const direction=unit(points[anchor],points[bend]);
+  const moved=points.slice();
+  // Move the bend along the anchored leg, carrying any collinear points on the next leg.
+  moved[bend]=offsetPoint(points[bend],direction,amount*step);
+  const neighborDirection=unit(points[bend],points[bend+step]);
+  const delta=point(moved[bend].x-points[bend].x,moved[bend].y-points[bend].y);
+  for(let i=bend+step;i>0 && i<points.length-1;i+=step) {
+    const nextDirection=unit(points[i],points[i+step]);
+    const intersection=routeLineIntersection(moved[bend],neighborDirection,points[i],nextDirection);
+    moved[i]=intersection??point(points[i].x+delta.x,points[i].y+delta.y);
+    if(intersection) break;
+  }
+  return moved;
+}
 function shiftedRouteSegment(points,index,dx,dy) {
   const first=index-1;
   const a=points[first],b=points[index],u=unit(a,b),normal=point(-u.y,u.x);
+  if(points.length===2) return points;
   const shift=round(dx*normal.x+dy*normal.y,.001);
-  if(!shift || points.length===2) return points;
+  const along=round(dx*u.x+dy*u.y,.001);
+  if((index===1 || index===points.length-1) && Math.abs(along)>Math.abs(shift)) {
+    return stretchTerminalRouteSegment(points,index,along);
+  }
+  if(!shift) return points;
   const moved=points.slice();
   for(const [at,adjacent] of [[first,first-1],[index,index+1]]) {
     const neighbor=points[adjacent];
