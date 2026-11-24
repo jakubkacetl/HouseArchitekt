@@ -94,7 +94,7 @@ function wallSplitDialog(f,w) {
     $('dialog').close();
     if(view!=='2d') setView('2d');
     tool='split';
-    installationPanelOpen=false;
+    workspaceMode='building';
     draft={wallId:w.id};
     hover=null;
     refreshControls();

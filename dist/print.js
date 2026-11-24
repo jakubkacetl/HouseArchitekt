@@ -77,7 +77,7 @@ function makePrintSheet() {
   context.fillText(viewLabel+' · '+floorLabel,margin,margin+44,width-2*margin);
 
   const present=new Set(installationOn(f).map(e=>e.system+'.'+e.type));
-  const legend=isModel?[]:installationLegendEntries().filter(e=>installationVisible.has(e.system) && present.has(e.system+'.'+e.type));
+  const legend=isModel?[]:installationLegendEntries().filter(e=>networkVisible(e.system) && present.has(e.system+'.'+e.type));
   const legendHeight=Math.max(isModel?0:30,Math.ceil(legend.length/4)*27+5);
   const artTop=margin+59, artW=width-2*margin, artH=height-artTop-margin-legendHeight;
   context.save();

@@ -32,6 +32,11 @@
 </header>
 <main class="workspace">
   <aside class="left">
+    <div class="view-switch workspace-modes" aria-label="Režim návrhu">
+      <button id="modeBuilding" type="button">Stavba</button>
+      <button id="modeNetworks" type="button">Sítě</button>
+      <button id="modeOverview" type="button">Přehled</button>
+    </div>
     <section class="panel floors-panel">
       <div class="panel-title"><h2>Podlaží</h2><button id="addFloor" class="icon-button" data-icon="plus" aria-label="Přidat podlaží" title="Přidat podlaží"></button></div>
       <div id="floorList" class="floor-list"></div>
@@ -41,28 +46,33 @@
       <div class="panel-title"><h2>Nástroje</h2></div>
       <div id="tools" class="tools">
         <button data-tool="select" data-icon-before="pointer">Výběr <kbd>V</kbd></button>
+        <div id="buildingTools" class="tools">
         <button data-tool="wall" data-icon-before="wall">Zeď <kbd>Z</kbd></button>
         <button data-tool="window" data-icon-before="window">Okno <kbd>O</kbd></button>
         <button data-tool="door" data-icon-before="door">Dveře <kbd>D</kbd></button>
         <button data-tool="stair" data-icon-before="stairs">Schodiště <kbd>S</kbd></button>
         <button data-tool="chimney" data-icon-before="chimney">Komín <kbd>C</kbd></button>
         <button data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
-        <button data-tool="installation" data-icon-before="installation">Instalace <kbd>I</kbd></button>
+        </div>
       </div>
     </section>
     <section id="installationTools" class="panel" hidden>
-      <div class="panel-title"><h2>Instalace</h2><button type="button" id="closeInstallationTools" class="icon-button" data-icon="close" aria-label="Zavřít nabídku instalací" title="Zavřít nabídku instalací"></button></div>
+      <div class="panel-title"><h2>Prvky sítě</h2></div>
       <div class="installation-controls">
-        <label class="field">Systém<select id="installationSystem"></select></label>
-        <label class="field">Prvek<select id="installationType"></select></label>
+        <label class="field">Síť<select id="installationSystem"></select></label>
+        <label class="field" id="electricalCategoryField">Kategorie<select id="electricalCategory"></select></label>
+        <div id="installationPalette" class="installation-palette" aria-label="Prvky vybrané kategorie"></div>
         <div id="socketGroupOptions" class="field-grid" hidden>
           <label class="field">Počet zásuvek<select id="socketGroupCount">
             <option>2</option><option>3</option><option>4</option><option>5</option>
           </select></label>
-          <label class="field">Uspořádání<select id="socketGroupAngle">
-            <option value="0">Vodorovně</option><option value="90">Svisle</option>
-          </select></label>
         </div>
+        <label id="installationAngleOptions" class="field" hidden>Směr při vložení
+          <select id="installationAngle">
+            <option value="0">Nahoru (0°)</option><option value="90">Doprava (90°)</option>
+            <option value="180">Dolů (180°)</option><option value="270">Doleva (270°)</option>
+          </select>
+        </label>
         <button id="finishRoute" class="primary" hidden>Dokončit trasu</button>
       </div>
     </section>
@@ -75,8 +85,9 @@
       </div>
       <label id="dimensionsToggle" class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
       <details id="installationVisibility" class="installation-visibility">
-        <summary>Vrstvy instalací</summary>
+        <summary>Vrstvy výkresu</summary>
         <div class="installation-menu">
+          <label id="buildingLayer" class="installation-layer"><input id="showBuildingLayer" type="checkbox" checked> Stavba</label>
           <div id="installationLayers"></div>
           <button id="showInstallationLegend" class="secondary" type="button">Legenda značek</button>
         </div>

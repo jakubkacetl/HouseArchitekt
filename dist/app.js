@@ -572,18 +572,31 @@ function cancelDraft() {
   draft=null;
   hover=null;
 }
+let workspaceMode='building';
+const workspaceModes={modeBuilding:'building',modeNetworks:'networks',modeOverview:'overview'};
+const buildingVisible=()=>workspaceMode!=='overview' || $('showBuildingLayer').checked;
+for(const [id,mode] of Object.entries(workspaceModes)) $(id).onclick=()=>{
+  workspaceMode=mode;
+  selection=null;
+  setTool('select');
+  renderProperties();
+};
+$('showBuildingLayer').onchange=()=>{
+  if (!buildingVisible() && selection && selection.type!=='installation' && selection.type!=='dimension') {
+    cancelDraft();
+    selection=null;
+    renderProperties();
+  }
+  requestDraw();
+};
 function setTool(name) {
-  const revealInstallations=name==='installation' && !installationPanelOpen;
   if(view!=='2d') setView('2d');
   tool=name;
   cancelDraft();
-  if (name==='installation') {
-    installationPanelOpen=true;
-    enableDrawLayer();
-  } else if (name!=='select') installationPanelOpen=false;
+  if (name==='installation') workspaceMode='networks';
+  else if (name!=='select') workspaceMode='building';
   if (name!=='select') {selection=null;renderProperties();}
   refreshControls();
-  if(revealInstallations) $('installationTools').scrollIntoView({block:'nearest'});
 }
 function setView(next) {
   view=next;
@@ -618,6 +631,11 @@ function controlHint() {
 }
 function refreshControls() {
   const modelMode=view==='3d';
+  for(const [id,mode] of Object.entries(workspaceModes)) {
+    $(id).classList.toggle('active',workspaceMode===mode);
+    $(id).setAttribute('aria-pressed',String(workspaceMode===mode));
+  }
+  document.querySelector('.workspace').classList.toggle('network-workspace',workspaceMode==='networks' && !modelMode);
   for(const [id,active] of [['view2d',!modelMode],['view3d',modelMode]]) {
     $(id).classList.toggle('active',active);
     $(id).setAttribute('aria-pressed',String(active));
@@ -627,9 +645,13 @@ function refreshControls() {
   $('scale').hidden=modelMode;
   $('dimensionsToggle').hidden=modelMode;
   $('modelOptions').hidden=!modelMode;
-  $('installationVisibility').hidden=modelMode;
-  $('installationTools').hidden=modelMode || !installationPanelOpen;
+  $('installationVisibility').hidden=modelMode || workspaceMode==='building';
+  $('buildingLayer').hidden=workspaceMode!=='overview';
+  $('installationLayers').hidden=workspaceMode!=='overview';
+  $('buildingTools').hidden=workspaceMode!=='building';
+  $('installationTools').hidden=modelMode || workspaceMode!=='networks';
   $('finishRoute').hidden=modelMode || tool!=='installation' || (draft?.points?.length??0)<2;
+  refreshInstallationPalette();
   for (const b of $('tools').querySelectorAll('button')) {
     const active=!modelMode && b.dataset.tool===tool;
     b.classList.toggle('active',active);
@@ -668,7 +690,7 @@ function sizeCanvas(canvas,context) {
 }
 function bounds2(f,visibleOnly=false) {
   const points=[];
-  for(const w of f.walls) {
+  for(const w of !visibleOnly || buildingVisible()?f.walls:[]) {
     const lw=w.thickness/2;
     for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
     if (visibleOnly) {
@@ -681,10 +703,12 @@ function bounds2(f,visibleOnly=false) {
     }
   }
   if ($('showDimensions').checked) for(const d of f.dimensions) points.push(d.a,d.b,...dimensionEnds(d));
-  for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
-  for (const c of chimneysOn(f)) points.push(c.a,c.b);
+  if (!visibleOnly || buildingVisible()) {
+    for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
+    for (const c of chimneysOn(f)) points.push(c.a,c.b);
+  }
   for (const e of installationOn(f)) {
-    if (!visibleOnly || installationVisible.has(e.system)) points.push(...installationBounds(e));
+    if (!visibleOnly || networkVisible(e.system)) points.push(...installationBounds(e));
   }
   if (!points.length) return {minX:0,maxX:10,minY:0,maxY:6};
   return points.reduce((b,p)=>({
@@ -701,7 +725,7 @@ function fittedPlanTransform(w,h,b,{x=0,y=0,zoom=1,maxScale=100}={}) {
   const s=base*zoom;
   const ox=w/2+x-(b.minX+b.maxX)*s/2;
   const oy=h/2+y-(b.minY+b.maxY)*s/2;
-  return {w,h,s,p:p=>point(ox+p.x*s,oy+p.y*s),inverse:p=>point((p.x-ox)/s,(p.y-oy)/s)};
+  return {w,h,s,zoom,p:p=>point(ox+p.x*s,oy+p.y*s),inverse:p=>point((p.x-ox)/s,(p.y-oy)/s)};
 }
 function freezePlan() {planAnchor??=bounds2(getFloor());}
 function zoomBy(factor,anchor) {
@@ -901,7 +925,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   const bar=drawGrid(w,h,tx,interactive?'#f7faf8':'#fff');
   // Lower floors give a reference for aligning walls on adjacent levels.
   const lower=project.floors.filter(item=>item.z<f.z).sort((a,b)=>b.z-a.z)[0];
-  if (lower && interactive) {
+  if (lower && interactive && buildingVisible()) {
     ctx.strokeStyle='#a3bcb0';
     ctx.lineWidth=1;
     ctx.setLineDash([5,5]);
@@ -910,7 +934,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   const drag=interactive?interaction?.drag:null;
   const chosen=interactive?selection:null;
-  let walls=f.walls;
+  let walls=buildingVisible()?f.walls:[];
   if (drag?.changes && drag.w) {
     const movedWall=drag.entity===drag.w
       ? {...drag.w,...drag.changes}
@@ -919,12 +943,12 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   for(const w of walls) drawWall2d(w,tx,chosen);
   for(const w of walls) drawOpenings2d(w,tx,chosen);
-  for(const c of chimneysOn(f)) {
+  for(const c of buildingVisible()?chimneysOn(f):[]) {
     const shown=c===drag?.entity?{...c,...drag.changes}:c;
     drawChimney(shown,tx,chosen?.id===c.id);
   }
-  for(const s of incomingStairs(f)) stair2d(s,tx,{cutout:true});
-  for(const s of stairsOn(f)) {
+  if(buildingVisible()) for(const s of incomingStairs(f)) stair2d(s,tx,{cutout:true});
+  for(const s of buildingVisible()?stairsOn(f):[]) {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
     stair2d(shown,tx,{active:chosen?.id===s.id});
   }
@@ -942,6 +966,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
 }
 function drawPlanDraft(tx) {
   if (!hover || tool==='select') return;
+  if (tool==='installation' && electricalPoint(currentInstallationType())) return;
   ctx.strokeStyle='#0a835e';
   ctx.fillStyle='#0a835e';
   ctx.lineWidth=1.6;
@@ -1018,6 +1043,13 @@ function findSelection(p,scale) {
   if(wallEndAt(f,p,scale)) return selection;
   const installation=hitInstallation(p,scale,f);
   if (installation) return installation;
+  if (!buildingVisible() || workspaceMode==='networks') {
+    if(workspaceMode==='overview' && $('showDimensions').checked) {
+      const dimension=f.dimensions.find(d=>nearest(p,...dimensionEnds(d)).d<8/scale);
+      if(dimension) return {type:'dimension',id:dimension.id};
+    }
+    return hitInstallation(p,scale,f,true);
+  }
   for(const c of [...chimneysOn(f)].reverse()) {
     const [a,,b]=chimneyOutline(c),tol=4/scale;
     if(p.x>=a.x-tol && p.x<=b.x+tol && p.y>=a.y-tol && p.y<=b.y+tol) return {type:'chimney',id:c.id};
@@ -1118,7 +1150,7 @@ function updateCursor(p,free) {
   else if(tool==='installation') hover={point:installationSnap(world,free)};
   else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
   else if(tool==='select') {
-    if(!interaction) plan.style.cursor=findSelection(world,tx.s)?'grab':'default';
+    if(!interaction) plan.style.cursor=electricalRotationTarget(p,tx) || findSelection(world,tx.s)?'grab':'default';
   }
   else hover={point:snapped(world,tx.s,free)};
   requestDraw();
@@ -1144,7 +1176,7 @@ function movedOpeningOffset(o,w,f,target) {
   }
   return best;
 }
-function updateElementDrag(p) {
+function updateElementDrag(p,snap=false) {
   const {drag,start}=interaction;
   if (!drag.changes && distance(p,start)<5) return;
   if (!drag.changes) {
@@ -1154,7 +1186,12 @@ function updateElementDrag(p) {
   }
   const {entity,w,f}=drag;
   const dx=(p.x-start.x)/drag.scale,dy=(p.y-start.y)/drag.scale;
-  if (drag.selection.type==='installation') {
+  if (drag.rotateFrom) {
+    const dx=p.x-drag.rotateFrom.x,dy=p.y-drag.rotateFrom.y;
+    const angle=Math.hypot(dx,dy)<4?(entity.angle??0):normalAngle(round(Math.atan2(dx,-dy)*180/Math.PI,snap?15:1));
+    drag.changes={angle};
+    drag.moved=angle!==normalAngle(entity.angle??0);
+  } else if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy));
   } else if (drag.end) {
     Object.assign(drag,wallLengthDrag(w,drag.end,dx,dy));
@@ -1188,8 +1225,9 @@ plan.onpointerdown=e=>{
   const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
   interaction={id:e.pointerId,p,pan,start:p};
   if(!pan && tool==='select') {
-    const tx=planTransform(),world=tx.inverse(p),hit=findSelection(world,tx.s);
-    if(hit) interaction.drag={...selected(hit),selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s)};
+    const tx=planTransform(),world=tx.inverse(p),rotateFrom=electricalRotationTarget(p,tx);
+    const hit=rotateFrom?selection:findSelection(world,tx.s);
+    if(hit) interaction.drag={...selected(hit),selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),rotateFrom};
   }
   plan.setPointerCapture(e.pointerId);
   if(interaction.pan) plan.style.cursor='grabbing';
@@ -1201,17 +1239,17 @@ plan.onpointermove=e=>{
     planView.y+=p.y-interaction.p.y;
     interaction.p=p;
   }
-  if(interaction?.id===e.pointerId && interaction.drag) updateElementDrag(p);
+  if(interaction?.id===e.pointerId && interaction.drag) updateElementDrag(p,e.shiftKey);
   updateCursor(p,e.shiftKey);
 };
 function releasePlan(e,canceled=false) {
   if(interaction?.id!==e.pointerId) return;
   const p=eventPoint(e,plan);
-  if(!canceled && interaction.drag) updateElementDrag(p);
+  if(!canceled && interaction.drag) updateElementDrag(p,e.shiftKey);
   const {drag,pan,start}=interaction;
   interaction=null;
   if(!canceled && drag?.moved) {
-    if(!drag.w || drag.entity===drag.w) freezePlan();
+    if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
     commit(()=>Object.assign(drag.entity,drag.changes));
   } else if(!canceled && !drag?.changes && !pan && distance(p,start)<9) {
     planClick(p,e.shiftKey);
@@ -1246,6 +1284,7 @@ document.addEventListener('keydown',e=>{
     else {selection=null;setTool('select');renderProperties();}
   }
   if(view!=='2d' || e.altKey) return;
+  if(key==='r' && rotateElectricalShortcut(e.shiftKey ? -90 : 90)) {e.preventDefault();return;}
   if(key==='enter' && tool==='installation' && (draft?.points?.length??0)>=2) {
     e.preventDefault();
     finishInstallationRoute();
