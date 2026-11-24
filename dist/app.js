@@ -670,7 +670,7 @@ function setView(next) {
 $('view2d').onclick=()=>setView('2d');
 $('view3d').onclick=()=>setView('3d');
 $('showAllFloors').onchange=()=>{resetModel();refreshControls();};
-$('showCeilings').onchange=requestDraw;
+$('showCeilings').onchange=$('showHiddenNetworks').onchange=requestDraw;
 for(const b of $('tools').querySelectorAll('button')) b.onclick=()=>setTool(b.dataset.tool);
 
 function controlHint() {
@@ -715,7 +715,7 @@ function refreshControls() {
   $('viewElevation').textContent=modelMode && $('showAllFloors').checked ? '' : elevation(getFloor().z);
   $('hint').textContent=controlHint();
   $('help').innerHTML=modelMode
-    ? '<dt>Tažení</dt><dd>Otočení modelu</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>0</dt><dd>Výchozí pohled</dd><dt>Sítě a kóty</dt><dd>Promítnuté na úroveň podlaží</dd>'
+    ? '<dt>Tažení</dt><dd>Otočení modelu</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>0</dt><dd>Výchozí pohled</dd><dt>Kóty</dt><dd>Na úrovni podlaží</dd>'
     : '<dt>Tažení ve výběru</dt><dd>Posun prvku</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>Pravé tlačítko</dt><dd>Posun výkresu</dd><dt>Esc</dt><dd>Zrušit akci</dd><dt>Del</dt><dd>Smazat výběr</dd>';
   requestDraw();
 }
@@ -1779,7 +1779,7 @@ function initGl(gl) {
   gl.depthFunc(gl.LEQUAL);
   return program;
 }
-function drawGl(gl,w,h,faces,lines,tx,program,dpr) {
+function drawGl(gl,w,h,faces,lines,tx,program,dpr,networkFaces=[]) {
   const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
   if(gl.canvas.width!==width || gl.canvas.height!==height) {gl.canvas.width=width;gl.canvas.height=height;}
   if(!program) program=initGl(gl);
@@ -1793,21 +1793,30 @@ function drawGl(gl,w,h,faces,lines,tx,program,dpr) {
   }
   for(const line of lines) for(const v of line) emit(tx.project(v),colors.grid);
   const lineCount=data.length/6;
-  for(const {vertices,color} of faces) {
-    const points=vertices.map(tx.project);
-    for(let i=1;i<points.length-1;i++) {
-      emit(points[0],color);
-      emit(points[i],color);
-      emit(points[i+1],color);
+  function emitFaces(mesh) {
+    for(const {vertices,color} of mesh) {
+      const points=vertices.map(tx.project);
+      for(let i=1;i<points.length-1;i++) {
+        emit(points[0],color);
+        emit(points[i],color);
+        emit(points[i+1],color);
+      }
     }
   }
+  emitFaces(faces);
+  const networkStart=data.length/6;
+  emitFaces(networkFaces);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.LINES,0,lineCount);
-  gl.drawArrays(gl.TRIANGLES,lineCount,data.length/6-lineCount);
+  gl.drawArrays(gl.TRIANGLES,lineCount,networkStart-lineCount);
+  if(networkFaces.length) {
+    if($('showHiddenNetworks').checked) gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES,networkStart,data.length/6-networkStart);
+  }
   return program;
 }
 function rgb(color) {return 'rgb('+color.map(n=>Math.round(255*n)).join(',')+')';}
-function drawModelFallback(context,w,h,faces,lines,tx) {
+function drawModelFallback(context,w,h,faces,lines,tx,networkFaces=[]) {
   context.fillStyle=rgb(colors.ground);
   context.fillRect(0,0,w,h);
   context.strokeStyle=rgb(colors.grid);
@@ -1817,6 +1826,12 @@ function drawModelFallback(context,w,h,faces,lines,tx) {
     context.moveTo(a[0],a[1]);context.lineTo(b[0],b[1]);
   }
   context.stroke();
+  if($('showHiddenNetworks').checked) {
+    drawModelFaces(context,faces,tx);
+    drawModelFaces(context,networkFaces,tx);
+  } else drawModelFaces(context,faces.concat(networkFaces),tx);
+}
+function drawModelFaces(context,faces,tx) {
   const projected=faces.map(({vertices,color,wallSurface})=>{
     const points=vertices.map(tx.project);
     return {points,color,wallSurface,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length};
@@ -1838,20 +1853,46 @@ function drawModelFallback(context,w,h,faces,lines,tx) {
     context.fill();
   }
 }
+let networkMeshCache;
+function visibleNetworkMesh(floors,systems) {
+  const signature=floors.map(f=>f.id).join(',')+':'+[...systems].join(',');
+  if(networkMeshCache?.signature===signature && networkMeshCache.project===project && networkMeshCache.revision===meshRevision) return networkMeshCache;
+  const faces=[],installations=[],bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
+  for(const f of floors) {
+    for(const e of installationOn(f)) {
+      if(!systems.has(e.system)) continue;
+      installations.push(e);
+      installationMesh(faces,e,f.z);
+    }
+  }
+  for(const {vertices} of faces) {
+    for(const [x,y,z] of vertices) {
+      bounds.minX=Math.min(bounds.minX,x);
+      bounds.maxX=Math.max(bounds.maxX,x);
+      bounds.minY=Math.min(bounds.minY,y);
+      bounds.maxY=Math.max(bounds.maxY,y);
+      bounds.minZ=Math.min(bounds.minZ,z);
+      bounds.maxZ=Math.max(bounds.maxZ,z);
+    }
+  }
+  networkMeshCache={signature,project,revision:meshRevision,faces,installations,bounds};
+  return networkMeshCache;
+}
 function visibleModel() {
-  const building=scene();
-  const {faces}=building;
-  const bounds=faces.length?{...building.bounds}:null;
-  const annotations=visibleFloors().map(f=>({
-    z:f.z,
-    dimensions:visibleDimensions(f),
-    installations:installationOn(f).filter(e=>networkVisible(e.system))
-  })).filter(f=>f.dimensions.length || f.installations.length);
+  const building=scene(),floors=visibleFloors();
+  const systems=new Set(Object.keys(installationSystems).filter(networkVisible));
+  const network=visibleNetworkMesh(floors,systems);
+  const bounds=building.faces.length?{...building.bounds}:network.faces.length?{...network.bounds}:null;
   let fitted=bounds;
+  if(building.faces.length && network.faces.length) {
+    for(const axis of ['X','Y','Z']) {
+      fitted['min'+axis]=Math.min(fitted['min'+axis],network.bounds['min'+axis]);
+      fitted['max'+axis]=Math.max(fitted['max'+axis],network.bounds['max'+axis]);
+    }
+  }
+  const annotations=floors.map(f=>({z:f.z,dimensions:visibleDimensions(f)})).filter(f=>f.dimensions.length);
   for(const f of annotations) {
-    const points=f.dimensions.flatMap(d=>[d.a,d.b,...dimensionEnds(d)])
-      .concat(f.installations.flatMap(installationBounds));
-    for(const p of points) {
+    for(const p of f.dimensions.flatMap(d=>[d.a,d.b,...dimensionEnds(d)])) {
       fitted??={minX:p.x,maxX:p.x,minY:p.y,maxY:p.y,minZ:f.z,maxZ:f.z};
       fitted.minX=Math.min(fitted.minX,p.x);
       fitted.maxX=Math.max(fitted.maxX,p.x);
@@ -1861,9 +1902,10 @@ function visibleModel() {
       fitted.maxZ=Math.max(fitted.maxZ,f.z);
     }
   }
-  return {faces,bounds:fitted??building.bounds,annotations};
+  return {faces:building.faces,networkFaces:network.faces,installations:network.installations,
+    bounds:fitted??building.bounds,annotations};
 }
-function drawModelAnnotations(context,tx,annotations,zoom) {
+function drawModelAnnotations(context,tx,annotations) {
   const planContext=ctx;
   ctx=context;
   try {
@@ -1872,7 +1914,6 @@ function drawModelAnnotations(context,tx,annotations,zoom) {
         const [screenX,screenY]=tx.project(vertex(x,y,floor.z));
         return point(screenX,screenY);
       };
-      drawProjectedInstallations(floor.installations,{p,s:tx.scale,zoom});
       for(const d of floor.dimensions) dimension2d(d,{p});
     }
   } finally {
@@ -1882,17 +1923,17 @@ function drawModelAnnotations(context,tx,annotations,zoom) {
 function drawModel() {
   const w=viewport.clientWidth,h=viewport.clientHeight;
   if (!w || !h) return;
-  const {faces,bounds,annotations}=visibleModel();
+  const {faces,networkFaces,bounds,annotations}=visibleModel();
   const lines=gridLines(bounds),tx=projection(w,h,bounds);
-  $('modelEmpty').hidden=faces.length>0 || annotations.length>0;
-  if(modelGl) glProgram=drawGl(modelGl,w,h,faces,lines,tx,glProgram,Math.min(devicePixelRatio||1,2));
+  $('modelEmpty').hidden=faces.length>0 || networkFaces.length>0 || annotations.length>0;
+  if(modelGl) glProgram=drawGl(modelGl,w,h,faces,lines,tx,glProgram,Math.min(devicePixelRatio||1,2),networkFaces);
   else if(modelCtx) {
     sizeCanvas(model,modelCtx);
-    drawModelFallback(modelCtx,w,h,faces,lines,tx);
+    drawModelFallback(modelCtx,w,h,faces,lines,tx,networkFaces);
   }
   sizeCanvas(modelAnnotations,modelAnnotationContext);
   modelAnnotationContext.clearRect(0,0,w,h);
-  drawModelAnnotations(modelAnnotationContext,tx,annotations,camera.zoom);
+  drawModelAnnotations(modelAnnotationContext,tx,annotations);
 }
 model.onpointerdown=e=>{
   if(interaction || e.button!==0) return;

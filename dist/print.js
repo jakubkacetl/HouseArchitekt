@@ -4,7 +4,7 @@ const paper={width:1122,height:793,density:3,margin:42};
 const a4={width:297*72/25.4,height:210*72/25.4};
 let printingModelCanvas, printingGl, printingProgram;
 
-function drawPaperModel(context,w,h,{faces,bounds,annotations}) {
+function drawPaperModel(context,w,h,{faces,networkFaces,bounds,annotations}) {
   const lines=gridLines(bounds),tx=projection(w,h,bounds,1.16);
   if(!printingModelCanvas) {
     printingModelCanvas=document.createElement('canvas');
@@ -12,12 +12,12 @@ function drawPaperModel(context,w,h,{faces,bounds,annotations}) {
     printingModelCanvas.addEventListener('webglcontextrestored',()=>{printingProgram=null;});
   }
   if(printingGl && !printingGl.isContextLost()) {
-    printingProgram=drawGl(printingGl,w,h,faces,lines,tx,printingProgram,paper.density);
+    printingProgram=drawGl(printingGl,w,h,faces,lines,tx,printingProgram,paper.density,networkFaces);
     context.drawImage(printingModelCanvas,0,0,w,h);
-  } else drawModelFallback(context,w,h,faces,lines,tx);
+  } else drawModelFallback(context,w,h,faces,lines,tx,networkFaces);
 
-  drawModelAnnotations(context,tx,annotations,1.16);
-  if (!faces.length && !annotations.length) {
+  drawModelAnnotations(context,tx,annotations);
+  if (!faces.length && !networkFaces.length && !annotations.length) {
     context.fillStyle='#526c66';
     context.font='16px system-ui';
     context.textAlign='center';
@@ -75,10 +75,10 @@ function makePrintSheet() {
   context.fillStyle='#526c66';
   context.font='14px system-ui';
   const scene=isModel?visibleModel():null;
-  const annotationLabel=scene?.annotations.length?' · Sítě a kóty promítnuté na úroveň podlaží':'';
+  const annotationLabel=scene?.annotations.length?' · Kóty promítnuté na úroveň podlaží':'';
   context.fillText(viewLabel+' · '+floorLabel+annotationLabel,margin,margin+44,width-2*margin);
 
-  const installations=isModel?scene.annotations.flatMap(floor=>floor.installations):installationOn(f);
+  const installations=isModel?scene.installations:installationOn(f);
   const present=new Set(installations.map(e=>e.system+'.'+e.type));
   const legend=installationLegendEntries().filter(e=>networkVisible(e.system) && present.has(e.system+'.'+e.type));
   const legendHeight=Math.max(isModel?0:30,legend.length?Math.ceil(legend.length/4)*27+5:0);
