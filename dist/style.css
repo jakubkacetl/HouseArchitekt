@@ -173,3 +173,10 @@ dialog:has(.ceiling-rows){width:min(480px,calc(100% - 26px))}
 @media(max-width:1080px){.workspace{grid-template-columns:172px minmax(0,1fr) 212px;gap:9px;padding:9px}.brand{width:158px}.top{gap:17px;padding:0 16px}}
 @media(max-width:790px){.workspace{height:auto;grid-template-columns:150px minmax(0,1fr)}.editor{min-height:540px}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;overflow:visible}.save-state{display:none}}
 @media(max-width:530px){.top{gap:8px;padding:0 8px}.brand{width:auto}.brand small{display:none}.brand strong{font-size:14px}.brand-icon{width:28px;height:28px}.brand-icon svg{width:18px;height:18px}.top .separator{display:none}.top-actions{gap:0}.top .icon-button{width:27px}.file-button{padding:6px;gap:3px}.project-name{font-size:13px}.workspace{display:flex;flex-direction:column}.left{display:grid;grid-template-columns:1fr 1fr;overflow:visible;gap:7px}.editor{min-height:460px}.right{gap:7px}.status-bar{min-height:43px}.view-label{top:8px;left:8px}.editor-toolbar{padding:7px;gap:6px}}
+
+#phaseView, #modelSectionAxis {max-width: 100%;font: inherit;color: inherit}
+#modelSectionOffset {width: 7rem}
+.route-photo {display: block;max-width: 100%;max-height: 18rem;object-fit: contain}
+#dialogFields h3 {font-size: 1rem;margin: 1rem 0 .35rem}
+#dialogFields select[size] {min-height: 10rem}
+#dialogFields textarea {box-sizing: border-box;width: 100%;font: inherit}

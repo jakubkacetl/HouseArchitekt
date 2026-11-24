@@ -10,6 +10,9 @@
 <script defer src="installation-model.js"></script>
 <script defer src="architecture.js"></script>
 <script defer src="print.js"></script>
+<script defer src="planning.js"></script>
+<script defer src="project-tools.js"></script>
+<script defer src="network-review.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -22,12 +25,14 @@
     <div class="separator"></div>
     <button id="projectMenu" class="file-button" data-icon-before="folder" data-icon-after="down" aria-expanded="false">Projekt</button>
     <div id="fileMenu" class="file-menu" hidden>
+      <button id="savedProjects" data-icon-before="folder">Projekty a varianty</button>
       <button id="newProject" data-icon-before="plus">Nový prázdný návrh</button>
       <button id="importProject" data-icon-before="upload">Načíst soubor JSON</button>
       <button id="exportProject" data-icon-before="download">Stáhnout projekt JSON</button>
       <button id="printView" data-icon-before="print">Vytisknout výkres</button>
       <button id="exportPdf" data-icon-before="download">Stáhnout výkres PDF</button>
       <button id="exportFloorsPdf" data-icon-before="download">Stáhnout půdorysy všech podlaží (PDF)</button>
+      <button id="exportProfessions" data-icon-before="download">Stáhnout PDF po profesích</button>
     </div>
     <input type="file" id="fileInput" accept=".json,application/json" hidden>
   </div>
@@ -83,7 +88,23 @@
             <option value="180">Dolů (180°)</option><option value="270">Doleva (270°)</option>
           </select>
         </label>
+        <label class="field">Přichycení<select id="networkSnapMode">
+          <option value="">Běžné</option><option value="align">Zarovnat zásuvky</option>
+          <option value="wall">Odstup od líce stěny</option><option value="riser">Prostup sousedního podlaží</option>
+        </select></label>
+        <label id="networkWallOffsetField" class="field" hidden>Odstup (m)<input id="networkWallOffset" type="number" value="0.15" min="0" max="5" step="0.01"></label>
+        <button id="heatRoom" class="secondary" type="button" hidden>Podlahovka podle místnosti</button>
         <button id="finishRoute" class="primary" hidden>Dokončit trasu</button>
+      </div>
+    </section>
+    <section class="panel tools-panel">
+      <div class="panel-title"><h2>Podklady a přehledy</h2></div>
+      <div class="tools">
+        <button id="showUnderlay" type="button">Podklad podlaží</button>
+        <button id="showRooms" type="button">Tabulka místností</button>
+        <button id="reviewNetworks" type="button">Kontrola sítí</button>
+        <button id="showCircuits" type="button">Elektro okruhy</button>
+        <button id="showMaterials" type="button">Soupis materiálu</button>
       </div>
     </section>
   </aside>
@@ -97,6 +118,10 @@
         <summary data-icon-before="layers" data-icon-after="down">Vrstvy výkresu</summary>
         <div class="installation-menu">
           <div id="installationLayers"></div>
+          <label class="field">Stav rekonstrukce<select id="phaseView">
+            <option value="all">Všechny stavy</option><option value="before">Před rekonstrukcí</option><option value="after">Po rekonstrukci</option>
+            <option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option>
+          </select></label>
           <button id="showInstallationLegend" class="secondary" type="button">Legenda značek</button>
         </div>
       </details>
@@ -104,6 +129,8 @@
         <label class="toolbar-check"><input id="showCeilings" type="checkbox" checked> Stropy</label>
         <label class="toolbar-check"><input id="showAllFloors" type="checkbox"> Všechna podlaží</label>
         <label class="toolbar-check"><input id="showHiddenNetworks" type="checkbox"> Sítě skrz konstrukce</label>
+        <label class="toolbar-check">Řez <select id="modelSectionAxis" aria-label="Osa řezu"><option value="">Vypnutý</option><option value="X">Osa X</option><option value="Y">Osa Y</option><option value="Z">Výška Z</option></select></label>
+        <label id="modelSectionSlider" class="toolbar-check" hidden><input id="modelSectionOffset" aria-label="Poloha řezu" type="range" min="0" max="100" value="58"></label>
       </div>
       <label class="toolbar-check"><input id="showNetworkLabels" type="checkbox" checked> Popisky sítí</label>
       <label class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>

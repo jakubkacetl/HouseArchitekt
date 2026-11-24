@@ -87,7 +87,7 @@ function installationTube(faces,path,radius,color) {
   }
 }
 function heatingMesh(faces,e,f,radius) {
-  const layout=heatingLoops(e,heatingManifold(e,f));
+  const layout=heatingLoops(e,heatingManifold(e,f),f);
   if(layout.error) return;
   const z=f.z+(e.mountHeight??defaultInstallationElevation(e,'area'));
   const toWorld=(along,across)=>{
@@ -96,6 +96,12 @@ function heatingMesh(faces,e,f,radius) {
   };
   const bendSteps=6;
   for(const [i,loop] of layout.loops.entries()) {
+    const color=installationMeshColor(loopColors[i%loopColors.length]);
+    if(loop.path) {
+      installationTube(faces,loop.path.map(p=>vertex(p.x,p.y,z)),radius,color);
+      for(const lead of loop.leads) installationTube(faces,lead.map(([x,y,z])=>vertex(x,y,z+f.z)),radius,color);
+      continue;
+    }
     const start=(loop.first+.5)*layout.step,turnRadius=layout.radius;
     const path=[toWorld(turnRadius,start)];
     for(let row=0;row<loop.lines;row++) {
@@ -108,7 +114,6 @@ function heatingMesh(faces,e,f,radius) {
         path.push(toWorld(along+(right?1:-1)*turnRadius*Math.sin(angle),across+turnRadius*(1-Math.cos(angle))));
       }
     }
-    const color=installationMeshColor(loopColors[i%loopColors.length]);
     installationTube(faces,path,radius,color);
     for(const lead of loop.leads??[]) {
       installationTube(faces,lead.map(([x,y,z])=>vertex(x,y,z+f.z)),radius,color);

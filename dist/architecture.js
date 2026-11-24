@@ -409,7 +409,16 @@ function addRoomLabel(f,position) {
   const p=roomLabelPoint(position);
   if(!validPoint(p)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
   if(roomLabelsOn(f).length>=roomLabelLimit) {toast('Podlaží už má 300 názvů místností.');return;}
-  openDialog('Pojmenovat místnost',grid(textField('name','Název místnosti','')),'Přidat název',data=>{
+  const room=roomAt(f,p),existing=room?roomLabelsOn(f).find(label=>roomAt(f,label.p)===room):null;
+  if(existing) {
+    selection={type:'room',id:existing.id};
+    setTool('select');
+    renderProperties();
+    $('roomForm').elements.name.focus();
+    return;
+  }
+  const area=room?levelList([['Čistá plocha',roomAreaText(room.area)]]):'';
+  openDialog('Pojmenovat místnost',area+grid(textField('name','Název místnosti','')),'Přidat název',data=>{
     const name=data.get('name').trim();
     if(!validName(name)) return 'Zadej název místnosti.';
     const label={id:uid(),name,p};
@@ -424,8 +433,10 @@ function addRoomLabel(f,position) {
   $('dialogFields').querySelector('input').focus();
 }
 function renderRoomProperties(label) {
+  const room=roomAt(getFloor(),label.p);
   $('properties').innerHTML='<strong class="inspector-title">Název místnosti</strong><form id="roomForm">'+
     grid(textField('name','Název místnosti',label.name))+
+    (room?levelList([['Čistá plocha',roomAreaText(room.area)]]):'')+
     '<p class="form-error" id="roomError" role="alert"></p><div class="form-actions">'+
     '<button class="primary">Použít</button><button type="button" id="deleteRoomLabel" class="danger">Smazat</button></div></form>';
   $('roomForm').onsubmit=event=>{
@@ -443,7 +454,7 @@ function hitRoomLabel(p,scale,f) {
   ctx.save();
   ctx.font=roomLabelFont;
   const hit=[...roomLabelsOn(f)].reverse().find(label=>
-    Math.abs(label.p.y-p.y)*scale<=13 && Math.abs(label.p.x-p.x)*scale<=roomLabelWidth(label.name)/2);
+    Math.abs(label.p.y-p.y)*scale<=13 && Math.abs(label.p.x-p.x)*scale<=roomLabelWidth(roomLabelText(label,f))/2);
   ctx.restore();
   return hit;
 }
@@ -453,8 +464,8 @@ function drawRoomLabels(f,tx,drag,chosen) {
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   for(const label of roomLabelsOn(f)) {
-    const {x,y}=tx.p(label===drag?.entity?drag.changes?.p??label.p:label.p);
-    const width=roomLabelWidth(label.name);
+    const p=label===drag?.entity?drag.changes?.p??label.p:label.p;
+    const {x,y}=tx.p(p),text=roomLabelText(label,f,p),width=roomLabelWidth(text);
     ctx.beginPath();
     ctx.roundRect(x-width/2,y-12,width,24,5);
     const active=chosen?.id===label.id;
@@ -464,7 +475,7 @@ function drawRoomLabels(f,tx,drag,chosen) {
     ctx.lineWidth=active?1.5:1;
     ctx.stroke();
     ctx.fillStyle='#172f2c';
-    ctx.fillText(label.name,x,y,300);
+    ctx.fillText(text,x,y,300);
   }
   ctx.restore();
 }

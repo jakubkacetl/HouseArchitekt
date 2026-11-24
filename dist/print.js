@@ -3,6 +3,12 @@
 const paper={width:1122,height:793,density:3,margin:42};
 const a4={width:297*72/25.4,height:210*72/25.4};
 let printingModelCanvas, printingGl, printingProgram;
+const professionNames={building:'Stavba',electricity:'Elektroinstalace',water:'Voda',drain:'Kanalizace',heating:'Vytápění'};
+function professionSheet(f,profession,denominator) {
+  printProfession=profession;
+  try {return makePrintSheet(f,false,denominator);}
+  finally {printProfession=null;}
+}
 
 function drawPaperModel(context,w,h,{faces,networkFaces,bounds,annotations}) {
   const lines=gridLines(bounds),tx=projection(w,h,bounds,1.16);
@@ -57,7 +63,7 @@ function drawPaperLegend(context,entries,left,y,width) {
     context.fillText(entry.label,x+35,lineY,columnWidth-40);
   });
 }
-function makePrintSheet(f=getFloor(),isModel=view==='3d') {
+function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0) {
   const canvas=document.createElement('canvas');
   const {width,height,density,margin}=paper;
   canvas.width=width*density;
@@ -67,7 +73,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d') {
   context.fillStyle='#fff';
   context.fillRect(0,0,width,height);
   const floorLabel=isModel && $('showAllFloors').checked?'Všechna podlaží':f.name+' · '+elevation(f.z);
-  const viewLabel=isModel?'3D model':'2D půdorys';
+  const viewLabel=printProfession!==null?professionNames[printProfession]:isModel?'3D model':'2D půdorys';
   context.fillStyle='#172f2c';
   context.font='700 27px system-ui';
   context.fillText(project.name,margin,margin+20,width-2*margin);
@@ -75,7 +81,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d') {
   context.font='14px system-ui';
   const scene=isModel?visibleModel():null;
   const annotationLabel=scene?.annotations.length?' · Kóty promítnuté na úroveň podlaží':'';
-  context.fillText(viewLabel+' · '+floorLabel+annotationLabel,margin,margin+44,width-2*margin);
+  context.fillText(viewLabel+' · '+floorLabel+annotationLabel+(denominator?' · 1 : '+denominator:''),margin,margin+44,width-2*margin);
 
   const installations=isModel?scene.installations:installationOn(f);
   const present=new Set(installations.map(e=>e.system+'.'+e.type));
@@ -90,7 +96,11 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d') {
   let scale;
   if (isModel) drawPaperModel(context,artW,artH,scene);
   else {
-    const tx=fittedPlanTransform(artW,artH,bounds2(f,{doorSwing:true}),{maxScale:Infinity});
+    const bounds=bounds2(f,{doorSwing:true}),fixedScale=denominator?width/297*1000/denominator:null;
+    if(fixedScale && ((bounds.maxX-bounds.minX)*fixedScale>artW-48 || (bounds.maxY-bounds.minY)*fixedScale>artH-48)) {
+      throw new Error('Výkres „'+f.name+' · '+viewLabel+'“ se v měřítku 1 : '+denominator+' na papír nevejde.');
+    }
+    const tx=fittedPlanTransform(artW,artH,bounds,{maxScale:Infinity,fixedScale});
     scale=tx.s;
     const screenContext=ctx;
     ctx=context;
@@ -149,7 +159,7 @@ function pdfFromJpegs(pages) {
   return new Blob(parts,{type:'application/pdf'});
 }
 function initPrint() {
-  const sheet=$('printSheet'),pdfButton=$('exportPdf'),floorsButton=$('exportFloorsPdf');
+  const sheet=$('printSheet'),pdfButton=$('exportPdf'),floorsButton=$('exportFloorsPdf'),professionButton=$('exportProfessions');
   function preparePrint() {sheet.replaceChildren(makePrintSheet());}
   addEventListener('beforeprint',()=>{
     if (!sheet.firstElementChild) preparePrint();
@@ -165,33 +175,49 @@ function initPrint() {
       toast('Výkres se nepodařilo připravit pro tisk.');
     }
   };
-  async function exportPdf(allFloors) {
+  async function exportPdf(allFloors,professions=null,denominator=0) {
     setMenu(false);
-    pdfButton.disabled=floorsButton.disabled=true;
+    pdfButton.disabled=floorsButton.disabled=professionButton.disabled=true;
     try {
       const viewName=view==='3d' && $('showAllFloors').checked?'všechna podlaží':getFloor().name;
-      const suffix=allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
+      const suffix=professions?'výkresy profesí':allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
       const name=projectFilename(project.name+' - '+suffix)+'.pdf';
       const floors=allFloors?orderedFloors(project.floors):[getFloor()];
       const pages=[],source=project,revision=meshRevision;
-      const layerState=JSON.stringify(drawingLayers);
-      for(const f of floors) {
-        if(source!==project || revision!==meshRevision || layerState!==JSON.stringify(drawingLayers)) {
+      const renderState=()=>JSON.stringify([drawingLayers,phaseView,view]);
+      const settings=renderState();
+      const sheets=floors.flatMap(f=>professions?professions.map(profession=>({f,profession})):[{f}]);
+      for(const {f,profession} of sheets) {
+        if(source!==project || revision!==meshRevision || settings!==renderState()) {
           throw new Error('Výkres byl během exportu změněn.');
         }
-        const canvas=makePrintSheet(f,!allFloors && view==='3d');
+        const canvas=profession?professionSheet(f,profession,denominator):makePrintSheet(f,!allFloors && view==='3d');
         const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
         if(!jpeg) throw new Error('Chybí obrázek výkresu.');
         pages.push({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height});
         canvas.width=canvas.height=0;
       }
       downloadFile(pdfFromJpegs(pages),name);
-    } catch {
-      toast('Výkres se nepodařilo uložit jako PDF.');
+    } catch(error) {
+      toast(professions?'PDF po profesích se nepodařilo uložit. '+error.message:'Výkres se nepodařilo uložit jako PDF.');
     } finally {
-      pdfButton.disabled=floorsButton.disabled=false;
+      pdfButton.disabled=floorsButton.disabled=professionButton.disabled=false;
     }
   }
   pdfButton.onclick=()=>exportPdf(false);
   floorsButton.onclick=()=>exportPdf(true);
+  professionButton.onclick=()=>{
+    setMenu(false);
+    openDialog('Výkresy po profesích',Object.entries(professionNames).map(([key,label])=>
+      '<label class="toolbar-check"><input type="checkbox" name="profession" value="'+key+'" checked> '+label+'</label>').join('')+
+      '<label class="field wide">Měřítko<select name="scale"><option value="0">Přizpůsobit listu</option>'+
+      [25,50,75,100,150,200,250,500,1000].map(value=>'<option value="'+value+'">1 : '+value+'</option>').join('')+
+      '</select></label><p class="form-note">Jeden list pro každé vybrané podlaží a profesi. Pro dodržení měřítka tiskni ve skutečné velikosti.</p>'+
+      '<label class="toolbar-check"><input type="checkbox" name="allFloors" checked> Všechna podlaží</label>',
+      'Stáhnout PDF',data=>{
+        const professions=data.getAll('profession');
+        if(!professions.length) return 'Vyber alespoň jednu profesi.';
+        exportPdf(data.has('allFloors'),professions,Number(data.get('scale')));
+      });
+  };
 }
