@@ -52,8 +52,8 @@
         <button data-tool="door" data-icon-before="door">Dveře <kbd>D</kbd></button>
         <button data-tool="stair" data-icon-before="stairs">Schodiště <kbd>S</kbd></button>
         <button data-tool="chimney" data-icon-before="chimney">Komín <kbd>C</kbd></button>
-        <button data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
         </div>
+        <button id="dimensionTool" data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
       </div>
     </section>
     <section id="installationTools" class="panel" hidden>
@@ -62,6 +62,13 @@
         <label class="field">Síť<select id="installationSystem"></select></label>
         <label class="field" id="electricalCategoryField">Kategorie<select id="electricalCategory"></select></label>
         <div id="installationPalette" class="installation-palette" aria-label="Prvky vybrané kategorie"></div>
+        <label id="electricalMountOptions" class="field" hidden>Montáž při vložení
+          <select id="electricalMount">
+            <option value="">Neurčeno</option>
+            <option value="recessed">Ve zdi</option>
+            <option value="surface">Na zdi</option>
+          </select>
+        </label>
         <div id="socketGroupOptions" class="field-grid" hidden>
           <label class="field">Počet zásuvek<select id="socketGroupCount">
             <option>2</option><option>3</option><option>4</option><option>5</option>

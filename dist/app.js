@@ -115,7 +115,8 @@ function validProject(p) {
       && f.stairs.every(s=>s && unique(s.id) && validPoint(s.a) && validPoint(s.b) && distance(s.a,s.b)>=.09999
         && finite(s.width,.1,20) && Number.isInteger(s.rises) && finite(s.rises,2,200) && floorLevels.get(s.toFloorId)>f.z)))
     && Array.isArray(f.walls) && f.walls.length<=600 && Array.isArray(f.dimensions) && f.dimensions.length<=600
-    && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=.05 && finite(d.offset,-50,50))
+    && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=(d.system==='electricity' ? .00999 : .05) && finite(d.offset,-50,50) &&
+      (d.system===undefined || d.system==='electricity'))
     && f.walls.every(w=>w && unique(w.id) && validPoint(w.a) && validPoint(w.b) && distance(w.a,w.b)>=.04999
       && finite(w.thickness,.03,5) && (w.height==null || finite(w.height,.05,30))
       && Array.isArray(w.openings) && w.openings.length<=30
@@ -270,18 +271,22 @@ function renderProperties() {
   const type=selection.type;
   if (type==='installation') {renderInstallationProperties(entity);return;}
   if (type==='chimney') {renderChimneyProperties(entity,f);return;}
-  const geometryStep=type==='dimension'?.01:.001;
+  const electricalDimension=type==='dimension' && entity.system==='electricity';
+  const geometryStep=type==='dimension' && !electricalDimension ? .01 : .001;
+  const minimumLength=type==='stair' ? .1 : electricalDimension ? .01 : .05;
   let fields, note='';
   if (type==='wall' || type==='dimension' || type==='stair') {
     const length=distance(entity.a,entity.b);
     fields=fieldPoint('a',entity.a,geometryStep)+fieldPoint('b',entity.b,geometryStep);
-    fields+=numberField('length',type==='stair'?'Délka ramene (m)':'Délka (m)',length,type==='stair'?.1:.05,2829,true,geometryStep);
+    fields+=numberField('length',type==='stair'?'Délka ramene (m)':'Délka (m)',length,minimumLength,2829,true,geometryStep);
     if (type==='wall') {
       fields+=numberField('thickness','Tloušťka (m)',entity.thickness,.03,5)+numberField('wallHeight','Výška stěny (m)',entity.height,.05,30,false,.001);
       note='Čtvercové úchyty mění délku, kosočtverec na boku mění tloušťku. Prázdná výška převezme výšku podlaží.';
     } else if (type==='dimension') {
       fields+=numberField('offset','Odsazení (m)',entity.offset,-50,50);
-      note='Záporné odsazení přesune kótu na druhou stranu.';
+      note=electricalDimension
+        ?'Kóta zaznamenává polohu při vložení. Po přesunu prvku můžeš upravit měřené body.'
+        :'Záporné odsazení přesune kótu na druhou stranu.';
     } else {
       fields+=numberField('width','Šířka (m)',entity.width,.1,20)+numberField('rises','Počet výšek',entity.rises,2,200,false,1);
     }
@@ -294,7 +299,7 @@ function renderProperties() {
       ?'Krajní čtverce mění šířku. Středový úchyt mění tažením do stran šířku a tažením nahoru či dolů výšku. Kruhovou šipkou nebo klávesou R změníš směr otevírání po 90°.'
       :'Krajní čtverce mění šířku. Tažením úchytu se svislou šipkou změníš výšku.';
   }
-  const title=type==='window'?windowVariants[windowVariant(entity)]:labels[type];
+  const title=type==='window'?windowVariants[windowVariant(entity)]:electricalDimension?'Kóta elektroinstalace':labels[type];
   $('properties').innerHTML='<strong class="inspector-title">'+title+'</strong><form id="propertyForm">'+grid(fields)+
     (type==='stair'?'<div id="stairMetrics"></div>':'')+(note?'<p class="form-note">'+note+'</p>':'')+
     '<p class="form-error" id="propertyError" role="alert"></p><div class="form-actions"><button class="primary">Použít</button><button id="deleteElement" type="button" class="danger">Smazat</button></div></form>'+
@@ -311,7 +316,7 @@ function renderProperties() {
     form.elements.namedItem('length').addEventListener('change',()=>{
       const values=new FormData(form);
       const a=readPoint(values,'a'),b=readPoint(values,'b'),old=distance(a,b),len=Number(values.get('length'));
-      if (len<(type==='stair'?.1:.05)) return;
+      if (len<minimumLength) return;
       form.elements.bx.value=round(a.x+(old ? (b.x-a.x)/old : 1)*len,geometryStep);
       form.elements.by.value=round(a.y+(old ? (b.y-a.y)/old : 0)*len,geometryStep);
       if(type==='stair') showStairMetrics();
@@ -341,8 +346,7 @@ function renderProperties() {
     let changes, error='';
     if (type==='wall' || type==='dimension' || type==='stair') {
       changes={a:readPoint(values,'a'),b:readPoint(values,'b')};
-      const min=type==='stair'?.1:.05;
-      if (!validPoint(changes.a) || !validPoint(changes.b) || distance(changes.a,changes.b)<min-.00001) error='Minimální délka je '+meters(min)+'.';
+      if (!validPoint(changes.a) || !validPoint(changes.b) || distance(changes.a,changes.b)<minimumLength-.00001) error='Minimální délka je '+meters(minimumLength)+'.';
       if (type==='wall') {
         changes.thickness=n('thickness');
         changes.height=values.get('wallHeight')===''?null:n('wallHeight');
@@ -590,6 +594,8 @@ function readDrawingLayers() {
 }
 const drawingLayers=readDrawingLayers();
 const dimensionsVisible=()=>$('showDimensions').checked;
+const electricalDimensionMode=()=>workspaceMode==='networks' && $('installationSystem').value==='electricity';
+const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>!d.system || networkVisible(d.system)):[];
 $('showDimensions').checked=drawingLayers.dimensions!==false;
 
 function setDrawingLayer(key,input,visible) {
@@ -609,8 +615,8 @@ function changeDrawingLayer(key,input) {
   setDrawingLayer(key,input,visible);
   if(visible) return;
   const type=selection?.type;
-  const hideSelection=type==='installation'?selected()?.entity.system===key:type==='dimension' && key==='dimensions';
-  const hideDraft=tool==='installation'?currentInstallationType().system===key:tool==='dimension' && key==='dimensions';
+  const hideSelection=type==='installation'?selected()?.entity.system===key:type==='dimension' && (key==='dimensions' || key===selected()?.entity.system);
+  const hideDraft=tool==='installation'?currentInstallationType().system===key:tool==='dimension' && (key==='dimensions' || key==='electricity' && electricalDimensionMode());
   if(hideDraft) {
     tool='select';
     cancelDraft();
@@ -642,9 +648,12 @@ function setTool(name) {
   if (name==='installation') {
     workspaceMode='networks';
     revealInstallationLayer(currentInstallationType().system);
+  } else if (name==='dimension') {
+    if(electricalDimensionMode()) revealInstallationLayer('electricity');
+    else workspaceMode='building';
+    if(!dimensionsVisible()) setDrawingLayer('dimensions',$('showDimensions'),true);
   } else if (name!=='select') {
     workspaceMode='building';
-    if(name==='dimension' && !dimensionsVisible()) setDrawingLayer('dimensions',$('showDimensions'),true);
   }
   if (name!=='select') {selection=null;renderProperties();}
   refreshControls();
@@ -670,6 +679,7 @@ function controlHint() {
   if (tool==='stair' && draft) return 'Klikni na horní konec schodiště. Cíl je nejbližší vyšší podlaží.';
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
   if (tool==='dimension' && draft) return 'Klikni na druhý měřený bod.';
+  if (tool==='dimension' && electricalDimensionMode()) return 'Klikni na značku, bod kabelu nebo líc stěny. Shift vypne přichycení.';
   return toolHints[tool];
 }
 function refreshControls() {
@@ -687,6 +697,7 @@ function refreshControls() {
   $('scale').hidden=modelMode;
   $('modelOptions').hidden=!modelMode;
   $('buildingTools').hidden=workspaceMode!=='building';
+  $('dimensionTool').hidden=modelMode || (workspaceMode!=='building' && !electricalDimensionMode());
   $('installationTools').hidden=modelMode || workspaceMode!=='networks';
   $('finishRoute').hidden=modelMode || tool!=='installation' || (draft?.points?.length??0)<2;
   refreshInstallationPalette();
@@ -740,7 +751,7 @@ function bounds2(f,{doorSwing=false}={}) {
       }
     }
   }
-  if (dimensionsVisible()) for(const d of f.dimensions) points.push(d.a,d.b,...dimensionEnds(d));
+  for(const d of visibleDimensions(f)) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
   for (const c of chimneysOn(f)) points.push(c.a,c.b);
   for (const e of installationOn(f)) {
@@ -842,8 +853,9 @@ function dimension2d(d,tx,active=false,preview=false) {
   const u=unit(a,b), n=point(-u.y,u.x);
   const sign=d.offset<0?-1:1;
   ctx.save();
-  ctx.strokeStyle=active?'#128062':'#557d6f';
-  ctx.fillStyle=active?'#095940':'#34594e';
+  const electrical=d.system==='electricity';
+  ctx.strokeStyle=electrical?'#8050a1':active?'#128062':'#557d6f';
+  ctx.fillStyle=electrical?'#5b3874':active?'#095940':'#34594e';
   ctx.lineWidth=active?1.65:1;
   if (preview) ctx.setLineDash([5,4]);
   line(offsetPoint(tx.p(d.a),n,sign*4),offsetPoint(a,n,sign*8));
@@ -852,7 +864,8 @@ function dimension2d(d,tx,active=false,preview=false) {
   ctx.setLineDash([]);
   const mark=point((u.x+n.x)*.72,(u.y+n.y)*.72);
   for (const p of [a,b]) line(offsetPoint(p,mark,-4),offsetPoint(p,mark,4));
-  const label=meters(distance(d.a,d.b));
+  const length=distance(d.a,d.b);
+  const label=electrical?levelFormat.format(length)+' m':meters(length);
   const middle=point((a.x+b.x)/2,(a.y+b.y)/2);
   const angle=Math.atan2(u.y,u.x);
   ctx.translate(middle.x,middle.y);
@@ -1016,7 +1029,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
     stair2d(shown,tx,{active:chosen?.id===s.id});
   }
   drawInstallations(f,tx,drag,chosen,interactive);
-  if (dimensionsVisible()) for(const d of f.dimensions) {
+  for(const d of visibleDimensions(f)) {
     const shown=d===drag?.entity?{...d,...drag.changes}:d;
     dimension2d(shown,tx,chosen?.id===d.id);
   }
@@ -1059,7 +1072,7 @@ function drawPlanDraft(tx) {
   if (draft && tool==='chimney') drawChimney({a:draft.a,b:hover.point,flues:1},tx,false,true);
   if (draft && tool==='dimension') {
     if (draft.b) dimension2d({...draft,offset:signedOffset(draft.a,draft.b,hover.point)},tx,true,true);
-    else dimension2d({a:draft.a,b:hover.point,offset:0},tx,true,true);
+    else dimension2d({...draft,b:hover.point,offset:0},tx,true,true);
   }
   ctx.beginPath();
   ctx.arc(end.x,end.y,4,0,Math.PI*2);
@@ -1093,6 +1106,27 @@ function snapped(p,scale,free) {
   }
   return point(round(p.x,.05),round(p.y,.05));
 }
+function electricalDimensionPoint(p,f,scale,free) {
+  if(!free) {
+    const target=electricalDimensionSnap(p,f,scale);
+    if(target) return target;
+    let snap=null,best=10/scale;
+    for(const w of f.walls) {
+      const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
+      for(const side of [-1,1]) {
+        const a=offsetPoint(w.a,normal,side*w.thickness/2),b=offsetPoint(w.b,normal,side*w.thickness/2);
+        const projection=nearest(p,a,b);
+        if(projection.d>=best) continue;
+        const aligned=draft?.a?nearest(draft.a,a,b).offset:projection.offset;
+        const at=Math.abs(aligned-projection.offset)<best?aligned:projection.offset;
+        best=projection.d;
+        snap=offsetPoint(a,axis,at);
+      }
+    }
+    if(snap) return snap;
+  }
+  return point(round(p.x,.001),round(p.y,.001));
+}
 function signedOffset(a,b,p) {
   const u=unit(a,b);
   return clamp(round((p.y-a.y)*u.x-(p.x-a.x)*u.y,.05),-50,50);
@@ -1115,10 +1149,9 @@ function findSelection(p,scale) {
     const building=hitBuilding(p,scale,f);
     if(building) return building;
   }
-  if(workspaceMode!=='networks' && dimensionsVisible()) {
-    const dimension=f.dimensions.find(d=>nearest(p,...dimensionEnds(d)).d<8/scale);
-    if(dimension) return {type:'dimension',id:dimension.id};
-  }
+  const dimension=visibleDimensions(f).find(d=>(workspaceMode!=='networks' || electricalDimensionMode() && d.system==='electricity') &&
+    nearest(p,...dimensionEnds(d)).d<8/scale);
+  if(dimension) return {type:'dimension',id:dimension.id};
   return installation??hitInstallation(p,scale,f,true);
 }
 function hitBuilding(p,scale,f) {
@@ -1167,7 +1200,8 @@ function planClick(relative,free) {
     if(error) toast(error);
     return;
   }
-  const end=snapped(p,tx.s,free);
+  const electrical=tool==='dimension' && electricalDimensionMode();
+  const end=electrical?electricalDimensionPoint(p,f,tx.s,free):snapped(p,tx.s,free);
   if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
   if(tool==='chimney') {chimneyClick(f,end);return;}
   if(tool==='stair') {
@@ -1188,12 +1222,12 @@ function planClick(relative,free) {
   }
   if(!draft) {
     freezePlan();
-    draft={a:end};
+    draft=electrical?{a:end,system:'electricity'}:{a:end};
     $('hint').textContent=controlHint();
     requestDraw();
     return;
   }
-  if(!draft.b && distance(draft.a,end)<.04999) return;
+  if(!draft.b && distance(draft.a,end)<(electrical ? .00999 : .04999)) return;
   if(tool==='wall') {
     if(f.walls.length>=600) {toast('Podlaží už má 600 zdí.');return;}
     const w=wall(draft.a,end);
@@ -1207,7 +1241,7 @@ function planClick(relative,free) {
     return;
   }
   if(f.dimensions.length>=600) {toast('Podlaží už má 600 kót.');return;}
-  const d={id:uid(),a:draft.a,b:draft.b,offset:signedOffset(draft.a,draft.b,p)};
+  const d={...draft,id:uid(),offset:signedOffset(draft.a,draft.b,p)};
   commit(()=>{f.dimensions.push(d);cancelDraft();});
 }
 function updateCursor(p,free) {
@@ -1228,7 +1262,7 @@ function updateCursor(p,free) {
           findSelection(world,tx.s))?'grab':'default';
     }
   }
-  else hover={point:snapped(world,tx.s,free)};
+  else hover={point:tool==='dimension' && electricalDimensionMode()?electricalDimensionPoint(world,getFloor(),tx.s,free):snapped(world,tx.s,free)};
   requestDraw();
 }
 
@@ -1804,7 +1838,7 @@ function visibleModel() {
   const bounds=faces.length?{...building.bounds}:null;
   const annotations=visibleFloors().map(f=>({
     z:f.z,
-    dimensions:dimensionsVisible()?f.dimensions:[],
+    dimensions:visibleDimensions(f),
     installations:installationOn(f).filter(e=>networkVisible(e.system))
   })).filter(f=>f.dimensions.length || f.installations.length);
   let fitted=bounds;
