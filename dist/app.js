@@ -832,19 +832,45 @@ function dimension2d(d,tx,active=false,preview=false) {
   ctx.fillText(label,0,0);
   ctx.restore();
 }
-function drawWall2d(w,tx,chosen) {
-  const a=tx.p(w.a), b=tx.p(w.b), len=distance(a,b);
-  const t=Math.max(1,w.thickness*tx.s);
-  const active=chosen?.type==='wall' && chosen.id===w.id;
+function drawWalls2d(walls,tx,chosen) {
+  const {profiles,joints}=wallProfiles(walls);
+  const polygons=profiles.map(p=>wallRectangle(p)).concat(joints.map(j=>j.polygon));
+  const regions=polygons.map((polygon,i)=>wallRegion(polygon,i));
+  const trace=polygon=>{
+    const [a,...rest]=polygon.map(tx.p);
+    ctx.moveTo(a.x,a.y);
+    for(const p of rest) ctx.lineTo(p.x,p.y);
+    ctx.closePath();
+  };
   ctx.save();
-  ctx.translate(a.x,a.y);
-  ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-  ctx.fillStyle=active?'#4b9a7d':'#2c4a43';
-  ctx.fillRect(-t/2,-t/2,len+t,t);
-  if (t>6) {
-    ctx.fillStyle=active?'#89c9ae':'#8ba299';
-    ctx.fillRect(0,-t/2+1,len, t-2);
+  ctx.fillStyle='#8ba299';
+  ctx.beginPath();
+  for(const polygon of polygons) trace(polygon);
+  ctx.fill();
+  const selected=chosen?.type==='wall'?profiles.findIndex(p=>p.w.id===chosen.id):-1;
+  if(selected>=0) {
+    ctx.fillStyle='#89c9ae';
+    ctx.beginPath();
+    trace(polygons[selected]);
+    ctx.fill();
   }
+  ctx.strokeStyle='#2c4a43';
+  ctx.lineWidth=1.5;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  for(const region of regions) {
+    const neighbors=regions.filter(other=>wallRegionsMeet(region,other));
+    for(let i=0;i<region.polygon.length;i++) {
+      const a=region.polygon[i],b=region.polygon[(i+1)%region.polygon.length],d=delta2(a,b);
+      const covered=neighbors.map(other=>wallEdgeOverlap(a,b,region,other)).filter(Boolean);
+      for(const [start,end] of wallExposedIntervals(0,1,covered)) {
+        const p=tx.p(offsetPoint(a,d,start)),q=tx.p(offsetPoint(a,d,end));
+        ctx.moveTo(p.x,p.y);
+        ctx.lineTo(q.x,q.y);
+      }
+    }
+  }
+  ctx.stroke();
   ctx.restore();
 }
 function drawOpenings2d(w,tx,chosen) {
@@ -941,7 +967,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
       : {...drag.w,openings:drag.w.openings.map(o=>o===drag.entity?{...o,...drag.changes}:o)};
     walls=f.walls.map(w=>w===drag.w?movedWall:w);
   }
-  for(const w of walls) drawWall2d(w,tx,chosen);
+  drawWalls2d(walls,tx,chosen);
   for(const w of walls) drawOpenings2d(w,tx,chosen);
   for(const c of buildingVisible()?chimneysOn(f):[]) {
     const shown=c===drag?.entity?{...c,...drag.changes}:c;
@@ -1343,8 +1369,8 @@ function shade(vertices,color) {
   const light=.87+(.12*n[0]-.11*n[1]+.13*n[2])/length;
   return color.map(c=>clamp(c*light,0,1));
 }
-function face(faces,vertices,color) {
-  faces.push({vertices,color:shade(vertices,color)});
+function face(faces,vertices,color,wallSurface=false) {
+  faces.push({vertices,color:shade(vertices,color),wallSurface});
 }
 function box(faces,toWorld,x1,x2,y1,y2,z1,z2,color) {
   if(x2-x1<.00001 || y2-y1<.00001 || z2-z1<.00001) return;
@@ -1356,23 +1382,80 @@ function box(faces,toWorld,x1,x2,y1,y2,z1,z2,color) {
     face(faces,indices.map(i=>pointList[i]),color);
   }
 }
-function wallMesh(faces,w,f) {
-  const len=distance(w.a,w.b),t=w.thickness/2,u=unit(w.a,w.b);
-  const toWorld=(x,y,z)=>vertex(w.a.x+u.x*x-u.y*y,w.a.y+u.y*x+u.x*y,z+f.z);
-  const minX=-t,maxX=len+t;
-  const parts=w.openings.flatMap(openingParts);
-  const cuts=[...new Set([minX,maxX,...parts.flatMap(p=>[p.left,p.right])])].sort((a,b)=>a-b);
+function floorWallMesh(faces,f) {
+  const {profiles,joints}=wallProfiles(f.walls);
   const material=f.z<-.01?colors.lower:f.z>.01?colors.upper:colors.wall;
-  for(let i=1;i<cuts.length;i++) {
-    const left=cuts[i-1],right=cuts[i],center=(left+right)/2;
-    const holes=parts.filter(p=>center>p.left && center<p.right).sort((a,b)=>a.low-b.low);
-    let bottom=0;
-    for(const o of holes) {
-      box(faces,toWorld,left,right,-t,t,bottom,o.low,material);
-      bottom=o.top;
+  const regions=[];
+  const addRegion=(polygon,bottom,top)=>{
+    if(top-bottom>wallJoinTolerance) regions.push(wallRegion(polygon,regions.length,f.z+bottom,f.z+top));
+  };
+  for(const profile of profiles) {
+    const {w,start,end}=profile;
+    const parts=w.openings.flatMap(openingParts);
+    const cuts=[...new Set([start,end,...parts.flatMap(p=>[p.left,p.right])])].sort((a,b)=>a-b);
+    for(let i=1;i<cuts.length;i++) {
+      const left=cuts[i-1],right=cuts[i],center=(left+right)/2;
+      const holes=parts.filter(p=>center>p.left && center<p.right).sort((a,b)=>a.low-b.low);
+      const polygon=wallRectangle(profile,left,right);
+      let bottom=0;
+      for(const o of holes) {
+        addRegion(polygon,bottom,o.low);
+        bottom=o.top;
+      }
+      addRegion(polygon,bottom,wallHeight(w,f));
     }
-    box(faces,toWorld,left,right,-t,t,bottom,wallHeight(w,f),material);
+    wallOpeningMesh(faces,profile,f,parts);
   }
+  for(const joint of joints) addRegion(joint.polygon,0,Math.min(...joint.walls.map(w=>wallHeight(w,f))));
+  for(const region of regions) {
+    const neighbors=regions.filter(other=>wallRegionsMeet(region,other));
+    wallOuterFaces(faces,region,neighbors,material);
+  }
+  return joints;
+}
+function wallOuterFaces(faces,region,neighbors,material) {
+  const {polygon,bottom,top,index}=region,e=wallJoinTolerance;
+  for(const [z,side] of [[bottom,-1],[top,1]]) {
+    const covers=neighbors.filter(other=>{
+      const near=side>0?other.bottom:other.top,far=side>0?other.top:other.bottom;
+      return (near-z)*side<=e && ((far-z)*side>e || (index>other.index && Math.abs(far-z)<=e));
+    });
+    for(const piece of cutSlab([polygon],covers.map(other=>other.polygon))) {
+      const start=piece.findIndex((p,i)=>Math.abs(turn(p,piece[(i+1)%piece.length],piece[(i+2)%piece.length]))>1e-9);
+      if(start<0) continue;
+      const vertices=piece.slice(start).concat(piece.slice(0,start)).map(p=>vertex(p.x,p.y,z));
+      if(side<0) {
+        const [a,b,c,...rest]=vertices;
+        face(faces,[c,b,a,...rest.reverse()],material,true);
+      } else face(faces,vertices,material,true);
+    }
+  }
+  for(let i=0;i<polygon.length;i++) {
+    const a=polygon[i],b=polygon[(i+1)%polygon.length],d=delta2(a,b);
+    const covered=[];
+    for(const other of neighbors) {
+      if(other.top<=bottom+e || other.bottom>=top-e) continue;
+      const span=wallEdgeOverlap(a,b,region,other);
+      if(span) covered.push({span,other});
+    }
+    const cuts=[...new Set([0,1,...covered.flatMap(item=>item.span)])].sort((x,y)=>x-y);
+    for(let j=1;j<cuts.length;j++) {
+      const left=cuts[j-1],right=cuts[j],center=(left+right)/2;
+      if(right-left<e) continue;
+      const blocked=covered.filter(({span})=>center>span[0] && center<span[1])
+        .map(({other})=>[other.bottom,other.top]);
+      const p=offsetPoint(a,d,left),q=offsetPoint(a,d,right);
+      for(const [low,high] of wallExposedIntervals(bottom,top,blocked)) {
+        face(faces,[vertex(p.x,p.y,low),vertex(q.x,q.y,low),vertex(q.x,q.y,high),vertex(p.x,p.y,high)],material,true);
+      }
+    }
+  }
+}
+function wallOpeningMesh(faces,profile,f,parts) {
+  const toWorld=(x,y,z)=>{
+    const p=profile.local(x,y);
+    return vertex(p.x,p.y,z+f.z);
+  };
   for(const {left:a,right:b,low,top:high,role,leaves} of parts) {
     const bar=Math.min(.055,(b-a)/5,(high-low)/5);
     if(role==='door') {
@@ -1514,8 +1597,8 @@ function scene() {
       bounds.maxZ=Math.max(bounds.maxZ,f.z+chimneyHeight(c,f));
       chimneyOutline(c).forEach(p=>include(p));
     }
+    for(const joint of floorWallMesh(faces,f)) joint.polygon.forEach(p=>include(p));
     for(const w of f.walls) {
-      wallMesh(faces,w,f);
       bounds.maxZ=Math.max(bounds.maxZ,f.z+wallHeight(w,f));
       for(const p of [w.a,w.b]) include(p,w.thickness/2);
     }
@@ -1616,16 +1699,24 @@ function drawModelFallback(context,w,h,faces,lines,tx) {
     context.moveTo(a[0],a[1]);context.lineTo(b[0],b[1]);
   }
   context.stroke();
-  const projected=faces.map(({vertices,color})=>{
+  const projected=faces.map(({vertices,color,wallSurface})=>{
     const points=vertices.map(tx.project);
-    return {points,color,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length};
+    return {points,color,wallSurface,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length};
   }).sort((a,b)=>a.depth-b.depth);
-  for(const {points,color} of projected) {
+  for(const {points,color,wallSurface} of projected) {
     context.fillStyle=rgb(color);
     context.beginPath();
     context.moveTo(points[0][0],points[0][1]);
     for(const p of points.slice(1)) context.lineTo(p[0],p[1]);
     context.closePath();
+    // Canvas antialiases each polygon separately. Seal hairline gaps
+    // between pieces of the same wall surface in the software renderer.
+    if(wallSurface) {
+      context.strokeStyle=context.fillStyle;
+      context.lineWidth=1;
+      context.lineJoin='round';
+      context.stroke();
+    }
     context.fill();
   }
 }

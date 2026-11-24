@@ -235,3 +235,100 @@ function chimneyClick(f,p) {
     cancelDraft();
   });
 }
+
+const wallJoinTolerance=1e-7;
+const cross2=(a,b)=>a.x*b.y-a.y*b.x;
+const delta2=(a,b)=>point(b.x-a.x,b.y-a.y);
+
+function wallProfiles(walls) {
+  const profiles=walls.map((w,index)=>{
+    const length=distance(w.a,w.b),half=w.thickness/2,u=unit(w.a,w.b);
+    const local=(x,y)=>point(w.a.x+u.x*x-u.y*y,w.a.y+u.y*x+u.x*y);
+    return {w,index,length,half,u,local,start:-half,end:length+half};
+  });
+  const joints=[];
+  for(const p of profiles) {
+    for(const end of ['start','end']) {
+      const node=end==='start'?p.w.a:p.w.b;
+      const ownRay=end==='start'?p.u:point(-p.u.x,-p.u.y);
+      const rays=[{profile:p,u:ownRay}];
+      let through=false;
+      for(const q of profiles) {
+        if(q===p) continue;
+        if(distance(node,q.w.a)<wallJoinTolerance) rays.push({profile:q,u:q.u});
+        else if(distance(node,q.w.b)<wallJoinTolerance) rays.push({profile:q,u:point(-q.u.x,-q.u.y)});
+        else {
+          const d=delta2(q.w.a,node),along=d.x*q.u.x+d.y*q.u.y;
+          if(along>0 && along<q.length && Math.abs(cross2(q.u,d))<wallJoinTolerance) through=true;
+        }
+      }
+      if(!through && rays.every(({u})=>ownRay.x*u.x+ownRay.y*u.y>1-wallJoinTolerance)) continue;
+      p[end]=end==='start'?0:p.length;
+      if(through || rays.some(({profile})=>profile.index<p.index)) continue;
+      const joint=wallCorner(node,rays);
+      if(joint) joints.push(joint);
+    }
+  }
+  return {profiles,joints};
+}
+function wallCorner(node,rays) {
+  // Only the gap on the outside of a corner needs a connector. The
+  // footprints already overlap in the smaller angles between the walls.
+  rays.sort((a,b)=>Math.atan2(a.u.y,a.u.x)-Math.atan2(b.u.y,b.u.x));
+  for(let i=0;i<rays.length;i++) {
+    const first=rays[(i+1)%rays.length],second=rays[i];
+    const u=first.u,v=second.u,denominator=cross2(u,v);
+    if(denominator<=wallJoinTolerance) continue;
+    const a=offsetPoint(node,point(u.y,-u.x),first.profile.half);
+    const b=offsetPoint(node,point(-v.y,v.x),second.profile.half);
+    const miter=offsetPoint(a,u,cross2(delta2(a,b),v)/denominator);
+    const outline=distance(miter,node)<=4*Math.max(first.profile.half,second.profile.half)
+      ?[node,a,miter,b]:[node,a,b];
+    const polygon=hull(outline);
+    if(polygon.length>=3) return {polygon,walls:[first.profile.w,second.profile.w]};
+  }
+  return null;
+}
+function wallRectangle(profile,left=profile.start,right=profile.end) {
+  const {local,half}=profile;
+  return [local(left,-half),local(right,-half),local(right,half),local(left,half)];
+}
+function wallRegion(polygon,index,bottom=0,top=1) {
+  return {polygon,index,bottom,top,minX:Math.min(...polygon.map(p=>p.x)),maxX:Math.max(...polygon.map(p=>p.x)),
+    minY:Math.min(...polygon.map(p=>p.y)),maxY:Math.max(...polygon.map(p=>p.y))};
+}
+function wallRegionsMeet(a,b) {
+  const e=wallJoinTolerance;
+  return a!==b && a.maxX>=b.minX-e && b.maxX>=a.minX-e && a.maxY>=b.minY-e && b.maxY>=a.minY-e;
+}
+
+// Find the span of an edge inside a convex footprint. A shared boundary is
+// blocked when the other footprint occupies its outward side or owns the edge.
+function wallEdgeOverlap(a,b,region,other) {
+  let start=0,end=1;
+  const d=delta2(a,b),outward=point(d.y,-d.x),e=wallJoinTolerance;
+  for(let i=0;i<other.polygon.length;i++) {
+    const p=other.polygon[i],q=other.polygon[(i+1)%other.polygon.length],u=unit(p,q);
+    const from=cross2(u,delta2(p,a)),to=cross2(u,delta2(p,b));
+    if(Math.abs(from)<=e && Math.abs(to)<=e) {
+      if(cross2(u,outward)<0 && region.index<other.index) return null;
+      continue;
+    }
+    if(from< -e && to< -e) return null;
+    if(from< -e) start=Math.max(start,from/(from-to));
+    else if(to< -e) end=Math.min(end,from/(from-to));
+    if(end-start<e) return null;
+  }
+  return [start,end];
+}
+function wallExposedIntervals(start,end,covered) {
+  const gaps=[];
+  for(const [a,b] of covered.sort((x,y)=>x[0]-y[0])) {
+    if(b<=start) continue;
+    if(a>=end) break;
+    if(a-start>wallJoinTolerance) gaps.push([start,a]);
+    start=Math.max(start,b);
+  }
+  if(end-start>wallJoinTolerance) gaps.push([start,end]);
+  return gaps;
+}
