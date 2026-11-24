@@ -733,6 +733,7 @@ function refreshControls() {
   $('scale').hidden=modelMode;
   $('modelOptions').hidden=!modelMode;
   $('buildingTools').hidden=workspaceMode!=='building';
+  $('overviewTools').hidden=workspaceMode!=='overview';
   $('dimensionTool').hidden=modelMode || workspaceMode==='overview';
   $('installationTools').hidden=modelMode || workspaceMode!=='networks';
   $('heatRoom').hidden=$('installationSystem').value!=='underfloor';
