@@ -1153,7 +1153,9 @@ function updateCursor(p,free) {
   }
   else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
   else if(tool==='select') {
-    if(!interaction) plan.style.cursor=electricalRotationTarget(p,tx) || findSelection(world,tx.s)?'grab':'default';
+    const route=selectedInstallationRoute();
+    if(!interaction) plan.style.cursor=electricalRotationTarget(p,tx) ||
+      (route && routeVertexAt(route,world,tx.s)>=0) || findSelection(world,tx.s)?'grab':'default';
   }
   else hover={point:snapped(world,tx.s,free)};
   requestDraw();
@@ -1194,6 +1196,12 @@ function updateElementDrag(p,snap=false) {
     const angle=Math.hypot(dx,dy)<4?(entity.angle??0):normalAngle(round(Math.atan2(dx,-dy)*180/Math.PI,snap?15:1));
     drag.changes={angle};
     drag.moved=angle!==normalAngle(entity.angle??0);
+  } else if (drag.routeEdit) {
+    const edit=drag.routeEdit;
+    const next=point(edit.point.x+dx,edit.point.y+dy);
+    const points=editedRoutePoints(entity,edit,next,f,drag.scale);
+    drag.changes={points:points??entity.points};
+    drag.moved=!!points && (edit.insert || distance(points[edit.index],edit.point)>1e-6);
   } else if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy));
   } else if (drag.end) {
@@ -1229,8 +1237,14 @@ plan.onpointerdown=e=>{
   interaction={id:e.pointerId,p,pan,start:p};
   if(!pan && tool==='select') {
     const tx=planTransform(),world=tx.inverse(p),rotateFrom=electricalRotationTarget(p,tx);
-    const hit=rotateFrom?selection:findSelection(world,tx.s);
-    if(hit) interaction.drag={...selected(hit),selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),rotateFrom};
+    const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
+    const hit=rotateFrom || vertex>=0?selection:findSelection(world,tx.s);
+    if(hit) {
+      const current=selected(hit);
+      const routeEdit=hit.type==='installation' && installationType(current.entity)[1]==='route'
+        ?routeEditTarget(current.entity,world,tx.s,vertex):null;
+      interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),rotateFrom,routeEdit};
+    }
   }
   plan.setPointerCapture(e.pointerId);
   if(interaction.pan) plan.style.cursor='grabbing';
@@ -1254,7 +1268,7 @@ function releasePlan(e,canceled=false) {
   if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
     commit(()=>Object.assign(drag.entity,drag.changes));
-  } else if(!canceled && !drag?.changes && !pan && distance(p,start)<9) {
+  } else if(!canceled && !drag?.changes && drag?.routeEdit?.insert!==false && !pan && distance(p,start)<9) {
     planClick(p,e.shiftKey);
   }
   plan.style.cursor=tool==='select'?'default':'crosshair';
@@ -1265,6 +1279,11 @@ function releasePlan(e,canceled=false) {
   } else updateCursor(p,e.shiftKey);
 }
 plan.onpointerup=e=>releasePlan(e);
+plan.ondblclick=e=>{
+  if(tool!=='select' || e.button!==0 || e.altKey) return;
+  const tx=planTransform();
+  insertRouteVertex(tx.inverse(eventPoint(e,plan)),tx);
+};
 plan.onpointercancel=e=>releasePlan(e,true);
 plan.onlostpointercapture=e=>releasePlan(e,true);
 plan.onpointerleave=()=>{if(!interaction){hover=null;$('coordinates').textContent='';requestDraw();}};

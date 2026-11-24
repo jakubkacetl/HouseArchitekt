@@ -218,8 +218,9 @@ function renderInstallationProperties(e) {
     fields+=grid(pointFields);
   }
   const hasSummary=shape==='area' || shape==='route';
-  const note=electricalPoint(e)?'<p class="form-note">Ve Výběru (V) otoč prvek kruhovým úchytem nebo klávesou R.</p>':'';
-  $('properties').innerHTML=installationMarkup(title,fields,hasSummary?'<div id="installationSummary"></div>':note);
+  const note=shape==='route'?'<p class="form-note">Ve Výběru (V) táhni za úsek nebo dvojklikem přidej bod. Čtvercové konce můžeš přetáhnout samostatně.</p>':
+    electricalPoint(e)?'<p class="form-note">Ve Výběru (V) otoč prvek kruhovým úchytem nebo klávesou R.</p>':'';
+  $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+note);
   const form=$('installationForm');
   if(e.system==='electricity' && shape==='point') {
     const type=form.elements.namedItem('pointType');
@@ -418,13 +419,66 @@ function installationBounds(e) {
 }
 function installationMove(e,dx,dy) {
   const shape=installationType(e)[1];
-  const points=shape==='route'?e.points:shape==='area'?[e.a,e.b]:[e.p];
+  if(shape==='route') return {changes:{},moved:false};
+  const points=shape==='area'?[e.a,e.b]:[e.p];
   const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
   const x=clamp(round(dx),-1000-Math.min(...xs),1000-Math.max(...xs));
   const y=clamp(round(dy),-1000-Math.min(...ys),1000-Math.max(...ys));
   const moved=points.map(p=>point(round(p.x+x,.001),round(p.y+y,.001)));
-  const changes=shape==='route'?{points:moved}:shape==='area'?{a:moved[0],b:moved[1]}:{p:moved[0]};
+  const changes=shape==='area'?{a:moved[0],b:moved[1]}:{p:moved[0]};
   return {changes,moved:(x!==0 || y!==0) && validInstallation({...e,...changes})};
+}
+function selectedInstallationRoute() {
+  const current=selected();
+  if (!current || selection.type!=='installation') return null;
+  const e=current.entity;
+  return installationType(e)[1]==='route' && networkVisible(e.system)?e:null;
+}
+function routeVertexAt(route,p,scale) {
+  let index=-1,best=9/scale;
+  for (let i=0;i<route.points.length;i++) {
+    const d=distance(p,route.points[i]);
+    if(d<best) {index=i;best=d;}
+  }
+  return index;
+}
+function routeSegmentAt(route,p,tolerance) {
+  let segment=null,best=tolerance;
+  for(let i=1;i<route.points.length;i++) {
+    const a=route.points[i-1],b=route.points[i];
+    const n=nearest(p,a,b);
+    if(n.d<best) {
+      best=n.d;
+      segment={index:i,point:offsetPoint(a,unit(a,b),n.offset),distance:n.d};
+    }
+  }
+  return segment;
+}
+function routeEditTarget(route,p,scale,vertex=-1) {
+  if (vertex>=0) return {index:vertex,point:route.points[vertex],insert:false};
+  const segment=routeSegmentAt(route,p,7/scale);
+  return segment?{...segment,insert:true}:null;
+}
+function editedRoutePoints(route,edit,p,f,scale) {
+  const points=route.points.slice();
+  const endpoint=!edit.insert && (edit.index===0 || edit.index===points.length-1);
+  const target=endpoint?installationPointAt(p,scale,installationOn(f).filter(e=>e.system===route.system).reverse()):null;
+  const next=target?.p??point(clamp(round(p.x,.001),-1000,1000),clamp(round(p.y,.001),-1000,1000));
+  points.splice(edit.index,edit.insert?0:1,next);
+  return validInstallation({...route,points})?points:null;
+}
+function insertRouteVertex(p,tx) {
+  const route=selectedInstallationRoute();
+  if (!route || routeVertexAt(route,p,tx.s)>=0) return false;
+  const edit=routeEditTarget(route,p,tx.s);
+  if(!edit) return false;
+  if(route.points.length>=installationPointsMax) {
+    toast('Trasa může mít nejvýše 40 bodů.');
+    return true;
+  }
+  const points=editedRoutePoints(route,edit,edit.point,getFloor(),tx.s);
+  if(points) commit(()=>{route.points=points;});
+  return true;
 }
 function installationPointAt(p,scale,entities) {
   const glyphScale=markerScale(planView.zoom),tol=7/scale;
@@ -454,10 +508,8 @@ function hitInstallation(p,scale,f,areas=false) {
   let route=null,best=tol;
   for(const e of visible) {
     if(installationType(e)[1]!=='route') continue;
-    for (let i=1;i<e.points.length;i++) {
-      const d=nearest(p,e.points[i-1],e.points[i]).d;
-      if(d<best) {route=e;best=d;}
-    }
+    const segment=routeSegmentAt(e,p,best);
+    if(segment) {route=e;best=segment.distance;}
   }
   return route?{type:'installation',id:route.id}:null;
 }
@@ -638,6 +690,7 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
   if(tool==='select') {
     const e=entities.find(e=>e.id===chosen?.id);
     if(electricalPoint(e)) drawElectricalHandle(e,tx);
+    if(e && installationType(e)[1]==='route') drawRouteHandles(e,tx);
   }
   if(tool!=='installation') return;
   const {system,type,shape}=currentInstallationType();
@@ -654,6 +707,26 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
     drawInstallationRoute({system,type,points},tx,true,true);
   }
   if(shape==='area' && hover?.point) drawInstallationArea({a:draft.a,b:hover.point},tx,true,true);
+}
+function drawRouteHandles(route,tx) {
+  const last=route.points.length-1;
+  ctx.save();
+  ctx.strokeStyle=installationInk(route);
+  ctx.fillStyle='#fff';
+  ctx.lineWidth=1.8;
+  route.points.forEach((p,i)=>{
+    const at=tx.p(p);
+    if(i===0 || i===last) {
+      ctx.fillRect(at.x-5,at.y-5,10,10);
+      ctx.strokeRect(at.x-5,at.y-5,10,10);
+    } else {
+      ctx.beginPath();
+      ctx.arc(at.x,at.y,4.5,0,Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
 }
 
 // Basic electrical shapes are based on IEC 60617. Device abbreviations and
