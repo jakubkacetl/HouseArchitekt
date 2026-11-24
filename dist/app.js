@@ -278,7 +278,7 @@ function renderProperties() {
     fields+=numberField('length',type==='stair'?'Délka ramene (m)':'Délka (m)',length,type==='stair'?.1:.05,2829,true,geometryStep);
     if (type==='wall') {
       fields+=numberField('thickness','Tloušťka (m)',entity.thickness,.03,5)+numberField('wallHeight','Výška stěny (m)',entity.height,.05,30,false,.001);
-      note='Tažením čtvercového úchytu zkrátíš nebo prodloužíš úsek. Prázdná výška převezme výšku podlaží.';
+      note='Čtvercové úchyty mění délku, kosočtverec na boku mění tloušťku. Prázdná výška převezme výšku podlaží.';
     } else if (type==='dimension') {
       fields+=numberField('offset','Odsazení (m)',entity.offset,-50,50);
       note='Záporné odsazení přesune kótu na druhou stranu.';
@@ -985,7 +985,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   if (chosen?.type==='wall') {
     const chosenWall=walls.find(w=>w.id===chosen.id);
-    if(chosenWall) drawWallHandles(chosenWall,tx);
+    if(chosenWall) drawWallHandles(chosenWall,tx,!!drag?.thicknessHandle);
   }
   if (interactive) drawPlanDraft(tx);
   return bar;
@@ -1180,8 +1180,12 @@ function updateCursor(p,free) {
   else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
   else if(tool==='select') {
     const route=selectedInstallationRoute();
-    if(!interaction) plan.style.cursor=installationRotationTarget(p,tx) ||
-      (route && routeVertexAt(route,world,tx.s)>=0) || findSelection(world,tx.s)?'grab':'default';
+    if(!interaction) {
+      const thicknessHandle=wallThicknessHandleAt(p,tx);
+      plan.style.cursor=thicknessHandle?wallThicknessCursor(thicknessHandle.normal):
+        (installationRotationTarget(p,tx) || (route && routeVertexAt(route,world,tx.s)>=0) ||
+          findSelection(world,tx.s))?'grab':'default';
+    }
   }
   else hover={point:snapped(world,tx.s,free)};
   requestDraw();
@@ -1213,7 +1217,7 @@ function updateElementDrag(p,snap=false) {
   if (!drag.changes) {
     selection=drag.selection;
     renderProperties();
-    plan.style.cursor='grabbing';
+    plan.style.cursor=drag.thicknessHandle?wallThicknessCursor(drag.thicknessHandle.normal):'grabbing';
   }
   const {entity,w,f}=drag;
   const dx=(p.x-start.x)/drag.scale,dy=(p.y-start.y)/drag.scale;
@@ -1230,6 +1234,8 @@ function updateElementDrag(p,snap=false) {
     drag.moved=!!points && (edit.insert || distance(points[edit.index],edit.point)>1e-6);
   } else if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy));
+  } else if (drag.thicknessHandle) {
+    Object.assign(drag,wallThicknessDrag(w,drag.thicknessHandle.normal,dx,dy));
   } else if (drag.end) {
     Object.assign(drag,wallLengthDrag(w,drag.end,dx,dy));
   } else if (entity===w || drag.selection.type==='stair' || drag.selection.type==='chimney') {
@@ -1266,12 +1272,13 @@ plan.onpointerdown=e=>{
   if(!pan && tool==='select') {
     const tx=planTransform(),world=tx.inverse(p),rotateFrom=installationRotationTarget(p,tx);
     const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
-    const hit=rotateFrom || vertex>=0?selection:findSelection(world,tx.s);
+    const thicknessHandle=wallThicknessHandleAt(p,tx);
+    const hit=thicknessHandle || rotateFrom || vertex>=0?selection:findSelection(world,tx.s);
     if(hit) {
       const current=selected(hit);
       const routeEdit=hit.type==='installation' && installationType(current.entity)[1]==='route'
         ?routeEditTarget(current.entity,world,tx.s,vertex):null;
-      interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),rotateFrom,routeEdit};
+      interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),thicknessHandle,rotateFrom,routeEdit};
     }
   }
   plan.setPointerCapture(e.pointerId);
@@ -1300,7 +1307,7 @@ function releasePlan(e,canceled=false) {
   } else if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
     commit(()=>Object.assign(drag.entity,drag.changes));
-  } else if(!canceled && !drag?.changes && drag?.routeEdit?.insert!==false && !pan && distance(p,start)<9) {
+  } else if(!canceled && !drag?.changes && !drag?.thicknessHandle && drag?.routeEdit?.insert!==false && !pan && distance(p,start)<9) {
     planClick(p,e.shiftKey);
   }
   plan.style.cursor=tool==='select'?'default':'crosshair';

@@ -136,7 +136,28 @@ function wallLengthDrag(w,end,dx,dy) {
   if(end==='a') changes.openings=w.openings.map(o=>({...o,offset:o.offset-delta}));
   return {changes,moved:Math.abs(delta)>1e-8};
 }
-function drawWallHandles(w,tx) {
+function wallThicknessHandle(w,tx) {
+  const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
+  const middle=tx.p(point((w.a.x+w.b.x)/2,(w.a.y+w.b.y)/2));
+  const edge=offsetPoint(middle,normal,w.thickness*tx.s/2);
+  return {edge,at:offsetPoint(edge,normal,14),normal};
+}
+function wallThicknessHandleAt(p,tx) {
+  if(selection?.type!=='wall' || !buildingVisible()) return null;
+  const w=selected()?.entity;
+  if(!w) return null;
+  const handle=wallThicknessHandle(w,tx);
+  return distance(p,handle.at)<=10?handle:null;
+}
+function wallThicknessDrag(w,normal,dx,dy) {
+  const change=round(2*(dx*normal.x+dy*normal.y));
+  const thickness=change===0?w.thickness:clamp(round(w.thickness+change,.0001),.03,5);
+  return {changes:{thickness},moved:thickness!==w.thickness};
+}
+function wallThicknessCursor(normal) {
+  return Math.abs(normal.x)>Math.abs(normal.y)?'ew-resize':'ns-resize';
+}
+function drawWallHandles(w,tx,showThickness) {
   ctx.save();
   ctx.fillStyle='#fff';
   ctx.strokeStyle='#087059';
@@ -145,6 +166,28 @@ function drawWallHandles(w,tx) {
     const at=tx.p(p);
     ctx.fillRect(at.x-4,at.y-4,8,8);
     ctx.strokeRect(at.x-4,at.y-4,8,8);
+  }
+  const {edge,at,normal}=wallThicknessHandle(w,tx);
+  line(edge,at);
+  ctx.beginPath();
+  ctx.moveTo(at.x,at.y-5);
+  ctx.lineTo(at.x+5,at.y);
+  ctx.lineTo(at.x,at.y+5);
+  ctx.lineTo(at.x-5,at.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  if(showThickness) {
+    const label=meters(w.thickness),center=offsetPoint(at,normal,18);
+    ctx.font='600 12px system-ui';
+    const width=ctx.measureText(label).width;
+    const x=clamp(center.x,width/2+7,tx.w-width/2-7);
+    const y=clamp(center.y,10,tx.h-10);
+    ctx.fillRect(x-width/2-5,y-9,width+10,18);
+    ctx.fillStyle='#087059';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(label,x,y);
   }
   ctx.restore();
 }
