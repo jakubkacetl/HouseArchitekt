@@ -719,7 +719,7 @@ function refreshControls() {
   $('hint').textContent=controlHint();
   $('help').innerHTML=modelMode
     ? '<dt>Tažení</dt><dd>Otočení modelu</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>0</dt><dd>Výchozí pohled</dd><dt>Kóty</dt><dd>Na úrovni podlaží</dd>'
-    : '<dt>Tažení ve výběru</dt><dd>Posun prvku</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>Pravé tlačítko</dt><dd>Posun výkresu</dd><dt>Esc</dt><dd>Zrušit akci</dd><dt>Del</dt><dd>Smazat výběr</dd>';
+    : '<dt>Tažení ve výběru</dt><dd>Posun prvku</dd><dt>Kolečko</dt><dd>Přiblížení</dd><dt>Pravé tlačítko</dt><dd>Bod na trase / tažením posun výkresu</dd><dt>Esc</dt><dd>Zrušit akci</dd><dt>Del</dt><dd>Smazat výběr</dd>';
   requestDraw();
 }
 function requestDraw() {
@@ -1311,11 +1311,9 @@ function updateElementDrag(p,event) {
     drag.changes={angle};
     drag.moved=angle!==normalAngle(entity.angle??0);
   } else if (drag.routeEdit) {
-    const edit=drag.routeEdit;
-    const next=point(edit.point.x+dx,edit.point.y+dy);
-    const points=editedRoutePoints(entity,edit,next,f,drag.scale);
+    const points=editedRoutePoints(entity,drag.routeEdit,dx,dy,f,drag.scale);
     drag.changes={points:points??entity.points};
-    drag.moved=!!points && (edit.insert || distance(points[edit.index],edit.point)>1e-6);
+    drag.moved=!!points;
   } else if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy,f));
     plan.style.cursor=drag.blocked?'not-allowed':'grabbing';
@@ -1362,13 +1360,22 @@ function cancelElementDrag() {
   requestDraw();
   return true;
 }
-const routeFinishClickTolerance=5;
+const routeRightClickTolerance=5;
 plan.oncontextmenu=model.oncontextmenu=e=>e.preventDefault();
 plan.onpointerdown=e=>{
   if(interaction || ![0,1,2].includes(e.button)) return;
   const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
-  const finishRouteOnClick=e.button===2 && !e.altKey && tool==='installation' && (draft?.points?.length??0)>=2;
-  interaction={id:e.pointerId,p,pan,start:p,finishRouteOnClick};
+  let rightAction=null;
+  if(e.button===2 && !e.altKey) {
+    if(tool==='installation' && (draft?.points?.length??0)>=2) rightAction={kind:'finish'};
+    else if(tool==='select') {
+      const tx=planTransform(),world=tx.inverse(p);
+      const visible=installationOn(getFloor()).filter(item=>networkVisible(item.system)).reverse();
+      const hit=installationRouteAt(world,7/tx.s,visible);
+      if(hit) rightAction={...hit,kind:'insert'};
+    }
+  }
+  interaction={id:e.pointerId,p,pan,start:p,rightAction};
   if(!pan && tool==='select') {
     const tx=planTransform(),world=tx.inverse(p),rotateFrom=installationRotationTarget(p,tx);
     const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
@@ -1387,8 +1394,8 @@ plan.onpointerdown=e=>{
 plan.onpointermove=e=>{
   const p=eventPoint(e,plan);
   if(interaction?.id===e.pointerId && interaction.pan) {
-    if(interaction.finishRouteOnClick && distance(p,interaction.start)<routeFinishClickTolerance) return;
-    interaction.finishRouteOnClick=false;
+    if(interaction.rightAction && distance(p,interaction.start)<routeRightClickTolerance) return;
+    interaction.rightAction=null;
     planView.x+=p.x-interaction.p.x;
     planView.y+=p.y-interaction.p.y;
     interaction.p=p;
@@ -1400,18 +1407,22 @@ function releasePlan(e,canceled=false) {
   if(interaction?.id!==e.pointerId) return;
   const p=eventPoint(e,plan);
   if(!canceled && interaction.drag) updateElementDrag(p,e);
-  const {drag,pan,start,finishRouteOnClick}=interaction;
+  const {drag,pan,start,rightAction}=interaction;
   interaction=null;
-  if(!canceled && finishRouteOnClick && e.button===2 && distance(p,start)<routeFinishClickTolerance) {
-    finishInstallationRoute();
+  if(!canceled && rightAction && e.button===2 && distance(p,start)<routeRightClickTolerance) {
+    if(rightAction.kind==='finish') finishInstallationRoute();
+    else insertRouteVertex(rightAction.route,rightAction.segment);
   } else if(!canceled && drag?.openingHandle?.kind==='swing' && !drag.changes && distance(p,start)<5) {
     cycleDoorSwing(drag.entity);
   } else if(!canceled && drag?.blocked) {
     toast(drag.blocked);
   } else if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
-    commit(()=>Object.assign(drag.entity,drag.changes));
-  } else if(!canceled && !drag?.changes && !drag?.openingHandle && !drag?.thicknessHandle && drag?.routeEdit?.insert!==false && !pan && distance(p,start)<9) {
+    commit(()=>{
+      Object.assign(drag.entity,drag.changes);
+      for(const [route,points] of drag.routes??[]) route.points=points;
+    });
+  } else if(!canceled && !drag?.changes && !drag?.openingHandle && !drag?.thicknessHandle && !pan && distance(p,start)<9) {
     planClick(p,e.shiftKey);
   }
   plan.style.cursor=tool==='select'?'default':'crosshair';
@@ -1422,11 +1433,6 @@ function releasePlan(e,canceled=false) {
   } else updateCursor(p,e.shiftKey);
 }
 plan.onpointerup=e=>releasePlan(e);
-plan.ondblclick=e=>{
-  if(tool!=='select' || e.button!==0 || e.altKey) return;
-  const tx=planTransform();
-  insertRouteVertex(tx.inverse(eventPoint(e,plan)),tx);
-};
 plan.onpointercancel=e=>releasePlan(e,true);
 plan.onlostpointercapture=e=>releasePlan(e,true);
 plan.onpointerleave=()=>{if(!interaction){hover=null;$('coordinates').textContent='';requestDraw();}};

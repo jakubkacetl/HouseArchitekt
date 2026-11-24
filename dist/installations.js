@@ -386,7 +386,7 @@ function renderInstallationProperties(e) {
     fields+=grid(pointFields);
   }
   const hasSummary=shape==='area' || shape==='route';
-  const note=shape==='route'?'<p class="form-note">Ve Výběru (V) táhni za úsek nebo dvojklikem přidej bod. Čtvercové konce můžeš přetáhnout samostatně.</p>':
+  const note=shape==='route'?'<p class="form-note">Ve Výběru (V) posuneš tažením celý úsek. Pravým kliknutím na trasu vložíš bod. Čtvercové konce lze přetáhnout samostatně.</p>':
     installationPoint(e)?'<p class="form-note">Kruhový úchyt přichytává k násobkům 90°. Shift při tažení drží kroky po 90°, Ctrl nebo ⌘ umožní volný úhel. R otočí prvek o 90°.</p>':'';
   $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+note);
   const form=$('installationForm');
@@ -616,7 +616,12 @@ function installationMove(e,dx,dy,f) {
   const changes=shape==='area'?{a:moved[0],b:moved[1]}:{p:moved[0]};
   const next={...e,...changes},hasMoved=x!==0 || y!==0;
   const blocked=hasMoved?installationPlacementError(next,f):'';
-  return {changes:blocked?{}:changes,moved:hasMoved && !blocked && validInstallation(next),blocked};
+  const movedSuccessfully=hasMoved && !blocked && validInstallation(next);
+  const routes=movedSuccessfully && shape==='point'?moveConnectedRoutes(e,moved[0],f):null;
+  if(routes?.some(([route,points])=>!validInstallation({...route,points}))) {
+    return {changes:{},moved:false,blocked:'Posun by zkrátil některý úsek připojené trasy pod 0,02 m.'};
+  }
+  return {changes:blocked?{}:changes,moved:movedSuccessfully,blocked,routes};
 }
 function selectedInstallationRoute() {
   const current=selected();
@@ -645,30 +650,74 @@ function routeSegmentAt(route,p,tolerance) {
   return segment;
 }
 function routeEditTarget(route,p,scale,vertex=-1) {
-  if (vertex>=0) return {index:vertex,point:route.points[vertex],insert:false};
+  if (vertex>=0) return {kind:'vertex',index:vertex,point:route.points[vertex]};
   const segment=routeSegmentAt(route,p,7/scale);
-  return segment?{...segment,insert:true}:null;
+  return segment?{...segment,kind:'segment'}:null;
 }
-function editedRoutePoints(route,edit,p,f,scale) {
-  const points=route.points.slice();
-  const endpoint=!edit.insert && (edit.index===0 || edit.index===points.length-1);
-  const target=endpoint?installationPointAt(p,scale,installationOn(f).filter(e=>e.system===route.system).reverse()):null;
-  const next=target?.p??point(clamp(round(p.x,.001),-1000,1000),clamp(round(p.y,.001),-1000,1000));
-  points.splice(edit.index,edit.insert?0:1,next);
+function routeLineIntersection(a,u,b,v) {
+  const det=u.x*v.y-u.y*v.x;
+  if(Math.abs(det)<1e-6) return null;
+  return offsetPoint(a,u,((b.x-a.x)*v.y-(b.y-a.y)*v.x)/det);
+}
+function shiftedRouteSegment(points,index,dx,dy) {
+  const first=index-1;
+  const a=points[first],b=points[index],u=unit(a,b),normal=point(-u.y,u.x);
+  const shift=round(dx*normal.x+dy*normal.y,.001);
+  if(!shift || points.length===2) return points;
+  const moved=points.slice();
+  for(const [at,adjacent] of [[first,first-1],[index,index+1]]) {
+    const neighbor=points[adjacent];
+    if(!neighbor) continue;
+    const joint=points[at],translated=offsetPoint(joint,normal,shift);
+    moved[at]=routeLineIntersection(translated,u,joint,unit(joint,neighbor))??translated;
+  }
+  return moved;
+}
+function routeWithMovedEndpoint(points,index,target) {
+  const moved=points.slice(),step=index===0?1:-1;
+  moved[index]=target;
+  const joint=points[index+step],next=points[index+2*step];
+  if(next) {
+    const intersection=routeLineIntersection(target,unit(points[index],joint),joint,unit(joint,next));
+    if(intersection) moved[index+step]=intersection;
+  }
+  return moved;
+}
+function moveConnectedRoutes(entity,target,f) {
+  const routes=[];
+  for(const route of installationOn(f)) {
+    if(route.system!==entity.system || installationType(route)[1]!=='route') continue;
+    let points=route.points;
+    for(const index of [0,points.length-1]) {
+      if(distance(route.points[index],entity.p)<1e-7) points=routeWithMovedEndpoint(points,index,target);
+    }
+    if(points!==route.points) routes.push([route,points]);
+  }
+  return routes;
+}
+function editedRoutePoints(route,edit,dx,dy,f,scale) {
+  if(edit.kind==='segment') {
+    const points=shiftedRouteSegment(route.points,edit.index,dx,dy);
+    return points!==route.points && validInstallation({...route,points})?points:null;
+  }
+  const p=point(edit.point.x+dx,edit.point.y+dy);
+  const endpoint=edit.index===0 || edit.index===route.points.length-1;
+  const snapped=endpoint?installationPointAt(p,scale,installationOn(f).filter(e=>e.system===route.system).reverse()):null;
+  const next=snapped?.p??point(clamp(round(p.x,.001),-1000,1000),clamp(round(p.y,.001),-1000,1000));
+  if(distance(next,edit.point)<1e-7) return null;
+  const points=endpoint?routeWithMovedEndpoint(route.points,edit.index,next):route.points.with(edit.index,next);
   return validInstallation({...route,points})?points:null;
 }
-function insertRouteVertex(p,tx) {
-  const route=selectedInstallationRoute();
-  if (!route || routeVertexAt(route,p,tx.s)>=0) return false;
-  const edit=routeEditTarget(route,p,tx.s);
-  if(!edit) return false;
+function insertRouteVertex(route,segment) {
   if(route.points.length>=installationPointsMax) {
     toast('Trasa může mít nejvýše 40 bodů.');
-    return true;
+    return;
   }
-  const points=editedRoutePoints(route,edit,edit.point,getFloor(),tx.s);
-  if(points) commit(()=>{route.points=points;});
-  return true;
+  const points=route.points.slice();
+  points.splice(segment.index,0,segment.point);
+  if(!validInstallation({...route,points})) return;
+  selection={type:'installation',id:route.id};
+  commit(()=>{route.points=points;});
 }
 function installationPointAt(p,scale,entities) {
   const glyphScale=markerScale(planView.zoom),tol=7/scale;
@@ -695,13 +744,17 @@ function hitInstallation(p,scale,f,areas=false) {
   }
   const marker=installationPointAt(p,scale,visible);
   if(marker) return {type:'installation',id:marker.id};
-  let route=null,best=tol;
-  for(const e of visible) {
+  const routeHit=installationRouteAt(p,tol,visible);
+  return routeHit?{type:'installation',id:routeHit.route.id}:null;
+}
+function installationRouteAt(p,tolerance,entities) {
+  let hit=null,best=tolerance;
+  for(const e of entities) {
     if(installationType(e)[1]!=='route') continue;
     const segment=routeSegmentAt(e,p,best);
-    if(segment) {route=e;best=segment.distance;}
+    if(segment) {hit={route:e,segment};best=segment.distance;}
   }
-  return route?{type:'installation',id:route.id}:null;
+  return hit;
 }
 const loopColors=['#08766e','#4f56a2','#a64422','#7b458a','#386b35','#28628e'];
 function drawInstallationArea(e,tx,active,preview=false) {
@@ -899,7 +952,11 @@ function rotateInstallationShortcut(step) {
   return false;
 }
 function drawInstallations(f,tx,drag,chosen,interactive) {
-  const entities=installationOn(f).filter(e=>networkVisible(e.system)).map(e=>e===drag?.entity?{...e,...drag.changes}:e);
+  const connected=new Map(drag?.routes);
+  const entities=installationOn(f).filter(e=>networkVisible(e.system)).map(e=>{
+    if(e===drag?.entity) return {...e,...drag.changes};
+    return connected.has(e)?{...e,points:connected.get(e)}:e;
+  });
   for(const [shape,draw] of [['area',drawInstallationArea],['route',drawInstallationRoute],['point',drawInstallationPoint]]) {
     for (const e of entities) if(installationType(e)[1]===shape) draw(e,tx,chosen?.id===e.id);
   }
