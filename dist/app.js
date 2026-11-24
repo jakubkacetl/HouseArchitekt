@@ -1779,6 +1779,16 @@ function ceilingSlabs(f) {
     return slab;
   });
 }
+function slabPiecesMesh(faces,layers) {
+  // Convex pieces and adjacent layers share faces inside the slab.
+  const regions=layers.flatMap(({pieces,bottom,top,color})=>pieces.map(polygon=>({polygon,bottom,top,color})))
+    .map(({polygon,bottom,top,color},i)=>({...wallRegion(polygon,i,bottom,top),color}));
+  const first=faces.length;
+  for(const region of regions) {
+    wallOuterFaces(faces,region,regions.filter(other=>wallRegionsMeet(region,other)),region.color);
+  }
+  for(let i=first;i<faces.length;i++) faces[i].slabSurface=true;
+}
 function slabMesh(faces,f,outline,visibleOutlines,ceilings) {
   if(!outline.length) return;
   const incoming=incomingStairs(f).map(stairCorners);
@@ -1786,14 +1796,10 @@ function slabMesh(faces,f,outline,visibleOutlines,ceilings) {
     .flatMap(([lower])=>visibleOutlines.get(lower));
   const floorBottom=f.z-defaultSlabThickness;
   const basePieces=cutSlab(outline,[...incoming,...matchingStacks,...chimneyCuts(floorBottom,f.z)]);
-  for(const polygon of basePieces) prismMesh(faces,polygon,floorBottom,f.z,colors.slab);
-  const slabs=ceilings.get(f);
-  if(!slabs) return;
   const outgoing=stairsOn(f).map(stairCorners);
-  for(const {bottom,top,color} of slabs) {
-    const pieces=cutSlab(outline,[...outgoing,...chimneyCuts(bottom,top)]);
-    for(const polygon of pieces) prismMesh(faces,polygon,bottom,top,color);
-  }
+  const layers=(ceilings.get(f)??[]).map(slab=>({...slab,
+    pieces:cutSlab(outline,[...outgoing,...chimneyCuts(slab.bottom,slab.top)])}));
+  slabPiecesMesh(faces,[{pieces:basePieces,bottom:floorBottom,top:f.z,color:colors.slab},...layers]);
 }
 function stairMesh(faces,s,f) {
   const {tread,riser,rise}=stairMetrics(s,f), u=unit(s.a,s.b), half=s.width/2;
@@ -1953,9 +1959,16 @@ function drawModelFallback(context,w,h,faces,lines,tx,networkFaces=[]) {
   } else drawModelFaces(context,faces.concat(networkFaces),tx);
 }
 function drawModelFaces(context,faces,tx) {
-  const projected=faces.map(({vertices,color,wallSurface})=>{
+  const projected=faces.flatMap(({vertices,color,wallSurface,slabSurface})=>{
     const points=vertices.map(tx.project);
-    return {points,color,wallSurface,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length};
+    if(slabSurface) {
+      const winding=points.reduce((sum,[x,y],i)=>{
+        const [nextX,nextY]=points[(i+1)%points.length];
+        return sum+x*nextY-nextX*y;
+      },0);
+      if(winding<=0) return [];
+    }
+    return [{points,color,wallSurface,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length}];
   }).sort((a,b)=>a.depth-b.depth);
   for(const {points,color,wallSurface} of projected) {
     context.fillStyle=rgb(color);
