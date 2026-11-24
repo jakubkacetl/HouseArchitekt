@@ -101,6 +101,9 @@ function openingProblem(o,w,f) {
 }
 function validProject(p) {
   if (!p || p.version!==1 || !validName(p.name) || !Array.isArray(p.floors) || !p.floors.length || p.floors.length>50) return false;
+  if(p.circuitColors!==undefined && (!p.circuitColors || typeof p.circuitColors!=='object' ||
+    Array.isArray(p.circuitColors) || Object.entries(p.circuitColors).some(([key,color])=>
+      !key || key.length>80 || key!==circuitKey(key) || typeof color!=='string' || !Object.hasOwn(circuitPalette,color)))) return false;
   const ids=new Set();
   const unique = id => typeof id==='string' && id.length>0 && id.length<=80 && !ids.has(id) && !!ids.add(id);
   const floorLevels=new Map(p.floors.map(f=>[f?.id,f?.z]));

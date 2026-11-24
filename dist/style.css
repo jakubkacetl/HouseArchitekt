@@ -122,6 +122,10 @@ label.field{display:flex;flex-direction:column;gap:4px;color:#38564e;font-size:1
 .installation-legend h3{font-size:14px;margin:8px 0 5px}
 .installation-legend ul{list-style:none;padding:0;margin:0}
 .installation-legend li{display:flex;align-items:center;gap:5px;font-size:14px}
+.circuit-color{border-inline-start-width:5px}
+.circuit-legend{margin-bottom:14px}
+.circuit-legend ul{display:flex;flex-wrap:wrap;gap:6px 14px}
+.circuit-swatch{width:22px;height:8px;border-radius:2px;flex:none}
 .installation-legend canvas{position:static;width:38px;height:30px;flex:none}
 dialog:has(.installation-legend){width:min(700px,calc(100% - 26px))}
 dialog:has(.installation-legend) #cancelDialog{display:none}

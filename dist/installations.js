@@ -47,7 +47,29 @@ const installationSystems={
   }}
 };
 const installationLayerInputs=new Map();
-const installationInk=e=>installationType(e)[2]??installationSystems[e.system].color;
+const circuitPalette={
+  '#b52a3a':'Červená','#a44d11':'Oranžová','#806200':'Okrová','#377526':'Zelená',
+  '#007978':'Tyrkysová','#1466ae':'Modrá','#4d53b0':'Indigová','#893c91':'Fialová',
+  '#ad326b':'Růžová','#79503b':'Hnědá','#4b5b68':'Břidlicová'
+};
+const circuitKey=name=>name?.trim().toLocaleLowerCase('cs')??'';
+function circuitColor(name) {
+  const key=circuitKey(name),colors=project.circuitColors;
+  return colors && Object.hasOwn(colors,key)?colors[key]:null;
+}
+function electricalCircuits() {
+  const names=new Map();
+  for(const floor of project.floors) {
+    for(const e of installationOn(floor)) {
+      if(e.system!=='electricity' || !circuitKey(e.circuit)) continue;
+      const key=circuitKey(e.circuit);
+      if(!names.has(key)) names.set(key,e.circuit.trim());
+    }
+  }
+  return [...names.values()].sort((a,b)=>a.localeCompare(b,'cs',{numeric:true}));
+}
+const installationInk=e=>(e.system==='electricity'?circuitColor(e.circuit):null)??
+  installationType(e)[2]??installationSystems[e.system].color;
 const installationDash=e=>e.type==='return' || e.type==='circulation'?[8,3,2,3]:e.type==='dataCable'?[5,4]:e.type==='ledStrip'?[2,3]:[];
 const installationLineLabel=e=>e.system==='water'?{cold:'SV',hot:'TV',circulation:'C'}[e.type]??'':'';
 let activeNetworkType='cable';
@@ -84,6 +106,36 @@ function installationDrawingLabels(e) {
     }
   }
   return labels;
+}
+function circuitFields(e) {
+  return '<label class="field wide">Označení okruhu nebo vedení<input name="circuit" maxlength="40" list="circuitNames" value="'+
+    escapeHtml(e.circuit??'')+'"></label><datalist id="circuitNames">'+
+    electricalCircuits().map(name=>'<option value="'+escapeHtml(name)+'"></option>').join('')+'</datalist>'+
+    '<label class="field wide">Barva okruhu<select name="circuitColor" class="circuit-color"><option value="">Výchozí barva značky</option>'+
+    Object.entries(circuitPalette).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+
+    '</select></label><p class="form-note wide">Barva platí pro všechny prvky se stejným označením v projektu.</p>';
+}
+function bindCircuitFields(form) {
+  const name=form.elements.namedItem('circuit'),color=form.elements.namedItem('circuitColor');
+  let key;
+  const updateSwatch=()=>{color.style.borderInlineStartColor=color.value || '';};
+  const update=()=>{
+    const next=circuitKey(name.value);
+    if(key===next) return;
+    key=next;
+    color.disabled=!key;
+    color.value=circuitColor(name.value)??'';
+    updateSwatch();
+  };
+  name.addEventListener('input',update);
+  color.addEventListener('change',updateSwatch);
+  update();
+}
+function saveCircuitColor(name,color) {
+  const key=circuitKey(name);
+  if(!key || (color||null)===circuitColor(name)) return;
+  if(color) project.circuitColors={...project.circuitColors,[key]:color};
+  else delete project.circuitColors[key];
 }
 function electricalMountField(e) {
   return '<label class="field wide">Montáž<select name="mount"><option value="">Neurčeno</option>'+
@@ -305,8 +357,7 @@ function renderInstallationProperties(e) {
   let fields=grid('<label class="field wide">Popis<input name="name" maxlength="80" value="'+escapeHtml(e.name)+'"></label>');
   if(otherTypes) fields+=grid('<label class="field wide">Typ prvku<select name="installationKind"></select></label>');
   if(e.system==='electricity') {
-    fields+=grid('<label class="field wide">Označení okruhu nebo vedení<input name="circuit" maxlength="40" value="'+escapeHtml(e.circuit??'')+'"></label>'+
-      electricalMountField(e));
+    fields+=grid(circuitFields(e)+electricalMountField(e));
   }
   if(hasInstallationHeight(e.system,shape)) {
     const electrical=e.system==='electricity';
@@ -349,6 +400,7 @@ function renderInstallationProperties(e) {
   const modelNote='<p class="form-note">Pro prázdné rozměry a výšku umístění použije 3D model orientační hodnoty.</p>';
   $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+modelNote+note);
   const form=$('installationForm');
+  if(e.system==='electricity') bindCircuitFields(form);
   if(otherTypes) {
     const type=form.elements.namedItem('installationKind');
     appendInstallationTypeOptions(type,e.system,shape);
@@ -396,7 +448,11 @@ function renderInstallationProperties(e) {
         if(error) {$('installationError').textContent=error;return;}
       }
     }
-    commit(()=>Object.assign(e,next));
+    const color=form.elements.namedItem('circuitColor')?.value;
+    commit(()=>{
+      if(e.system==='electricity') saveCircuitColor(next.circuit,color);
+      Object.assign(e,next);
+    });
   };
   $('deleteInstallation').onclick=deleteSelection;
 }
@@ -799,7 +855,7 @@ function drawInstallationPoint(e,tx,active) {
       for(let i=0;i<e.count;i++) {
         ctx.save();
         ctx.translate(i*18-half,0);
-        drawInstallationGlyph(ctx,{system:'electricity',type:'socket'},active);
+        drawInstallationGlyph(ctx,{...e,type:'socket'},active);
         ctx.restore();
       }
     } else drawInstallationGlyph(ctx,e,active);
@@ -1006,7 +1062,11 @@ function showInstallationLegend() {
   ];
   const groups=sections.map(section=>'<section><h3>'+section.label+'</h3><ul>'+
     section.entries.map(e=>'<li><canvas width="76" height="60" aria-hidden="true"></canvas>'+e.label+'</li>').join('')+'</ul></section>').join('');
-  openDialog('Legenda instalací','<div class="installation-legend">'+groups+'</div>'+
+  const circuits=electricalCircuits().filter(circuitColor);
+  const circuitLegend=circuits.length?'<div class="installation-legend circuit-legend"><section><h3>Barvy elektroinstalačních okruhů</h3><ul>'+
+    circuits.map(name=>'<li><span class="circuit-swatch" style="background-color:'+circuitColor(name)+'"></span>'+
+      escapeHtml(name)+'</li>').join('')+'</ul></section></div>':'';
+  openDialog('Legenda instalací',circuitLegend+'<div class="installation-legend">'+groups+'</div>'+
     '<p class="form-note">Základní značky elektro vycházejí z <a href="https://agenturacas.gov.cz/wp-content/uploads/Graficke-znacky-na-schematech.pdf" target="_blank" rel="noopener">IEC 60617</a>. Čísla u vypínačů označují řazení. Skupina se v půdorysu kreslí po jednotlivých zásuvkách.</p>',
   'Zavřít',()=>{});
   [...$('dialogFields').querySelectorAll('canvas')].forEach((canvas,i)=>{
