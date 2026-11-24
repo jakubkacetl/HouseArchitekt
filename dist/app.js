@@ -260,7 +260,7 @@ const readPoint = (values,key) => point(Number(values.get(key+'x')),Number(value
 function renderProperties() {
   const f=getFloor(), current=selected();
   if (!current) {
-    const outlineNote=ceilingLayers(f).length && !floorOutline(f).length
+    const outlineNote=f.walls.length && !floorOutline(f).length
       ? '<p class="form-note">Pro zobrazení stropu ve 3D uzavři obvod podlaží zdmi bez vnitřních zalomení obvodu.</p>' : '';
     $('properties').innerHTML='<strong class="inspector-title">'+escapeHtml(f.name)+'</strong>'+
       floorLevelsMarkup(f)+outlineNote+'<div class="form-actions"><button id="editCurrentFloor" class="secondary">Upravit podlaží</button>'+
@@ -1668,23 +1668,41 @@ function cutSlab(pieces,holes) {
   for(const hole of holes) pieces=pieces.flatMap(polygon=>subtractPolygon(polygon,hole));
   return pieces;
 }
-function slabMesh(faces,f,outline,visibleOutlines,showCeilings) {
+const defaultSlabThickness=.14;
+function ceilingSlabs(f) {
+  let bottom=ceilingLevel(f);
+  const layers=ceilingLayers(f);
+  if(!layers.length) {
+    const above=nextFloor(f);
+    // With no modeled thickness, a ceiling at the upper floor level shares its slab.
+    if(above && Math.abs(above.z-bottom)<.001) {
+      return [{bottom:above.z-defaultSlabThickness,top:above.z,color:colors.slab}];
+    }
+    const top=above && above.z>bottom?Math.min(bottom+defaultSlabThickness,above.z):bottom+defaultSlabThickness;
+    return [{bottom,top,color:colors.slab}];
+  }
+  return layers.map((layer,i)=>{
+    const top=bottom+layer.mm/1000;
+    const slab={bottom,top,color:i%2?colors.upper:colors.slab};
+    bottom=top;
+    return slab;
+  });
+}
+function slabMesh(faces,f,outline,visibleOutlines,ceilings) {
   if(!outline.length) return;
   const incoming=incomingStairs(f).map(stairCorners);
-  const matchingStacks=showCeilings?[...visibleOutlines].filter(([lower,polygon])=>polygon.length && lower.z<f.z &&
-    ceilingLayers(lower).length && Math.abs(assemblyTop(lower)-f.z)<.001):[];
-  const basePieces=cutSlab([outline],[...incoming,...matchingStacks.map(([,polygon])=>polygon),...chimneyCuts(f.z-.14,f.z)]);
-  for(const polygon of basePieces) prismMesh(faces,polygon,f.z-.14,f.z,colors.slab);
-  if(!showCeilings || !ceilingLayers(f).length) return;
+  const matchingStacks=[...ceilings].filter(([lower,layers])=>lower.z<f.z && Math.abs(layers.at(-1).top-f.z)<.001)
+    .map(([lower])=>visibleOutlines.get(lower));
+  const floorBottom=f.z-defaultSlabThickness;
+  const basePieces=cutSlab([outline],[...incoming,...matchingStacks,...chimneyCuts(floorBottom,f.z)]);
+  for(const polygon of basePieces) prismMesh(faces,polygon,floorBottom,f.z,colors.slab);
+  const slabs=ceilings.get(f);
+  if(!slabs) return;
   const outgoing=stairsOn(f).map(stairCorners);
-  let level=ceilingLevel(f);
-  ceilingLayers(f).forEach((layer,i)=>{
-    const top=level+layer.mm/1000;
-    const color=i%2?colors.upper:colors.slab;
-    const pieces=cutSlab([outline],[...outgoing,...chimneyCuts(level,top)]);
-    for(const polygon of pieces) prismMesh(faces,polygon,level,top,color);
-    level=top;
-  });
+  for(const {bottom,top,color} of slabs) {
+    const pieces=cutSlab([outline],[...outgoing,...chimneyCuts(bottom,top)]);
+    for(const polygon of pieces) prismMesh(faces,polygon,bottom,top,color);
+  }
 }
 function stairMesh(faces,s,f) {
   const {tread,riser,rise}=stairMetrics(s,f), u=unit(s.a,s.b), half=s.width/2;
@@ -1705,6 +1723,8 @@ function scene() {
   const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
   const faces=[];
   const outlines=new Map(floors.map(f=>[f,floorOutline(f)]));
+  const ceilings=new Map(showCeilings?[...outlines].filter(([,outline])=>outline.length)
+    .map(([f])=>[f,ceilingSlabs(f)]):[]);
   const include=(p,margin=0)=>{
     bounds.minX=Math.min(bounds.minX,p.x-margin);
     bounds.maxX=Math.max(bounds.maxX,p.x+margin);
@@ -1712,9 +1732,9 @@ function scene() {
     bounds.maxY=Math.max(bounds.maxY,p.y+margin);
   };
   for(const f of floors) {
-    bounds.minZ=Math.min(bounds.minZ,f.z-.14);
-    bounds.maxZ=Math.max(bounds.maxZ,showCeilings?assemblyTop(f):ceilingLevel(f));
-    slabMesh(faces,f,outlines.get(f),outlines,showCeilings);
+    bounds.minZ=Math.min(bounds.minZ,f.z-defaultSlabThickness);
+    bounds.maxZ=Math.max(bounds.maxZ,ceilings.get(f)?.at(-1).top??ceilingLevel(f));
+    slabMesh(faces,f,outlines.get(f),outlines,ceilings);
     for(const s of stairsOn(f)) {
       stairMesh(faces,s,f);
       bounds.maxZ=Math.max(bounds.maxZ,stairMetrics(s,f).upstairs.z);
