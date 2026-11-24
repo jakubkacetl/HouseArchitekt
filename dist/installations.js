@@ -85,6 +85,31 @@ const radiatorDefaults={length:1,depth:.15,watts:null};
 const installationLimit=500;
 const installationPointsMax=40;
 const installationOn=f=>f.installations??[];
+const routeEnds=['start','end'];
+function installationRouteEntries(floors) {
+  return floors.flatMap(floor=>installationOn(floor).filter(e=>installationType(e)[1]==='route').map(e=>({e,floor})));
+}
+function routeLinkTarget(e,floor,end,entries) {
+  const ref=e[end+'Link'];
+  if(!ref) return null;
+  const target=entries.get(ref.id);
+  return target && target.floor.z>floor.z && target.e.system===e.system?{...target,end:ref.end}:null;
+}
+function projectRouteLinks(floors) {
+  const routes=installationRouteEntries(floors),entries=new Map(routes.map(entry=>[entry.e.id,entry]));
+  return routes.flatMap(({e,floor})=>routeEnds.flatMap(end=>{
+    const target=routeLinkTarget(e,floor,end,entries);
+    return target?[{e,floor,end,target}]:[];
+  }));
+}
+function removeInstallationReferences(ids) {
+  for(const floor of project.floors) {
+    for(const e of installationOn(floor)) {
+      if(ids.has(e.manifoldId)) e.manifoldId=null;
+      for(const end of routeEnds) if(ids.has(e[end+'Link']?.id)) e[end+'Link']=null;
+    }
+  }
+}
 const routeLength=points=>points.reduce((sum,p,i)=>sum+(i?distance(points[i-1],p):0),0);
 const validArea=(a,b)=>validPoint(a) && validPoint(b) &&
   finite(Math.abs(a.x-b.x),.09999,80.00001) && finite(Math.abs(a.y-b.y),.09999,80.00001);
@@ -197,19 +222,31 @@ function validInstallation(e) {
   }
   if (type[1]!=='point' && e.size!=null && (!Number.isInteger(e.size) || !finite(e.size,1,2000))) return false;
   if (type[1]==='route') {
-    return Array.isArray(e.points) && e.points.length>=2 && e.points.length<=installationPointsMax &&
+    return routeEnds.every(end=>{
+      const ref=e[end+'Link'];
+      return ref==null || typeof ref.id==='string' && ref.id.length>0 && ref.id.length<=80 && routeEnds.includes(ref.end);
+    }) && Array.isArray(e.points) && (e.pointHeights==null || Array.isArray(e.pointHeights) &&
+      e.pointHeights.length===e.points.length && e.pointHeights.every(z=>z==null || finite(z,-500,500))) &&
+      e.points.length>=2 && e.points.length<=installationPointsMax &&
       e.points.every((p,i)=>validPoint(p) && (!i || distance(e.points[i-1],p)>=.01999)) &&
       (e.system!=='drain' || finite(e.slope,0,100) && (e.invert==null || finite(e.invert,-500,500)));
   }
   if (type[1]==='area') {
     return validArea(e.a,e.b) && Number.isInteger(e.spacing) && finite(e.spacing,50,500) &&
-      finite(e.limit,1,1000) && finite(e.leads,0,1000) && ['x','y'].includes(e.direction);
+      finite(e.limit,1,1000) && finite(e.leads,0,1000) && ['x','y'].includes(e.direction) &&
+      (e.manifoldId==null || typeof e.manifoldId==='string' && e.manifoldId.length>0 && e.manifoldId.length<=80);
   }
   return validPoint(e.p) && (e.angle==null || finite(e.angle,0,360)) && (!radiatorPoint(e) ||
     finite(e.length,.05,20) && finite(e.depth,.03,5) && finite(e.angle,0,360) &&
     (e.watts==null || Number.isInteger(e.watts) && finite(e.watts,1,100000)));
 }
-function heatingLoops(e) {
+const heatingManifolds=f=>installationOn(f).filter(e=>e.system==='underfloor' && e.type==='manifold');
+const heatingManifold=(e,f)=>e.manifoldId?heatingManifolds(f).find(item=>item.id===e.manifoldId):null;
+function heatingCoordinates(e,along,across) {
+  const x=Math.min(e.a.x,e.b.x),y=Math.min(e.a.y,e.b.y);
+  return e.direction==='x'?point(x+along,y+across):point(x+across,y+along);
+}
+function heatingLoops(e,manifold=null) {
   const width=Math.abs(e.b.x-e.a.x),height=Math.abs(e.b.y-e.a.y);
   const [run,across]=e.direction==='x'?[width,height]:[height,width];
   const rows=Math.max(1,Math.ceil(across/(e.spacing/1000)-1e-9));
@@ -218,6 +255,8 @@ function heatingLoops(e) {
   const straight=run-2*radius;
   if (straight<=0) return {error:'Plocha je v zadaném směru příliš krátká pro oblouky. Změň směr nebo rozteč.'};
   const turnLength=Math.PI*radius;
+  const layout={area:width*height,run,step,radius};
+  if(manifold) return modeledHeatingLoops(e,layout,rows,straight,turnLength,manifold);
   const maxRows=Math.floor((e.limit-e.leads+turnLength+1e-9)/(straight+turnLength));
   if (maxRows<1) return {error:'Do limitu se nevejde ani jedna řada s přívody. Změň směr, rozděl plochu nebo uprav zadané délky.'};
   const count=Math.ceil(rows/maxRows), perLoop=Math.floor(rows/count), remainder=rows%count;
@@ -229,7 +268,42 @@ function heatingLoops(e) {
     first+=lines;
     return loop;
   });
-  return {area:width*height,run,step,radius,loops};
+  return {...layout,loops};
+}
+function modeledHeatingLoops(e,layout,rows,straight,turnLength,manifold) {
+  const {run,radius,step}=layout;
+  const zoneZ=e.mountHeight??defaultInstallationElevation(e,'area');
+  const manifoldZ=manifold.mountHeight??defaultInstallationElevation(manifold,'point');
+  const rise=Math.abs(manifoldZ-zoneZ);
+  const leadLength=p=>Math.abs(p.x-manifold.p.x)+Math.abs(p.y-manifold.p.y)+rise;
+  const leadPath=p=>[vertex(p.x,p.y,zoneZ),vertex(manifold.p.x,p.y,zoneZ),
+    vertex(manifold.p.x,manifold.p.y,zoneZ),vertex(manifold.p.x,manifold.p.y,manifoldZ)];
+  const left=Array.from({length:rows},(_,i)=>heatingCoordinates(e,radius,(i+.5)*step));
+  const right=left.map((_,i)=>heatingCoordinates(e,run-radius,(i+.5)*step));
+  const leftLengths=left.map(leadLength),rightLengths=right.map(leadLength);
+  const maxRows=Math.floor((e.limit+turnLength+1e-9)/(straight+turnLength));
+  const count=Array(rows+1).fill(Infinity),next=[];
+  count[rows]=0;
+  for(let first=rows-1;first>=0;first--) {
+    for(let lines=Math.min(maxRows,rows-first);lines>=1;lines--) {
+      const last=first+lines-1,candidate=count[last+1]+1;
+      if(candidate>=count[first]) continue;
+      const inArea=lines*straight+(lines-1)*turnLength;
+      const total=inArea+leftLengths[first]+(lines%2?rightLengths[last]:leftLengths[last]);
+      if(total>e.limit+1e-9) continue;
+      count[first]=candidate;
+      next[first]={first,lines,inArea,total};
+      if(candidate===1) break;
+    }
+  }
+  if(!next[0]) return {error:'Plochu nelze rozdělit na smyčky v zadaném limitu včetně vedení k rozdělovači.'};
+  const loops=[];
+  for(let i=0;i<rows;) {
+    const loop=next[i],last=i+loop.lines-1;
+    loops.push({...loop,leads:[leadPath(left[i]),leadPath(loop.lines%2?right[last]:left[last])]});
+    i=last+1;
+  }
+  return {...layout,loops};
 }
 function installationMarkup(title,fields,summary='') {
   return '<strong class="inspector-title">'+escapeHtml(title)+'</strong><form id="installationForm">'+fields+summary+
@@ -304,7 +378,8 @@ function installationRead(e,form) {
   const name=data.get('name').trim();
   const shape=installationType(e)[1];
   if (shape==='area') return {...e,name,mountHeight:optional('mountHeight'),size:optional('size'),a:readPoint(data,'a'),b:readPoint(data,'b'),
-    spacing:value('spacing'),limit:value('limit'),leads:value('leads'),direction:data.get('direction')};
+    spacing:value('spacing'),limit:value('limit'),leads:optional('leads')??e.leads,
+    manifoldId:data.get('manifoldId')||null,direction:data.get('direction')};
   const type=data.get('installationKind')??e.type;
   const electrical=e.system==='electricity'
     ?{circuit:data.get('circuit').trim(),mount:data.get('mount')||null}
@@ -313,6 +388,13 @@ function installationRead(e,form) {
   if (shape==='route') {
     const next={...e,name,type,...electrical,...height,points:readRouteSegments(e.points,data)};
     next.size=optional('size');
+    const heights=e.points.map((_,i)=>optional('height'+i));
+    next.pointHeights=heights.some(z=>z!=null)?heights:null;
+    for(const end of routeEnds) {
+      const encoded=data.get(end+'Link');
+      const link=encoded?JSON.parse(encoded):null;
+      next[end+'Link']=link?{id:link[0],end:link[1]}:null;
+    }
     if(e.system==='drain') Object.assign(next,{slope:value('slope'),invert:optional('invert')});
     return next;
   }
@@ -329,15 +411,24 @@ function installationSummary(e) {
   const shape=installationType(e)[1];
   if (shape==='route') {
     const length=routeLength(e.points);
-    const rows=[['Délka v půdorysu',meters(length)]];
+    const floor=getFloor(),path=installationRoutePath(e,floor.z);
+    const spatial=spatialLength(routeWithDeviceDrops(e,floor,path));
+    const rows=[['Délka v půdorysu',meters(length)],['Délka ve 3D včetně napojení prvků',meters(spatial)]];
+    const entries=new Map(installationRouteEntries(project.floors).map(entry=>[entry.e.id,entry]));
+    let linkedLength=0;
+    for(const end of routeEnds) {
+      const target=routeLinkTarget(e,floor,end,entries);
+      if(target) linkedLength+=spatialLength(linkedRoutePath(e,floor,end,target));
+    }
+    if(linkedLength>0) rows.push(['Propojení do vyšších podlaží',meters(linkedLength)],['Celková délka',meters(spatial+linkedLength)]);
     if (e.system==='drain') {
-      const fall=length*e.slope/100;
-      rows.push(['Pokles po směru trasy',levelFormat.format(fall)+' m']);
-      if(e.invert!=null) rows.push(['Dno na konci',elevation(e.invert-fall)]);
+      const fall=path[0][2]-path.at(-1)[2];
+      rows.push(['Pokles osy po směru trasy',levelFormat.format(fall)+' m']);
+      if(e.invert!=null || e.pointHeights?.at(-1)!=null) rows.push(['Dno na konci',elevation(path.at(-1)[2]-floor.z-drainAxisOffset(e))]);
     }
     return levelList(rows);
   }
-  const result=heatingLoops(e);
+  const result=heatingLoops(e,heatingManifold(e,getFloor()));
   if (result.error) return '<p class="form-error">'+result.error+'</p>';
   const total=result.loops.reduce((sum,loop)=>sum+loop.total,0);
   return levelList([['Vytápěná plocha',digits.format(result.area)+' m²'],['Skutečná rozteč',digits.format(result.step*1000)+' mm'],
@@ -345,6 +436,31 @@ function installationSummary(e) {
     '<details class="loop-details"><summary>Délky jednotlivých smyček</summary><ol>'+
     result.loops.map(loop=>'<li>'+meters(loop.total)+' <small>('+meters(loop.inArea)+' v ploše)</small></li>').join('')+
     '</ol></details>';
+}
+function routeLinkFields(e,floor) {
+  const entries=installationRouteEntries(project.floors.filter(f=>f.z>floor.z))
+    .filter(({e:other})=>other.system===e.system);
+  const incoming=projectRouteLinks(project.floors).filter(link=>link.target.e.id===e.id)
+    .map(({e:route,floor:source,target})=>[source.name,route.name||installationType(route)[0],
+      target.end==='start'?'na začátek':'na konec'].join(' · '));
+  if(!entries.length && !incoming.length) return '';
+  const controls=entries.length?routeEnds.map(end=>{
+    const ref=e[end+'Link'],p=e.points[endpointIndex(e,end)];
+    const options=entries.flatMap(({e:other,floor:target})=>routeEnds.map(to=>{
+      const q=other.points[endpointIndex(other,to)];
+      const value=escapeHtml(JSON.stringify([other.id,to]));
+      const name=[target.name,other.circuit,other.name||installationType(other)[0],
+        to==='start'?'začátek':'konec',meters(distance(p,q))+' v půdorysu'].filter(Boolean).join(' · ');
+      const selected=ref?.id===other.id && ref.end===to;
+      const sameCircuit=!!e.circuit && circuitKey(e.circuit)===circuitKey(other.circuit);
+      return {sameCircuit,distance:distance(p,q),html:'<option value="'+value+'"'+(selected?' selected':'')+'>'+escapeHtml(name)+'</option>'};
+    })).sort((a,b)=>Number(b.sameCircuit)-Number(a.sameCircuit) || a.distance-b.distance);
+    return '<label class="field wide">'+(end==='start'?'Pokračování ze začátku':'Pokračování z konce')+
+      '<select name="'+end+'Link"><option value="">Bez propojení</option>'+options.map(o=>o.html).join('')+'</select></label>';
+  }):[];
+  const help=entries.length?'<p class="form-note">Vyber začátek nebo konec trasy ve vyšším podlaží. Při odlišné poloze se přidá vodorovný úsek u horního konce.</p>':'';
+  const sources=incoming.map(name=>'<p class="form-note">Příchozí trasa · '+escapeHtml(name)+'</p>').join('');
+  return '<details class="route-points"><summary>Propojení podlaží</summary>'+grid(controls.join(''))+help+sources+'</details>';
 }
 function renderInstallationProperties(e) {
   const [title,shape]=installationType(e);
@@ -356,8 +472,8 @@ function renderInstallationProperties(e) {
   }
   if(hasInstallationHeight(e.system,shape)) {
     const electrical=e.system==='electricity';
-    const label=electrical
-      ?(shape==='route'?'Výška celé trasy nad podlahou (m)':'Výška středu nad podlahou (m)')
+    const label=shape==='area'?'Výška smyčky vůči podlaze (m)':electrical
+      ?(shape==='route'?'Výchozí výška trasy nad podlahou (m)':'Výška středu nad podlahou (m)')
       :(shape==='point'?'Výška středu vůči podlaze (m)':'Výška osy potrubí vůči podlaze (m)');
     fields+=grid(installationOptional('mountHeight',label,e.mountHeight,electrical?0:-500,electrical?20:500,.001,true));
   }
@@ -365,6 +481,9 @@ function renderInstallationProperties(e) {
     fields+=grid(installationOptional('size','Vnější průměr potrubí smyček (mm)',e.size,1,2000)+installationCoordinates('a',e.a,'prvního rohu')+installationCoordinates('b',e.b,'druhého rohu')+
       numberField('spacing','Rozteč nejvýše (mm)',e.spacing,50,500,false,1)+
       numberField('limit','Limit smyčky (m)',e.limit,1,1000)+
+      '<label class="field wide">Rozdělovač<select name="manifoldId"><option value="">Ručně zadaná délka přívodů</option>'+
+      heatingManifolds(getFloor()).map(m=>'<option value="'+escapeHtml(m.id)+'"'+(m.id===e.manifoldId?' selected':'')+'>'+
+        escapeHtml(m.name||'Rozdělovač · '+meters(m.p.x)+' / '+meters(m.p.y))+'</option>').join('')+'</select></label>'+
       numberField('leads','Přívod a zpátečka na smyčku dohromady (m)',e.leads,0,1000,true)+
       '<label class="field wide">Směr řad<select name="direction"><option value="x"'+(e.direction==='x'?' selected':'')+
       '>Podél X</option><option value="y"'+(e.direction==='y'?' selected':'')+'>Podél Y</option></select></label>');
@@ -377,6 +496,11 @@ function renderInstallationProperties(e) {
     fields+='<details class="route-points"><summary>Rozměry úseků trasy</summary>'+
       routeSegmentFields(e.points)+
       '<p class="form-note">Rozměry jsou postupně od začátku trasy. Změna posune navazující body. U šikmého úseku znamená záporná hodnota směr doleva nebo nahoru.</p></details>';
+    fields+='<details id="routePointHeights" class="route-points"><summary>Výšky bodů trasy</summary>'+
+      grid(e.points.map((_,i)=>installationOptional('height'+i,'Bod '+(i+1)+' · osa vůči podlaze (m)',
+        e.pointHeights?.[i],-500,500,.001,true)).join(''))+
+      '<p class="form-note">Prázdné pole použije výchozí výšku trasy nebo spád. Výška se měří od podlahy tohoto podlaží.</p></details>'+
+      routeLinkFields(e,getFloor());
   } else {
     let pointFields=installationCoordinates('p',e.p,'polohy')+numberField('angle','Natočení (°)',e.angle??0,0,360,false,.1);
     if(e.system==='electricity') pointFields+=numberField('count','Počet zásuvek',e.count??2,2,5,false,1);
@@ -414,6 +538,16 @@ function renderInstallationProperties(e) {
       if (expanded && $('installationSummary').querySelector('details')) $('installationSummary').querySelector('details').open=true;
     } else $('installationSummary').innerHTML='';
   };
+  if(shape==='area') {
+    const manifold=form.elements.namedItem('manifoldId'),leads=form.elements.namedItem('leads');
+    const sync=()=>{
+      leads.disabled=!!manifold.value;
+      leads.closest('label').hidden=leads.disabled;
+    };
+    manifold.onchange=sync;
+    sync();
+  }
+  if(shape==='route') $('routePointHeights').ontoggle=requestDraw;
   if (hasSummary) {form.addEventListener('input',update);update();}
   form.onsubmit=event=>{
     event.preventDefault();
@@ -423,18 +557,24 @@ function renderInstallationProperties(e) {
         shape==='route'?'Úsek musí mít alespoň 0,02 m a celá trasa musí zůstat v rozsahu výkresu.':'Zkontroluj souřadnice a rozměry prvku.';
       return;
     }
+    if(shape==='point' && next.p.x===round(e.p.x,.001) && next.p.y===round(e.p.y,.001)) next.p=e.p;
+    const moved=shape==='point' && distance(e.p,next.p)>1e-7;
     if(wallSwitch(next)) {
-      const samePosition=next.p.x===round(e.p.x,.001) && next.p.y===round(e.p.y,.001);
-      if(samePosition) next.p=e.p;
-      if(!samePosition || !wallSwitch(e)) {
+      if(moved || !wallSwitch(e)) {
         const error=installationPlacementError(next,getFloor());
         if(error) {$('installationError').textContent=error;return;}
       }
+    }
+    const routes=moved?moveConnectedRoutes(e,next.p,getFloor()):[];
+    if(routes.some(([route,points])=>!validInstallation({...route,points}))) {
+      $('installationError').textContent='Připojená trasa musí mít úseky dlouhé alespoň 0,02 m a zůstat v rozsahu výkresu.';
+      return;
     }
     const color=form.elements.namedItem('circuitColor')?.value;
     commit(()=>{
       if(e.system==='electricity') saveCircuitColor(next.circuit,color);
       Object.assign(e,next);
+      for(const [route,points] of routes) route.points=points;
     });
   };
   $('deleteInstallation').onclick=deleteSelection;
@@ -738,9 +878,16 @@ function insertRouteVertex(route,segment) {
   }
   const points=route.points.slice();
   points.splice(segment.index,0,segment.point);
-  if(!validInstallation({...route,points})) return;
+  const pointHeights=route.pointHeights?.slice()??null;
+  if(pointHeights) {
+    const path=installationRoutePath(route,0),a=path[segment.index-1],b=path[segment.index];
+    const fraction=distance(route.points[segment.index-1],segment.point)/distance(route.points[segment.index-1],route.points[segment.index]);
+    const left=pointHeights[segment.index-1],right=pointHeights[segment.index];
+    pointHeights.splice(segment.index,0,left!=null || right!=null?round(a[2]+(b[2]-a[2])*fraction,.001):null);
+  }
+  if(!validInstallation({...route,points,pointHeights})) return;
   selection={type:'installation',id:route.id};
-  commit(()=>{route.points=points;});
+  commit(()=>Object.assign(route,{points,pointHeights}));
 }
 function installationPointAt(p,scale,entities) {
   const glyphScale=markerScale(planView.zoom),tol=7/scale;
@@ -780,10 +927,11 @@ function installationRouteAt(p,tolerance,entities) {
   return hit;
 }
 const loopColors=['#08766e','#4f56a2','#a64422','#7b458a','#386b35','#28628e'];
-function drawInstallationArea(e,tx,active,preview=false) {
+function drawInstallationArea(e,tx,active,preview=false,floor=null) {
   const a=tx.p(point(Math.min(e.a.x,e.b.x),Math.min(e.a.y,e.b.y)));
   const width=Math.abs(e.a.x-e.b.x)*tx.s,height=Math.abs(e.a.y-e.b.y)*tx.s;
-  if(a.x+width<0 || a.y+height<0 || a.x>tx.w || a.y>tx.h) return;
+  const manifold=floor && heatingManifold(e,floor);
+  if(!manifold && (a.x+width<0 || a.y+height<0 || a.x>tx.w || a.y>tx.h)) return;
   ctx.save();
   ctx.strokeStyle='#08786c';
   ctx.fillStyle=active?'#25ab9428':'#25ab9416';
@@ -792,7 +940,7 @@ function drawInstallationArea(e,tx,active,preview=false) {
   ctx.fillRect(a.x,a.y,width,height);
   ctx.strokeRect(a.x,a.y,width,height);
   if (!preview) {
-    const r=heatingLoops(e);
+    const r=heatingLoops(e,manifold);
     if (!r.error && r.step*tx.s>=2.5) {
       ctx.save();
       ctx.translate(a.x,a.y);
@@ -813,8 +961,23 @@ function drawInstallationArea(e,tx,active,preview=false) {
       });
       ctx.restore();
     }
+    if(!r.error && manifold) {
+      ctx.setLineDash([4,3]);
+      for(const [i,loop] of r.loops.entries()) {
+        ctx.strokeStyle=loopColors[i%loopColors.length];
+        for(const path of loop.leads) {
+          const [from,bend,to]=path.map(([x,y])=>tx.p(point(x,y)));
+          ctx.beginPath();
+          ctx.moveTo(from.x,from.y);
+          ctx.lineTo(bend.x,bend.y);
+          ctx.lineTo(to.x,to.y);
+          ctx.stroke();
+        }
+      }
+      ctx.setLineDash([]);
+    }
     const label=r.error?'Upravit smyčky':(e.name?e.name+' · ':'')+r.loops.length+' '+(r.loops.length===1?'smyčka':r.loops.length<=4?'smyčky':'smyček');
-    if(width>55 && height>19) {
+    if(networkLabelsVisible() && width>55 && height>19) {
       ctx.fillStyle='#f7faf8ee';
       ctx.font='600 11px system-ui';
       ctx.textBaseline='top';
@@ -871,7 +1034,7 @@ function drawInstallationRoute(e,tx,active,preview=false) {
     for(const p of points) {ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();}
   }
   const label=[installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
-  const placement=label && !preview?routeLabelPlacement(points):null;
+  const placement=networkLabelsVisible() && label && !preview?routeLabelPlacement(points):null;
   if(placement) {
     const scale=markerScale(tx.zoom);
     ctx.translate(placement.center.x,placement.center.y);
@@ -926,7 +1089,7 @@ function drawInstallationPoint(e,tx,active) {
     ctx.restore();
   }
   const label=[e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
-  if(label) {
+  if(networkLabelsVisible() && label) {
     ctx.fillStyle=color;
     ctx.font='600 '+11*scale+'px system-ui';
     ctx.textAlign='left';
@@ -974,6 +1137,32 @@ function rotateInstallationShortcut(step) {
   }
   return false;
 }
+function drawRouteLinks(f,tx,entities) {
+  const shown=new Map(entities.map(e=>[e.id,e]));
+  for(const {e,floor,end,target} of projectRouteLinks(project.floors)) {
+    if(!networkVisible(e.system) || f.z<floor.z || f.z>target.floor.z) continue;
+    const lower=shown.get(e.id)??e,upper=shown.get(target.e.id)??target.e;
+    const [a,b]=[lower.points[endpointIndex(lower,end)],upper.points[endpointIndex(upper,target.end)]];
+    const isUpper=f===target.floor,isLower=f===floor;
+    const pos=tx.p(isUpper?b:a);
+    ctx.save();
+    ctx.strokeStyle=ctx.fillStyle=installationInk(lower);
+    ctx.lineWidth=1.6;
+    if(isUpper && distance(a,b)>1e-7) {
+      ctx.setLineDash([4,3]);
+      line(tx.p(a),pos);
+      ctx.setLineDash([]);
+    }
+    ctx.beginPath();
+    ctx.arc(pos.x,pos.y,7,0,2*Math.PI);
+    ctx.stroke();
+    ctx.font='700 11px system-ui';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(isLower?'↑':isUpper?'↓':'↕',pos.x,pos.y);
+    ctx.restore();
+  }
+}
 function drawInstallations(f,tx,drag,chosen,interactive) {
   const connected=new Map(drag?.routes);
   const entities=installationOn(f).filter(e=>networkVisible(e.system)).map(e=>{
@@ -981,8 +1170,9 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
     return connected.has(e)?{...e,points:connected.get(e)}:e;
   });
   for(const [shape,draw] of [['area',drawInstallationArea],['route',drawInstallationRoute],['point',drawInstallationPoint]]) {
-    for (const e of entities) if(installationType(e)[1]===shape) draw(e,tx,chosen?.id===e.id);
+    for (const e of entities) if(installationType(e)[1]===shape) draw(e,tx,chosen?.id===e.id,false,f);
   }
+  drawRouteLinks(f,tx,entities);
   if(!interactive) return;
   if(tool==='select') {
     const e=entities.find(e=>e.id===chosen?.id);
@@ -1011,6 +1201,10 @@ function drawRouteHandles(route,tx) {
   ctx.strokeStyle=installationInk(route);
   ctx.fillStyle='#fff';
   ctx.lineWidth=1.8;
+  const showNumbers=$('routePointHeights')?.open;
+  ctx.font='700 11px system-ui';
+  ctx.textAlign='left';
+  ctx.textBaseline='bottom';
   route.points.forEach((p,i)=>{
     const at=tx.p(p);
     if(i===0 || i===last) {
@@ -1021,6 +1215,15 @@ function drawRouteHandles(route,tx) {
       ctx.arc(at.x,at.y,4.5,0,Math.PI*2);
       ctx.fill();
       ctx.stroke();
+    }
+    if(showNumbers) {
+      ctx.save();
+      ctx.strokeStyle='#fff';
+      ctx.lineWidth=3;
+      ctx.strokeText(String(i+1),at.x+7,at.y-5);
+      ctx.fillStyle=installationInk(route);
+      ctx.fillText(String(i+1),at.x+7,at.y-5);
+      ctx.restore();
     }
   });
   ctx.restore();

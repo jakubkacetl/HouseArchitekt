@@ -57,7 +57,7 @@ function drawPaperLegend(context,entries,left,y,width) {
     context.fillText(entry.label,x+35,lineY,columnWidth-40);
   });
 }
-function makePrintSheet() {
+function makePrintSheet(f=getFloor(),isModel=view==='3d') {
   const canvas=document.createElement('canvas');
   const {width,height,density,margin}=paper;
   canvas.width=width*density;
@@ -66,7 +66,6 @@ function makePrintSheet() {
   context.scale(density,density);
   context.fillStyle='#fff';
   context.fillRect(0,0,width,height);
-  const f=getFloor(), isModel=view==='3d';
   const floorLabel=isModel && $('showAllFloors').checked?'Všechna podlaží':f.name+' · '+elevation(f.z);
   const viewLabel=isModel?'3D model':'2D půdorys';
   context.fillStyle='#172f2c';
@@ -111,7 +110,7 @@ function makePrintSheet() {
   drawPaperLegend(context,legend,margin+legendInset,artTop+artH+16,artW-legendInset);
   return canvas;
 }
-function pdfFromJpeg(jpeg,pixelWidth,pixelHeight) {
+function pdfFromJpegs(pages) {
   const {width,height}=a4;
   const encoder=new TextEncoder(), parts=[], offsets=[];
   let position=0;
@@ -130,14 +129,18 @@ function pdfFromJpeg(jpeg,pixelWidth,pixelHeight) {
   append('%PDF-1.4\n');
   append(new Uint8Array([37,226,227,207,211,10]));
   object('<< /Type /Catalog /Pages 2 0 R >>');
-  object('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+
-    '] /Resources << /XObject << /Drawing 4 0 R >> >> /Contents 5 0 R >>');
-  object('<< /Type /XObject /Subtype /Image /Width '+pixelWidth+' /Height '+pixelHeight+
-    ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n',
-  jpeg,'\nendstream');
-  const content='q\n'+width+' 0 0 '+height+' 0 0 cm\n/Drawing Do\nQ\n';
-  object('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
+  const pageIds=pages.map((_,i)=>3+3*i);
+  object('<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+pages.length+' >>');
+  for(const [i,{jpeg,pixelWidth,pixelHeight}] of pages.entries()) {
+    const id=pageIds[i];
+    object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+
+      '] /Resources << /XObject << /Drawing '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');
+    object('<< /Type /XObject /Subtype /Image /Width '+pixelWidth+' /Height '+pixelHeight+
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n',
+    jpeg,'\nendstream');
+    const content='q\n'+width+' 0 0 '+height+' 0 0 cm\n/Drawing Do\nQ\n';
+    object('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
+  }
 
   const startXref=position;
   append('xref\n0 '+(offsets.length+1)+'\n0000000000 65535 f \n');
@@ -146,7 +149,7 @@ function pdfFromJpeg(jpeg,pixelWidth,pixelHeight) {
   return new Blob(parts,{type:'application/pdf'});
 }
 function initPrint() {
-  const sheet=$('printSheet'),pdfButton=$('exportPdf');
+  const sheet=$('printSheet'),pdfButton=$('exportPdf'),floorsButton=$('exportFloorsPdf');
   function preparePrint() {sheet.replaceChildren(makePrintSheet());}
   addEventListener('beforeprint',()=>{
     if (!sheet.firstElementChild) preparePrint();
@@ -162,20 +165,33 @@ function initPrint() {
       toast('Výkres se nepodařilo připravit pro tisk.');
     }
   };
-  pdfButton.onclick=async()=>{
+  async function exportPdf(allFloors) {
     setMenu(false);
-    pdfButton.disabled=true;
+    pdfButton.disabled=floorsButton.disabled=true;
     try {
       const viewName=view==='3d' && $('showAllFloors').checked?'všechna podlaží':getFloor().name;
-      const name=projectFilename(project.name+' - '+viewName+' - '+view.toUpperCase())+'.pdf';
-      const canvas=makePrintSheet();
-      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
-      if(!jpeg) throw new Error('Chybí obrázek výkresu.');
-      downloadFile(pdfFromJpeg(jpeg,canvas.width,canvas.height),name);
+      const suffix=allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
+      const name=projectFilename(project.name+' - '+suffix)+'.pdf';
+      const floors=allFloors?orderedFloors(project.floors):[getFloor()];
+      const pages=[],source=project,revision=meshRevision;
+      const layerState=JSON.stringify(drawingLayers);
+      for(const f of floors) {
+        if(source!==project || revision!==meshRevision || layerState!==JSON.stringify(drawingLayers)) {
+          throw new Error('Výkres byl během exportu změněn.');
+        }
+        const canvas=makePrintSheet(f,!allFloors && view==='3d');
+        const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
+        if(!jpeg) throw new Error('Chybí obrázek výkresu.');
+        pages.push({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height});
+        canvas.width=canvas.height=0;
+      }
+      downloadFile(pdfFromJpegs(pages),name);
     } catch {
       toast('Výkres se nepodařilo uložit jako PDF.');
     } finally {
-      pdfButton.disabled=false;
+      pdfButton.disabled=floorsButton.disabled=false;
     }
-  };
+  }
+  pdfButton.onclick=()=>exportPdf(false);
+  floorsButton.onclick=()=>exportPdf(true);
 }

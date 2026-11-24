@@ -262,7 +262,7 @@ function renderProperties() {
   const f=getFloor(), current=selected();
   if (!current) {
     const outlineNote=f.walls.length && !floorOutline(f).length
-      ? '<p class="form-note">Pro zobrazení stropu ve 3D uzavři obvod podlaží zdmi bez vnitřních zalomení obvodu.</p>' : '';
+      ? '<p class="form-note">Pro zobrazení stropu ve 3D uzavři obvod podlaží navazujícími zdmi.</p>' : '';
     $('properties').innerHTML='<strong class="inspector-title">'+escapeHtml(f.name)+'</strong>'+
       floorLevelsMarkup(f)+outlineNote+'<div class="form-actions"><button id="editCurrentFloor" class="secondary">Upravit podlaží</button>'+
       '<button id="editCeiling" class="secondary">Skladba stropu</button><button id="showLevels" class="secondary">Výšky podlah</button></div>';
@@ -383,7 +383,11 @@ function deleteSelection() {
   const {entity,w,f}=current;
   const listByType={wall:f.walls,dimension:f.dimensions,stair:stairsOn(f),installation:installationOn(f),chimney:chimneysOn(f)};
   const list=listByType[selection.type]??w.openings;
-  commit(()=>{list.splice(list.indexOf(entity),1);selection=null;});
+  commit(()=>{
+    list.splice(list.indexOf(entity),1);
+    if(selection.type==='installation') removeInstallationReferences(new Set([entity.id]));
+    selection=null;
+  });
 }
 let dialogHandler;
 function openDialog(title,fields,button,onSubmit,extra='') {
@@ -455,6 +459,9 @@ function calculatedLevels(anchor) {
 function stairLevelsValid(levels) {
   return project.floors.every(f=>stairsOn(f).every(s=>levels.get(s.toFloorId)>levels.get(f.id)));
 }
+function routeLevelsValid(levels) {
+  return projectRouteLinks(project.floors).every(({floor,target})=>levels.get(target.floor.id)>levels.get(floor.id));
+}
 function levelsDialog(anchor) {
   const levels=calculatedLevels(anchor);
   const rows=orderedFloors(project.floors).map(f=>'<tr><th scope="row">'+escapeHtml(f.name)+'</th><td>'+elevation(f.z)+
@@ -466,6 +473,7 @@ function levelsDialog(anchor) {
     '<th>Skladba nad</th><th>Vypočtená</th></tr></thead><tbody>'+rows+'</tbody></table></div>','Použít vypočtené úrovně',()=>{
       if ([...levels.values()].some(z=>!finite(z,-500,500))) return 'Vypočtená úroveň musí být v rozsahu −500 až +500 m.';
       if (!stairLevelsValid(levels)) return 'Přepočet by umístil cílové podlaží některého schodiště příliš nízko.';
+      if (!routeLevelsValid(levels)) return 'Přepočet by změnil pořadí podlaží propojených trasou sítě.';
       if (project.floors.some(f=>f.z!==levels.get(f.id))) commit(()=>{
         for (const f of project.floors) f.z=levels.get(f.id);
       });
@@ -481,8 +489,10 @@ function floorDialog(f) {
     const name=data.get('name').trim(),z=Number(data.get('z')),height=Number(data.get('height'));
     if (!name) return 'Zadej název podlaží.';
     if (f?.walls.some(w=>w.openings.some(o=>o.sill+o.height>wallHeight(w,{height})+.00001))) return 'Některý otvor je vyšší než zadaná výška stěny.';
-    if (f && !stairLevelsValid(new Map(project.floors.map(item=>[item.id,item===f?z:item.z])))) {
-      return 'Cílové podlaží schodiště musí zůstat výše než jeho začátek.';
+    if(f) {
+      const levels=new Map(project.floors.map(item=>[item.id,item===f?z:item.z]));
+      if(!stairLevelsValid(levels)) return 'Cílové podlaží schodiště musí zůstat výše než jeho začátek.';
+      if(!routeLevelsValid(levels)) return 'Změna by obrátila pořadí podlaží propojených trasou sítě.';
     }
     commit(()=>{
       if (f) Object.assign(f,{name,z,height});
@@ -494,6 +504,7 @@ function floorDialog(f) {
     openDialog('Smazat podlaží?', '<p class="form-note">Odstraní se podlaží '+escapeHtml(f.name)+' včetně prvků a všech schodišť, která do něj vedou.</p>', 'Smazat',()=>{
       commit(()=>{
         project.floors=project.floors.filter(item=>item!==f);
+        removeInstallationReferences(new Set(installationOn(f).map(e=>e.id)));
         for (const item of project.floors) if (item.stairs) item.stairs=item.stairs.filter(s=>s.toFloorId!==f.id);
         if (project.active===f.id) {project.active=getFloor().id;selection=null;cancelDraft();resetPlan();}
       });
@@ -601,6 +612,8 @@ function readDrawingLayers() {
 }
 const drawingLayers=readDrawingLayers();
 const dimensionsVisible=()=>$('showDimensions').checked;
+const networkLabelsVisible=()=>$('showNetworkLabels').checked;
+$('showNetworkLabels').checked=drawingLayers.networkLabels!==false;
 const dimensionSystem=()=>workspaceMode==='networks'?$('installationSystem').value:null;
 const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>!d.system || networkVisible(d.system)):[];
 $('showDimensions').checked=drawingLayers.dimensions!==false;
@@ -644,6 +657,7 @@ for(const [id,mode] of Object.entries(workspaceModes)) $(id).onclick=()=>{
   refreshControls();
   $(id).closest('.left').scrollTop=0;
 };
+$('showNetworkLabels').onchange=event=>changeDrawingLayer('networkLabels',event.currentTarget);
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
 document.addEventListener('click',event=>{
   if(!event.target.closest('#installationVisibility')) $('installationVisibility').open=false;
@@ -763,6 +777,11 @@ function bounds2(f,{doorSwing=false}={}) {
   for (const c of chimneysOn(f)) points.push(c.a,c.b);
   for (const e of installationOn(f)) {
     if (networkVisible(e.system)) points.push(...installationBounds(e));
+  }
+  for(const {e,floor,end,target} of projectRouteLinks(project.floors)) {
+    if(!networkVisible(e.system) || f.z<floor.z || f.z>target.floor.z) continue;
+    points.push(e.points[endpointIndex(e,end)]);
+    if(f===target.floor) points.push(target.e.points[endpointIndex(target.e,target.end)]);
   }
   if (!points.length) return {minX:0,maxX:10,minY:0,maxY:6};
   return points.reduce((b,p)=>({
@@ -1613,18 +1632,89 @@ function hull(points) {
   }
   return half(sorted).concat(half(sorted.reverse()));
 }
+function polygonArea(points) {
+  return points.reduce((area,p,i)=>area+turn(points[0],p,points[(i+1)%points.length])/2,0);
+}
 function floorOutline(f) {
-  // Infer a slab only when the outermost wall endpoints form a closed convex outline.
-  const footprint=hull(f.walls.flatMap(w=>[w.a,w.b]));
-  for(let i=0;i<footprint.length;i++) {
-    const a=footprint[i],b=footprint[(i+1)%footprint.length],u=unit(a,b);
-    const ranges=f.walls.filter(w=>Math.abs(turn(a,b,w.a))<.0001 && Math.abs(turn(a,b,w.b))<.0001)
-      .map(w=>[w.a,w.b].map(p=>(p.x-a.x)*u.x+(p.y-a.y)*u.y).sort((a,b)=>a-b)).sort((a,b)=>a[0]-b[0]);
-    let covered=0;
-    for(const [start,end] of ranges) if(start<=covered+.0001) covered=Math.max(covered,end);
-    if(covered<distance(a,b)-.0001) return [];
+  const tolerance=1e-6;
+  const nodes=new Map();
+  const node=p=>{
+    const key=Math.round(p.x/tolerance)+','+Math.round(p.y/tolerance);
+    if(!nodes.has(key)) nodes.set(key,{p,neighbors:new Set(),visited:new Set()});
+    return nodes.get(key);
+  };
+  const walls=f.walls.map(({a,b})=>({a,b,u:unit(a,b),length:distance(a,b),nodes:new Set([node(a),node(b)])}));
+  const addOnWall=(wall,p)=>{
+    const dx=p.x-wall.a.x,dy=p.y-wall.a.y;
+    const along=dx*wall.u.x+dy*wall.u.y;
+    if(along>=-tolerance && along<=wall.length+tolerance &&
+      Math.abs(dx*wall.u.y-dy*wall.u.x)<tolerance) wall.nodes.add(node(p));
+  };
+  for(const [i,w] of walls.entries()) {
+    for(let j=0;j<i;j++) {
+      const v=walls[j];
+      if(Math.max(w.a.x,w.b.x)+tolerance<Math.min(v.a.x,v.b.x) || Math.max(v.a.x,v.b.x)+tolerance<Math.min(w.a.x,w.b.x) ||
+        Math.max(w.a.y,w.b.y)+tolerance<Math.min(v.a.y,v.b.y) || Math.max(v.a.y,v.b.y)+tolerance<Math.min(w.a.y,w.b.y)) continue;
+      const intersection=routeLineIntersection(w.a,w.u,v.a,v.u);
+      for(const p of intersection?[intersection]:[v.a,v.b]) addOnWall(w,p);
+      for(const p of intersection?[intersection]:[w.a,w.b]) addOnWall(v,p);
+    }
   }
-  return footprint.length>=3?footprint:[];
+  for(const wall of walls) {
+    const along=({p})=>(p.x-wall.a.x)*wall.u.x+(p.y-wall.a.y)*wall.u.y;
+    const list=[...wall.nodes].sort((a,b)=>along(a)-along(b));
+    for(let i=1;i<list.length;i++) {
+      list[i-1].neighbors.add(list[i]);
+      list[i].neighbors.add(list[i-1]);
+    }
+  }
+  for(const n of nodes.values()) {
+    const angle=({p})=>Math.atan2(p.y-n.p.y,p.x-n.p.x);
+    n.edges=[...n.neighbors].sort((a,b)=>angle(a)-angle(b));
+  }
+  let outline=[],largest=0;
+  for(const start of nodes.values()) {
+    for(const first of start.edges) {
+      if(start.visited.has(first)) continue;
+      const loop=[],indices=new Map();
+      let from=start,to=first;
+      while(!from.visited.has(to)) {
+        from.visited.add(to);
+        if(indices.has(from)) {
+          const cycle=loop.splice(indices.get(from));
+          for(const n of cycle) indices.delete(n);
+          const polygon=cycle.map(n=>n.p);
+          const area=-polygonArea(polygon);
+          if(area>largest) {largest=area;outline=polygon.reverse();}
+        }
+        indices.set(from,loop.length);
+        loop.push(from);
+        const edges=to.edges;
+        [from,to]=[to,edges[(edges.indexOf(from)+edges.length-1)%edges.length]];
+      }
+      const polygon=loop.map(n=>n.p);
+      const area=-polygonArea(polygon);
+      if(area>largest) {largest=area;outline=polygon.reverse();}
+    }
+  }
+  return largest>tolerance?outline:[];
+}
+function outlinePieces(outline) {
+  if(!outline.length) return [];
+  const polygon=outline.filter((p,i)=>Math.abs(turn(outline.at(i-1),p,outline[(i+1)%outline.length]))>1e-9);
+  if(polygon.every((p,i)=>turn(polygon.at(i-1),p,polygon[(i+1)%polygon.length])>=0)) return [polygon];
+  const pieces=[];
+  while(polygon.length>3) {
+    const ear=polygon.findIndex((b,i)=>{
+      const a=polygon.at(i-1),c=polygon[(i+1)%polygon.length];
+      return turn(a,b,c)>1e-9 && !polygon.some(p=>p!==a && p!==b && p!==c &&
+        turn(a,b,p)>=-1e-9 && turn(b,c,p)>=-1e-9 && turn(c,a,p)>=-1e-9);
+    });
+    if(ear<0) return [];
+    pieces.push([polygon.at(ear-1),polygon[ear],polygon[(ear+1)%polygon.length]]);
+    polygon.splice(ear,1);
+  }
+  return [...pieces,polygon];
 }
 function prismMesh(faces,polygon,bottomZ,topZ,color) {
   const top=polygon.map(p=>vertex(p.x,p.y,topZ));
@@ -1693,15 +1783,15 @@ function slabMesh(faces,f,outline,visibleOutlines,ceilings) {
   if(!outline.length) return;
   const incoming=incomingStairs(f).map(stairCorners);
   const matchingStacks=[...ceilings].filter(([lower,layers])=>lower.z<f.z && Math.abs(layers.at(-1).top-f.z)<.001)
-    .map(([lower])=>visibleOutlines.get(lower));
+    .flatMap(([lower])=>visibleOutlines.get(lower));
   const floorBottom=f.z-defaultSlabThickness;
-  const basePieces=cutSlab([outline],[...incoming,...matchingStacks,...chimneyCuts(floorBottom,f.z)]);
+  const basePieces=cutSlab(outline,[...incoming,...matchingStacks,...chimneyCuts(floorBottom,f.z)]);
   for(const polygon of basePieces) prismMesh(faces,polygon,floorBottom,f.z,colors.slab);
   const slabs=ceilings.get(f);
   if(!slabs) return;
   const outgoing=stairsOn(f).map(stairCorners);
   for(const {bottom,top,color} of slabs) {
-    const pieces=cutSlab([outline],[...outgoing,...chimneyCuts(bottom,top)]);
+    const pieces=cutSlab(outline,[...outgoing,...chimneyCuts(bottom,top)]);
     for(const polygon of pieces) prismMesh(faces,polygon,bottom,top,color);
   }
 }
@@ -1723,7 +1813,7 @@ function scene() {
   if(meshCache?.signature===signature && meshCache.project===project && meshCache.revision===meshRevision) return meshCache;
   const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
   const faces=[];
-  const outlines=new Map(floors.map(f=>[f,floorOutline(f)]));
+  const outlines=new Map(floors.map(f=>[f,outlinePieces(floorOutline(f))]));
   const ceilings=new Map(showCeilings?[...outlines].filter(([,outline])=>outline.length)
     .map(([f])=>[f,ceilingSlabs(f)]):[]);
   const include=(p,margin=0)=>{
@@ -1893,7 +1983,25 @@ function visibleNetworkMesh(floors,systems) {
     for(const e of installationOn(f)) {
       if(!systems.has(e.system)) continue;
       installations.push(e);
-      installationMesh(faces,e,f.z);
+      installationMesh(faces,e,f);
+    }
+  }
+  for(const {e,floor,end,target} of projectRouteLinks(project.floors)) {
+    if(!systems.has(e.system)) continue;
+    const [from,bend,to]=linkedRoutePath(e,floor,end,target);
+    const radius=routeRadius(e),color=installationMeshColor(installationInk(e));
+    if(floors.length===project.floors.length) {
+      installationTube(faces,[from,bend],radius,color);
+      installationTube(faces,[bend,to],radius,color);
+      continue;
+    }
+    for(const f of floors) {
+      if(f.z<floor.z || f.z>target.floor.z) continue;
+      const lower=f===floor?from[2]:f.z,upper=f===target.floor?bend[2]:nextFloor(f).z;
+      const min=Math.max(Math.min(from[2],bend[2]),Math.min(lower,upper));
+      const max=Math.min(Math.max(from[2],bend[2]),Math.max(lower,upper));
+      if(max-min>1e-9) installationTube(faces,[vertex(from[0],from[1],min),vertex(from[0],from[1],max)],radius,color);
+      if(f===target.floor) installationTube(faces,[bend,to],radius,color);
     }
   }
   for(const {vertices} of faces) {

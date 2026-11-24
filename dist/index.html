@@ -27,6 +27,7 @@
       <button id="exportProject" data-icon-before="download">Stáhnout projekt JSON</button>
       <button id="printView" data-icon-before="print">Vytisknout výkres</button>
       <button id="exportPdf" data-icon-before="download">Stáhnout výkres PDF</button>
+      <button id="exportFloorsPdf" data-icon-before="download">Stáhnout půdorysy všech podlaží (PDF)</button>
     </div>
     <input type="file" id="fileInput" accept=".json,application/json" hidden>
   </div>
@@ -103,6 +104,7 @@
         <label class="toolbar-check"><input id="showAllFloors" type="checkbox"> Všechna podlaží</label>
         <label class="toolbar-check"><input id="showHiddenNetworks" type="checkbox"> Sítě skrz konstrukce</label>
       </div>
+      <label class="toolbar-check"><input id="showNetworkLabels" type="checkbox" checked> Popisky sítí</label>
       <label class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
     </div>
     <div class="viewport" id="viewport">

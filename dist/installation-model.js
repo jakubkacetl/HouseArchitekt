@@ -28,32 +28,53 @@ function defaultInstallationElevation(e,shape) {
 function installationMeshColor(hex) {
   return [1,3,5].map(i=>Number.parseInt(hex.slice(i,i+2),16)/255);
 }
-function installationRoutePath(e,floorZ,radius) {
+const routeRadius=e=>(e.size??routeDiameters[e.system])/2000;
+const endpointIndex=(e,end)=>end==='start'?0:e.points.length-1;
+const spatialDistance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const spatialLength=path=>path.reduce((sum,p,i)=>sum+(i?spatialDistance(p,path[i-1]):0),0);
+const drainAxisOffset=e=>routeRadius(e)/Math.hypot(1,e.slope/100);
+function installationRoutePath(e,floorZ) {
   const grade=e.system==='drain'?e.slope/100:0;
   const start=e.system==='drain'
-    ?(e.invert??defaultInstallationElevation(e,'route'))+radius/Math.hypot(1,grade)
+    ?(e.invert??defaultInstallationElevation(e,'route'))+drainAxisOffset(e)
     :e.mountHeight??defaultInstallationElevation(e,'route');
   let run=0;
   return e.points.map((p,i)=>{
-    if(i && e.system==='drain') run+=distance(e.points[i-1],p);
-    return vertex(p.x,p.y,floorZ+start-run*grade);
+    if(i && grade) run+=distance(e.points[i-1],p);
+    return vertex(p.x,p.y,floorZ+(e.pointHeights?.[i]??start-run*grade));
   });
 }
-function installationTube(faces,path,radius,color,grade=0) {
+function routeWithDeviceDrops(e,f,path=installationRoutePath(e,f.z)) {
+  const devices=installationOn(f).filter(item=>item.system===e.system && installationPoint(item));
+  const connection=([x,y])=>{
+    const candidates=devices.filter(item=>distance(item.p,point(x,y))<1e-7);
+    const target=candidates.find(item=>item.circuit && circuitKey(item.circuit)===circuitKey(e.circuit))??candidates[0];
+    return target?vertex(x,y,f.z+(target.mountHeight??defaultInstallationElevation(target,'point'))):null;
+  };
+  const start=connection(path[0]),end=connection(path.at(-1));
+  return [...(start?[start]:[]),...path,...(end?[end]:[])];
+}
+function linkedRoutePath(e,f,end,target) {
+  const from=installationRoutePath(e,f.z)[endpointIndex(e,end)];
+  const to=installationRoutePath(target.e,target.floor.z)[endpointIndex(target.e,target.end)];
+  // If an endpoint is moved, keep the riser over its lower anchor and bridge the offset upstairs.
+  return [from,vertex(from[0],from[1],to[2]),to];
+}
+function installationTube(faces,path,radius,color) {
   const sides=8;
-  const rings=path.map(([x,y,z],i)=>{
-    const from=path[Math.max(0,i-1)],to=path[Math.min(path.length-1,i+1)];
-    const dx=to[0]-from[0],dy=to[1]-from[1];
-    // At a reversal, use the incoming segment to keep the ring defined.
-    const horizontal=Math.hypot(dx,dy);
-    const ux=horizontal?dx/horizontal:(x-from[0])/Math.hypot(x-from[0],y-from[1]);
-    const uy=horizontal?dy/horizontal:(y-from[1])/Math.hypot(x-from[0],y-from[1]);
-    const slope=-Math.atan(grade);
+  const points=path.filter((p,i)=>!i || spatialDistance(p,path[i-1])>1e-9);
+  if(points.length<2) return;
+  const rings=points.map(([x,y,z],i)=>{
+    const from=points[Math.max(0,i-1)],to=points[Math.min(points.length-1,i+1)];
+    let dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2];
+    if(Math.hypot(dx,dy,dz)<1e-9) [dx,dy,dz]=[x-from[0],y-from[1],z-from[2]];
+    const length=Math.hypot(dx,dy,dz),horizontal=Math.hypot(dx,dy);
+    const [ux,uy]=horizontal>1e-9?[dx/horizontal,dy/horizontal]:[1,0];
     return Array.from({length:sides},(_,j)=>{
       const angle=j*2*Math.PI/sides;
       const lateral=Math.cos(angle)*radius,vertical=Math.sin(angle)*radius;
-      return vertex(x-uy*lateral-ux*Math.sin(slope)*vertical,
-        y+ux*lateral-uy*Math.sin(slope)*vertical,z+Math.cos(slope)*vertical);
+      return vertex(x-uy*lateral-ux*(dz/length)*vertical,
+        y+ux*lateral-uy*(dz/length)*vertical,z+(horizontal/length)*vertical);
     });
   });
   face(faces,rings[0].slice().reverse(),color);
@@ -65,12 +86,14 @@ function installationTube(faces,path,radius,color,grade=0) {
     }
   }
 }
-function heatingMesh(faces,e,floorZ,radius) {
-  const layout=heatingLoops(e);
+function heatingMesh(faces,e,f,radius) {
+  const layout=heatingLoops(e,heatingManifold(e,f));
   if(layout.error) return;
-  const x=Math.min(e.a.x,e.b.x),y=Math.min(e.a.y,e.b.y);
-  const z=floorZ+(e.mountHeight??defaultInstallationElevation(e,'area'));
-  const toWorld=(along,across)=>e.direction==='x'?vertex(x+along,y+across,z):vertex(x+across,y+along,z);
+  const z=f.z+(e.mountHeight??defaultInstallationElevation(e,'area'));
+  const toWorld=(along,across)=>{
+    const p=heatingCoordinates(e,along,across);
+    return vertex(p.x,p.y,z);
+  };
   const bendSteps=6;
   for(const [i,loop] of layout.loops.entries()) {
     const start=(loop.first+.5)*layout.step,turnRadius=layout.radius;
@@ -85,10 +108,15 @@ function heatingMesh(faces,e,floorZ,radius) {
         path.push(toWorld(along+(right?1:-1)*turnRadius*Math.sin(angle),across+turnRadius*(1-Math.cos(angle))));
       }
     }
-    installationTube(faces,path,radius,installationMeshColor(loopColors[i%loopColors.length]));
+    const color=installationMeshColor(loopColors[i%loopColors.length]);
+    installationTube(faces,path,radius,color);
+    for(const lead of loop.leads??[]) {
+      installationTube(faces,lead.map(([x,y,z])=>vertex(x,y,z+f.z)),radius,color);
+    }
   }
 }
-function installationMesh(faces,e,floorZ) {
+function installationMesh(faces,e,f) {
+  const floorZ=f.z;
   const shape=installationType(e)[1];
   const color=installationMeshColor(installationInk(e));
   if(shape==='point') {
@@ -100,7 +128,7 @@ function installationMesh(faces,e,floorZ) {
     return;
   }
   // For drains, use the nominal diameter to approximate the outside of the pipe.
-  const radius=(e.size??routeDiameters[e.system])/2000;
-  if(shape==='area') heatingMesh(faces,e,floorZ,radius);
-  else installationTube(faces,installationRoutePath(e,floorZ,radius),radius,color,e.system==='drain'?e.slope/100:0);
+  const radius=routeRadius(e);
+  if(shape==='area') heatingMesh(faces,e,f,radius);
+  else installationTube(faces,routeWithDeviceDrops(e,f),radius,color);
 }
