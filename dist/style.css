@@ -113,7 +113,8 @@ label.field{display:flex;flex-direction:column;gap:4px;color:#38564e;font-size:1
 .installation-layer span{border-left:3px solid var(--layer-color);padding-left:7px}
 #installationForm>.field-grid+.field-grid{margin-top:9px}
 .route-points,.loop-details{margin:10px 0;font-size:14px}
-.route-points .field-grid{margin-top:8px}
+.route-points .field-grid,.route-segment-title{margin-top:8px}
+.route-segment-title{font-size:13px;color:var(--muted)}
 .loop-details ol{margin:7px 0;padding-left:24px;max-height:240px;overflow:auto}
 .loop-details li{padding:2px 0}
 .loop-details small{color:var(--muted);font-size:.82em}

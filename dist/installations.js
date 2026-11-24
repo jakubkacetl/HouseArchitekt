@@ -160,6 +160,42 @@ function installationCoordinates(prefix,p,label) {
   return numberField(prefix+'x','X '+label+' (m)',p.x,-1000,1000,false,.001)+
     numberField(prefix+'y','Y '+label+' (m)',p.y,-1000,1000,false,.001);
 }
+function routeSegments(points) {
+  return points.slice(1).map((p,i)=>{
+    const dx=p.x-points[i].x,dy=p.y-points[i].y;
+    const axis=Math.abs(dy)<1e-9?'x':Math.abs(dx)<1e-9?'y':null;
+    return {dx,dy,axis};
+  });
+}
+function routeSegmentFields(points) {
+  return routeSegments(points).map(({dx,dy,axis},i)=>{
+    const label=(i+1)+'. úsek';
+    if(axis) {
+      const distance=axis==='x'?dx:dy;
+      const direction=axis==='x'?(distance>0?'doprava':'doleva'):(distance>0?'dolů':'nahoru');
+      return grid(numberField('segment'+i,label+' '+direction+' (m)',Math.abs(distance),.02,2000,true,.001));
+    }
+    return '<div class="route-segment-title">'+label+' šikmo</div>'+
+      grid(numberField('segment'+i+'x','Vodorovně (m)',dx,-2000,2000,false,.001)+
+        numberField('segment'+i+'y','Svisle (m)',dy,-2000,2000,false,.001));
+  }).join('');
+}
+function readRouteSegments(points,data) {
+  const change=(key,original)=>{
+    const value=Number(data.get(key));
+    return value===round(original,.001)?0:value-original;
+  };
+  let x=0,y=0;
+  const next=[points[0]];
+  routeSegments(points).forEach(({dx,dy,axis},i)=>{
+    const key='segment'+i;
+    x+=axis==='x'?Math.sign(dx)*change(key,Math.abs(dx)):axis==='y'?0:change(key+'x',dx);
+    y+=axis==='y'?Math.sign(dy)*change(key,Math.abs(dy)):axis==='x'?0:change(key+'y',dy);
+    const original=points[i+1];
+    next.push(x===0 && y===0?original:point(original.x+x,original.y+y));
+  });
+  return next;
+}
 function appendInstallationTypeOptions(select,system,shape) {
   const options=types=>Object.entries(types).filter(([,item])=>item[1]===shape)
     .map(([key,item])=>new Option(item[0],key));
@@ -190,7 +226,7 @@ function installationRead(e,form) {
     ?{circuit:data.get('circuit').trim(),mount:data.get('mount')||null,mountHeight:optional('mountHeight')}
     :{};
   if (shape==='route') {
-    const next={...e,name,type,...electrical,points:e.points.map((_,i)=>readPoint(data,'p'+i))};
+    const next={...e,name,type,...electrical,points:readRouteSegments(e.points,data)};
     if(e.system!=='electricity') next.size=optional('size');
     if(e.system==='drain') Object.assign(next,{slope:value('slope'),invert:optional('invert')});
     return next;
@@ -246,8 +282,9 @@ function renderInstallationProperties(e) {
     if (e.system==='drain') measurements+=numberField('slope','Spád (%)',e.slope,0,100)+
       installationOptional('invert','Dno na začátku vůči podlaze (m)',e.invert,-500,500,.001);
     if (measurements) fields+=grid(measurements);
-    fields+='<details class="route-points"><summary>Souřadnice bodů trasy</summary>'+
-      grid(e.points.map((p,i)=>installationCoordinates('p'+i,p,'bodu '+(i+1))).join(''))+'</details>';
+    fields+='<details class="route-points"><summary>Rozměry úseků trasy</summary>'+
+      routeSegmentFields(e.points)+
+      '<p class="form-note">Rozměry jsou postupně od začátku trasy. Změna posune navazující body. U šikmého úseku znamená záporná hodnota směr doleva nebo nahoru.</p></details>';
   } else {
     let pointFields=installationCoordinates('p',e.p,'polohy')+numberField('angle','Natočení (°)',e.angle??0,0,360,false,.1);
     if(e.system==='electricity') pointFields+=numberField('count','Počet zásuvek',e.count??2,2,5,false,1);
@@ -290,7 +327,7 @@ function renderInstallationProperties(e) {
     const next=installationRead(e,form);
     if(!validInstallation(next)) {
       $('installationError').textContent=shape==='area'?'Rozměry plochy musí být mezi 0,10 m a 80 m.':
-        shape==='route'?'Dva sousední body trasy musí být od sebe alespoň 0,02 m.':'Zkontroluj souřadnice a rozměry prvku.';
+        shape==='route'?'Úsek musí mít alespoň 0,02 m a celá trasa musí zůstat v rozsahu výkresu.':'Zkontroluj souřadnice a rozměry prvku.';
       return;
     }
     commit(()=>Object.assign(e,next));
