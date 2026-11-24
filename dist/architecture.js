@@ -29,9 +29,17 @@ function doorSwingField(o) {
   return '<label class="field wide">Směr otevírání<select name="swing">'+Object.entries(doorSwings).map(([id,label])=>
     '<option value="'+id+'"'+(doorSwing(o)===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
 }
-function cycleDoorSwing(o) {
+function steppedDoorSwing(o,steps) {
   const values=Object.keys(doorSwings);
-  commit(()=>{o.swing=values[(values.indexOf(doorSwing(o))+1)%values.length];});
+  return values[(values.indexOf(doorSwing(o))+steps+values.length)%values.length];
+}
+function cycleDoorSwing(o) {
+  commit(()=>{o.swing=steppedDoorSwing(o,1);});
+}
+function dragDoorSwing(o,center,start,p) {
+  const a=delta2(center,start),b=delta2(center,p);
+  const turns=Math.atan2(cross2(a,b),a.x*b.x+a.y*b.y)/(Math.PI/2);
+  return steppedDoorSwing(o,Math.round(turns));
 }
 function validOpeningVariant(o) {
   if(o.swing!==undefined && (!openingHasDoor(o) || !Object.hasOwn(doorSwings,o.swing))) return false;
@@ -90,22 +98,23 @@ function openingHandles(o,w,tx) {
   const handles=[
     {kind:'left',at:offsetPoint(center,axis,-Math.max(half,10))},
     {kind:'right',at:offsetPoint(center,axis,Math.max(half,10))},
-    {kind:'height',at:offsetPoint(center,normal,-gap)}
+    {kind:openingHasDoor(o)?'size':'height',at:offsetPoint(center,normal,-gap)}
   ];
-  if(openingHasDoor(o)) handles.push({kind:'swing',at:offsetPoint(center,normal,gap)});
+  if(openingHasDoor(o)) handles.push({kind:'swing',at:offsetPoint(center,normal,gap),center});
   return handles;
 }
 function openingHandleAt(p,tx) {
   if(selection?.type!=='door' && selection?.type!=='window') return null;
   const current=selected();
-  return current?openingHandles(current.entity,current.w,tx).find(h=>distance(p,h.at)<=8):null;
+  return current?openingHandles(current.entity,current.w,tx).find(h=>distance(p,h.at)<=(h.kind==='size'?12:9)):null;
 }
 function openingHandleCursor(handle,w) {
   if(handle.kind==='swing') return 'pointer';
   if(handle.kind==='height') return 'ns-resize';
+  if(handle.kind==='size') return 'move';
   return wallThicknessCursor(unit(w.a,w.b));
 }
-function drawOpeningHandles(o,w,tx,activeHandle) {
+function drawOpeningHandles(o,w,tx,activeHandle,activeSize) {
   ctx.save();
   ctx.strokeStyle='#087059';
   ctx.fillStyle='#fff';
@@ -117,14 +126,19 @@ function drawOpeningHandles(o,w,tx,activeHandle) {
       continue;
     }
     ctx.beginPath();
-    ctx.arc(x,y,8,0,2*Math.PI);
+    ctx.arc(x,y,kind==='size'?10:8,0,2*Math.PI);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    if(kind==='height') {
+    if(kind==='height' || kind==='size') {
       ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);
       ctx.moveTo(x-2.5,y-2.5);ctx.lineTo(x,y-5);ctx.lineTo(x+2.5,y-2.5);
       ctx.moveTo(x-2.5,y+2.5);ctx.lineTo(x,y+5);ctx.lineTo(x+2.5,y+2.5);
+      if(kind==='size') {
+        ctx.moveTo(x-6,y);ctx.lineTo(x+6,y);
+        ctx.moveTo(x-3.5,y-2.5);ctx.lineTo(x-6,y);ctx.lineTo(x-3.5,y+2.5);
+        ctx.moveTo(x+3.5,y-2.5);ctx.lineTo(x+6,y);ctx.lineTo(x+3.5,y+2.5);
+      }
     } else {
       ctx.arc(x,y,4,-Math.PI/2,Math.PI);
       ctx.moveTo(x-2.5,y-4);ctx.lineTo(x+2,y-4);ctx.lineTo(x,y-.5);
@@ -132,7 +146,7 @@ function drawOpeningHandles(o,w,tx,activeHandle) {
     ctx.stroke();
   }
   if(activeHandle && activeHandle!=='swing') {
-    const label=meters(activeHandle==='height'?o.height:o.width);
+    const label=meters(activeHandle==='height' || activeSize==='height'?o.height:o.width);
     const {at}=openingHandles(o,w,tx).find(h=>h.kind===activeHandle);
     ctx.font='600 12px system-ui';
     const width=ctx.measureText(label).width;
@@ -187,6 +201,12 @@ function resizeOpening(o,w,f,kind,dx,dy) {
     at=cut;
   }
   return changesAt(at);
+}
+function resizeOpeningFromCenter(o,w,f,change) {
+  const axis=unit(w.a,w.b),shift=change/2;
+  const left=resizeOpening(o,w,f,'left',-axis.x*shift,-axis.y*shift);
+  const right=resizeOpening(o,w,f,'right',axis.x*shift,axis.y*shift);
+  return {width:change>=0?Math.min(left.width,right.width):Math.max(left.width,right.width)};
 }
 function splitWall(f,w,offset) {
   const len=distance(w.a,w.b);

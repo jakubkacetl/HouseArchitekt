@@ -290,7 +290,9 @@ function renderProperties() {
       +numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
     if (type==='window') fields=openingVariantFields(entity)+fields;
     fields+=doorSwingField(entity);
-    note='Čtverce mění šířku. Šipkami nahoru a dolů změníš výšku. U dveří změníš směr otevření kruhovou šipkou nebo klávesou R.';
+    note=openingHasDoor(entity)
+      ?'Krajní čtverce mění šířku. Středový úchyt mění tažením do stran šířku a tažením nahoru či dolů výšku. Kruhovou šipkou nebo klávesou R změníš směr otevírání po 90°.'
+      :'Krajní čtverce mění šířku. Tažením úchytu se svislou šipkou změníš výšku.';
   }
   const title=type==='window'?windowVariants[windowVariant(entity)]:labels[type];
   $('properties').innerHTML='<strong class="inspector-title">'+title+'</strong><form id="propertyForm">'+grid(fields)+
@@ -1024,7 +1026,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   if(tool==='select' && (chosen?.type==='window' || chosen?.type==='door')) {
     const wall=walls.find(w=>w.id===chosen.wallId),opening=wall?.openings.find(o=>o.id===chosen.id);
-    if(opening) drawOpeningHandles(opening,wall,tx,drag?.openingHandle?.kind);
+    if(opening) drawOpeningHandles(opening,wall,tx,drag?.openingHandle?.kind,drag?.openingSizeAxis);
   }
   if (interactive) drawPlanDraft(tx);
   return bar;
@@ -1252,7 +1254,7 @@ function movedOpeningOffset(o,w,f,target) {
 }
 function updateElementDrag(p,event) {
   const {drag,start}=interaction;
-  if (drag.openingHandle?.kind==='swing' || (!drag.changes && distance(p,start)<5)) return;
+  if (!drag.changes && distance(p,start)<5) return;
   if (!drag.changes) {
     selection=drag.selection;
     renderProperties();
@@ -1277,8 +1279,20 @@ function updateElementDrag(p,event) {
   } else if (drag.selection.type==='installation') {
     Object.assign(drag,installationMove(entity,dx,dy));
   } else if (drag.openingHandle) {
-    drag.changes=resizeOpening(entity,w,f,drag.openingHandle.kind,dx,dy);
-    drag.moved=Object.entries(drag.changes).some(([key,value])=>Math.abs(value-entity[key])>1e-8);
+    const {kind,center}=drag.openingHandle;
+    if(kind==='swing') {
+      if(distance(p,center)<5 && drag.changes) return;
+      const swing=distance(p,center)<5?doorSwing(entity):dragDoorSwing(entity,center,start,p);
+      drag.changes={swing};
+      drag.moved=swing!==doorSwing(entity);
+    } else {
+      if(kind==='size') {
+        drag.openingSizeAxis??=Math.abs(dx)>=Math.abs(dy)?'width':'height';
+        drag.changes=drag.openingSizeAxis==='width'
+          ?resizeOpeningFromCenter(entity,w,f,dx):resizeOpening(entity,w,f,'height',dx,dy);
+      } else drag.changes=resizeOpening(entity,w,f,kind,dx,dy);
+      drag.moved=Object.entries(drag.changes).some(([key,value])=>Math.abs(value-entity[key])>1e-8);
+    }
   } else if (drag.thicknessHandle) {
     Object.assign(drag,wallThicknessDrag(w,drag.thicknessHandle.normal,dx,dy));
   } else if (drag.end) {
@@ -1349,7 +1363,7 @@ function releasePlan(e,canceled=false) {
   interaction=null;
   if(!canceled && finishRouteOnClick && e.button===2 && distance(p,start)<routeFinishClickTolerance) {
     finishInstallationRoute();
-  } else if(!canceled && drag?.openingHandle?.kind==='swing' && distance(p,start)<5) {
+  } else if(!canceled && drag?.openingHandle?.kind==='swing' && !drag.changes && distance(p,start)<5) {
     cycleDoorSwing(drag.entity);
   } else if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
