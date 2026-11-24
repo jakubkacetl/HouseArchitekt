@@ -966,7 +966,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
 }
 function drawPlanDraft(tx) {
   if (!hover || tool==='select') return;
-  if (tool==='installation' && electricalPoint(currentInstallationType())) return;
+  if (tool==='installation' && installationPoint(currentInstallationType())) return;
   ctx.strokeStyle='#0a835e';
   ctx.fillStyle='#0a835e';
   ctx.lineWidth=1.6;
@@ -1154,7 +1154,7 @@ function updateCursor(p,free) {
   else if(tool==='split') hover={point:splitPlacement(world,tx.s)?.p};
   else if(tool==='select') {
     const route=selectedInstallationRoute();
-    if(!interaction) plan.style.cursor=electricalRotationTarget(p,tx) ||
+    if(!interaction) plan.style.cursor=installationRotationTarget(p,tx) ||
       (route && routeVertexAt(route,world,tx.s)>=0) || findSelection(world,tx.s)?'grab':'default';
   }
   else hover={point:snapped(world,tx.s,free)};
@@ -1236,7 +1236,7 @@ plan.onpointerdown=e=>{
   const p=eventPoint(e,plan),pan=e.button!==0 || e.altKey;
   interaction={id:e.pointerId,p,pan,start:p};
   if(!pan && tool==='select') {
-    const tx=planTransform(),world=tx.inverse(p),rotateFrom=electricalRotationTarget(p,tx);
+    const tx=planTransform(),world=tx.inverse(p),rotateFrom=installationRotationTarget(p,tx);
     const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
     const hit=rotateFrom || vertex>=0?selection:findSelection(world,tx.s);
     if(hit) {
@@ -1306,7 +1306,7 @@ document.addEventListener('keydown',e=>{
     else {selection=null;setTool('select');renderProperties();}
   }
   if(view!=='2d' || e.altKey) return;
-  if(key==='r' && rotateElectricalShortcut(e.shiftKey ? -90 : 90)) {e.preventDefault();return;}
+  if(key==='r' && rotateInstallationShortcut(e.shiftKey ? -90 : 90)) {e.preventDefault();return;}
   if(key==='enter' && tool==='installation' && (draft?.points?.length??0)>=2) {
     e.preventDefault();
     finishInstallationRoute();
