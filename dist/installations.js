@@ -78,8 +78,8 @@ function electricalDrawingLabel(e) {
   return [e.circuit,e.mount?electricalMounts[e.mount].toLowerCase():'',
     dimensionsVisible() && e.mountHeight!=null?'v. '+levelFormat.format(e.mountHeight)+' m':''];
 }
-function electricalMountField(e,wide=false) {
-  return '<label class="field'+(wide?' wide':'')+'">Montáž<select name="mount"><option value="">Neurčeno</option>'+
+function electricalMountField(e) {
+  return '<label class="field wide">Montáž<select name="mount"><option value="">Neurčeno</option>'+
     Object.entries(electricalMounts).map(([value,label])=>'<option value="'+value+'"'+
       (e.mount===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
 }
@@ -268,9 +268,9 @@ function renderInstallationProperties(e) {
   if(otherTypes) fields+=grid('<label class="field wide">Typ prvku<select name="installationKind"></select></label>');
   if(e.system==='electricity') {
     fields+=grid('<label class="field wide">Označení okruhu nebo vedení<input name="circuit" maxlength="40" value="'+escapeHtml(e.circuit??'')+'"></label>'+
-      electricalMountField(e,shape==='route')+
+      electricalMountField(e)+
       installationOptional('mountHeight',shape==='route'?'Výška celé trasy nad podlahou (m)':'Výška nad podlahou (m)',
-        e.mountHeight,0,20,.001,shape==='route'));
+        e.mountHeight,0,20,.001,true));
   }
   if (shape==='area') {
     fields+=grid(installationCoordinates('a',e.a,'prvního rohu')+installationCoordinates('b',e.b,'druhého rohu')+
