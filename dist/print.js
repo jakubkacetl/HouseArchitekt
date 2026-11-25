@@ -12,7 +12,7 @@ function paperLayout(format,entries,isModel) {
   const columns=Math.max(1,Math.floor((artW-legendInset)/230));
   const legendHeight=Math.max(isModel?0:30,entries.length?Math.ceil(entries.length/columns)*44+5:0);
   const density=Math.min(3,6500/Math.max(width,height),Math.sqrt(18_000_000/(width*height)));
-  return {format,widthMm,heightMm,width,height,artW,artTop,artH:height-artTop-margin-legendHeight,legendInset,columns,density};
+  return {format,widthMm,heightMm,width,height,artW,artTop,artH:height-artTop-margin-legendHeight,legendInset,columns,density,legendHeight};
 }
 function planFits(bounds,layout,denominator) {
   const scale=pixelsPerMm*1000/denominator;
@@ -29,7 +29,7 @@ let printingModelCanvas, printingGl, printingProgram;
 const professionNames={building:'Stavba',electricity:'Elektroinstalace',water:'Voda',drain:'Kanalizace',heating:'Vytápění'};
 function professionSheet(f,profession,denominator,format) {
   printProfession=profession;
-  try {return makePrintSheet(f,false,denominator,format);}
+  try {return makePrintSheet(f,false,denominator,format,true);}
   finally {printProfession=null;}
 }
 
@@ -113,7 +113,7 @@ function drawPaperLabels(context,w,h,{labels,occupied}) {
   context.save();
   context.textAlign='left';
   context.textBaseline='middle';
-  for(const {text,anchor,color,kind} of labels) {
+  for(const {text,anchor,color,kind} of labels.sort((a,b)=>(a.kind!=='route')-(b.kind!=='route'))) {
     const font=kind==='room'?'600 15px system-ui':'600 13px system-ui';
     context.font=font;
     const lines=splitPaperText(context,text,Math.min(w*.30,285));
@@ -121,7 +121,7 @@ function drawPaperLabels(context,w,h,{labels,occupied}) {
     const bw=Math.max(...lines.map(line=>context.measureText(line).width))+14,bh=lines.length*16+10;
     const candidate=(x,y)=>({x:clamp(x,4,w-bw-4),y:clamp(y,4,h-bh-4),w:bw,h:bh});
     const scored=box=>occupied.reduce((sum,other)=>sum+overlap(box,other),0);
-    let box=kind==='room'?candidate(anchor.x-bw/2,anchor.y-bh/2):candidate(anchor.x+14,anchor.y-bh-8);
+    let box=kind==='network'?candidate(anchor.x+14,anchor.y-bh-8):candidate(anchor.x-bw/2,anchor.y-bh/2);
     let best=scored(box);
     for(let gap=12;gap<=180 && best;gap+=16) {
       for(const [dx,dy] of [[1,-1],[-1,-1],[1,1],[-1,1],[0,-1],[0,1],[1,0],[-1,0]]) {
@@ -143,12 +143,107 @@ function drawPaperLabels(context,w,h,{labels,occupied}) {
     }
     context.fillStyle='#ffffffee';
     context.fillRect(box.x,box.y,bw,bh);
+    if(kind==='route') {
+      context.strokeStyle=color;
+      context.lineWidth=1;
+      context.strokeRect(box.x,box.y,bw,bh);
+    }
     context.fillStyle=color;
     lines.forEach((label,i)=>context.fillText(label,box.x+7,box.y+13+i*16));
   }
   context.restore();
 }
-function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A4') {
+function paperRouteReferences(installations) {
+  const references=new Map();
+  for(const route of installations) {
+    const [type,shape]=installationType(route);
+    if(shape!=='route' || route.points.length<2) continue;
+    references.set(route.id,{code:'T'+(references.size+1),label:installationRouteLabel(route,type),
+      color:installationInk(route),dash:installationDash(route)});
+  }
+  return references;
+}
+function paperRouteRows(context,references,width) {
+  const columns=Math.max(1,Math.floor(width/340)), columnWidth=width/columns;
+  const rows=[];
+  context.font='13px system-ui';
+  for(const reference of references.values()) {
+    const lines=splitPaperText(context,reference.label,columnWidth-86);
+    const index=rows.length && rows.at(-1).items.length<columns?rows.length-1:rows.length;
+    const row=rows[index]??={height:0,items:[]};
+    row.items.push({...reference,lines,x:row.items.length*columnWidth});
+    row.height=Math.max(row.height,lines.length*16+8);
+  }
+  return rows;
+}
+function drawPaperRouteRows(context,rows,y) {
+  context.textBaseline='middle';
+  context.fillStyle='#172f2c';
+  context.font='700 15px system-ui';
+  context.fillText('Legenda tras',margin,y+7);
+  y+=22;
+  for(const {items,height} of rows) {
+    for(const {code,lines,x,color,dash} of items) {
+      const left=margin+x;
+      context.fillStyle=color;
+      context.font='700 13px system-ui';
+      context.fillText(code,left,y+7);
+      context.strokeStyle=color;
+      context.lineWidth=2;
+      context.setLineDash(dash);
+      context.beginPath();
+      context.moveTo(left+43,y+7);
+      context.lineTo(left+66,y+7);
+      context.stroke();
+      context.setLineDash([]);
+      context.fillStyle='#172f2c';
+      context.font='13px system-ui';
+      lines.forEach((text,i)=>context.fillText(text,left+75,y+7+i*16));
+    }
+    y+=height;
+  }
+  context.textBaseline='alphabetic';
+}
+function createPaperCanvas(layout) {
+  const {width,height,density}=layout;
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(width*density);
+  canvas.height=Math.round(height*density);
+  const context=canvas.getContext('2d',{alpha:false});
+  context.scale(canvas.width/width,canvas.height/height);
+  context.fillStyle='#fff';
+  context.fillRect(0,0,width,height);
+  return {canvas,context};
+}
+function drawPaperHeading(context,width,subtitle) {
+  context.fillStyle='#172f2c';
+  context.font='700 27px system-ui';
+  context.fillText(project.name,margin,margin+20,width-2*margin);
+  context.fillStyle='#526c66';
+  context.font='14px system-ui';
+  context.fillText(subtitle,margin,margin+44,width-2*margin);
+}
+function* paperRouteAppendix(rows,layout,subtitle) {
+  let page=[],height=0;
+  const limit=layout.height-layout.artTop-margin-22;
+  const render=items=>{
+    const {canvas,context}=createPaperCanvas(layout);
+    drawPaperHeading(context,layout.width,subtitle);
+    drawPaperRouteRows(context,items,layout.artTop);
+    return canvas;
+  };
+  for(const row of rows) {
+    if(page.length && height+row.height>limit) {
+      yield render(page);
+      page=[];
+      height=0;
+    }
+    page.push(row);
+    height+=row.height;
+  }
+  if(page.length) yield render(page);
+}
+function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A4',compactRoutes=false) {
   const modelScene=isModel?visibleModel():null;
   const floorLabel=isModel && $('showAllFloors').checked?'Všechna podlaží':f.name+' · '+elevation(f.z);
   const viewLabel=printProfession!==null?professionNames[printProfession]:isModel?'3D model':'2D půdorys';
@@ -157,24 +252,21 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   const legend=installationLegendEntries().filter(e=>present.has(e.system+'.'+e.type));
   const bounds=isModel?null:bounds2(f,{doorSwing:true});
   const layout=selectPaper(format,bounds,legend,isModel,denominator,networkLabelsVisible()?installations.length:0);
-  const {width,height,density,artW,artTop,artH,legendInset,columns}=layout;
+  const {width,density,artW,artTop,legendInset,columns,legendHeight}=layout;
+  const {canvas,context}=createPaperCanvas(layout);
+  const routeReferences=compactRoutes && !isModel && networkLabelsVisible()?paperRouteReferences(installations):new Map();
+  const routeRows=paperRouteRows(context,routeReferences,artW);
+  const routesHeight=routeRows.length?routeRows.reduce((total,row)=>total+row.height,24):0;
+  const canFitRoutes=routesHeight<=layout.artH*.24 &&
+    (!denominator || planFits(bounds,{...layout,artH:layout.artH-routesHeight},denominator));
+  const artH=layout.artH-(canFitRoutes?routesHeight:0);
   if(bounds && denominator && !planFits(bounds,layout,denominator)) {
     throw new Error('Výkres „'+f.name+' · '+viewLabel+'“ se v měřítku 1 : '+denominator+' na list '+layout.format+' nevejde.');
   }
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.round(width*density);
-  canvas.height=Math.round(height*density);
-  const context=canvas.getContext('2d',{alpha:false});
-  context.scale(canvas.width/width,canvas.height/height);
-  context.fillStyle='#fff';
-  context.fillRect(0,0,width,height);
-  context.fillStyle='#172f2c';
-  context.font='700 27px system-ui';
-  context.fillText(project.name,margin,margin+20,width-2*margin);
-  context.fillStyle='#526c66';
-  context.font='14px system-ui';
   const annotationLabel=modelScene?.annotations.length?' · Kóty promítnuté na úroveň podlaží':'';
-  context.fillText(viewLabel+' · '+floorLabel+annotationLabel+(denominator?' · 1 : '+denominator:'')+' · '+layout.format,margin,margin+44,width-2*margin);
+  const viewSubtitle=viewLabel+' · '+floorLabel;
+  const appendixNote=canFitRoutes?'':' · Legenda tras na následujícím listu';
+  drawPaperHeading(context,width,viewSubtitle+annotationLabel+(denominator?' · 1 : '+denominator:'')+' · '+layout.format+appendixNote);
   context.save();
   context.translate(margin,artTop);
   context.beginPath();
@@ -189,7 +281,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
     scale=tx.s;
     const screenContext=ctx;
     ctx=context;
-    paperAnnotations={labels:[],occupied:[]};
+    paperAnnotations={labels:[],occupied:[],routeReferences};
     try {
       drawPlanArtwork(artW,artH,tx,f);
       drawPaperLabels(context,artW,artH,paperAnnotations);
@@ -203,7 +295,9 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   context.strokeRect(margin,artTop,artW,artH);
   if(!isModel) drawPaperScale(context,margin,artTop+artH+14,scale);
   drawPaperLegend(context,legend,margin+legendInset,artTop+artH+16,artW-legendInset,columns);
-  return {canvas,widthMm:layout.widthMm,heightMm:layout.heightMm};
+  if(canFitRoutes && routeRows.length) drawPaperRouteRows(context,routeRows,artTop+artH+legendHeight);
+  const appendix=paperRouteAppendix(canFitRoutes?[]:routeRows,layout,viewSubtitle+' · '+layout.format);
+  return {canvas,appendix,widthMm:layout.widthMm,heightMm:layout.heightMm};
 }
 function pdfFromJpegs(pages) {
   const encoder=new TextEncoder(), parts=[], offsets=[];
@@ -276,12 +370,18 @@ function initPrint() {
         if(source!==project || revision!==meshRevision || settings!==renderState()) {
           throw new Error('Výkres byl během exportu změněn.');
         }
-        const {canvas,widthMm,heightMm}=profession?professionSheet(f,profession,denominator,format):
-          makePrintSheet(f,!allFloors && view==='3d',denominator,format);
-        const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
-        if(!jpeg) throw new Error('Chybí obrázek výkresu.');
-        pages.push({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height,widthMm,heightMm});
-        canvas.width=canvas.height=0;
+        const {canvas,appendix,widthMm,heightMm}=profession?professionSheet(f,profession,denominator,format):
+          makePrintSheet(f,!allFloors && view==='3d',denominator,format,true);
+        function* sheetPages() {
+          yield canvas;
+          yield* appendix;
+        }
+        for(const page of sheetPages()) {
+          const jpeg=await new Promise(resolve=>page.toBlob(resolve,'image/jpeg',.96));
+          if(!jpeg) throw new Error('Chybí obrázek výkresu.');
+          pages.push({jpeg,pixelWidth:page.width,pixelHeight:page.height,widthMm,heightMm});
+          page.width=page.height=0;
+        }
       }
       downloadFile(pdfFromJpegs(pages),name);
     } catch(error) {

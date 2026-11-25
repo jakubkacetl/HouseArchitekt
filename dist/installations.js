@@ -1029,6 +1029,10 @@ function routeLabelPlacement(points) {
   }
   return null;
 }
+function installationRouteLabel(e,fallback='') {
+  return [installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',
+    e.name || fallback,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
+}
 function drawInstallationRoute(e,tx,active,preview=false) {
   const points=e.points.map(tx.p);
   if(points.length<2) return;
@@ -1056,9 +1060,10 @@ function drawInstallationRoute(e,tx,active,preview=false) {
     ctx.fillStyle=color;
     for(const p of points) {ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();}
   }
-  const label=[installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
+  const reference=paperAnnotations?.routeReferences.get(e.id);
+  const label=reference?.code??installationRouteLabel(e);
   const placement=networkLabelsVisible() && label && !preview?routeLabelPlacement(points):null;
-  if(placement && !queuePaperLabel(label,placement.center,color)) {
+  if(placement && !queuePaperLabel(label,placement.center,color,reference?'route':'network')) {
     const scale=markerScale(tx.zoom);
     ctx.translate(placement.center.x,placement.center.y);
     ctx.rotate(placement.angle);
