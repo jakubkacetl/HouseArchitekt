@@ -921,6 +921,11 @@ function dimension2d(d,tx,active=false,preview=false) {
   ctx.rotate(angle>Math.PI/2?angle-Math.PI:angle< -Math.PI/2?angle+Math.PI:angle);
   ctx.font='600 13px system-ui';
   const width=ctx.measureText(label).width;
+  if(paperAnnotations) {
+    const halfX=Math.abs(Math.cos(angle))*(width/2+4)+Math.abs(Math.sin(angle))*9;
+    const halfY=Math.abs(Math.sin(angle))*(width/2+4)+Math.abs(Math.cos(angle))*9;
+    paperAnnotations.occupied.push({x:middle.x-halfX,y:middle.y-halfY,w:2*halfX,h:2*halfY});
+  }
   const ink=ctx.fillStyle;
   ctx.fillStyle='#f8fbf9';
   ctx.fillRect(-width/2-4,-9,width+8,18);

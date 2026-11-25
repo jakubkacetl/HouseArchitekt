@@ -465,7 +465,9 @@ function drawRoomLabels(f,tx,drag,chosen) {
   ctx.textBaseline='middle';
   for(const label of roomLabelsOn(f)) {
     const p=label===drag?.entity?drag.changes?.p??label.p:label.p;
-    const {x,y}=tx.p(p),text=roomLabelText(label,f,p),width=roomLabelWidth(text);
+    const {x,y}=tx.p(p),text=roomLabelText(label,f,p);
+    if(queuePaperLabel(text,point(x,y),'#172f2c','room')) continue;
+    const width=roomLabelWidth(text);
     ctx.beginPath();
     ctx.roundRect(x-width/2,y-12,width,24,5);
     const active=chosen?.id===label.id;

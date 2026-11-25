@@ -173,7 +173,8 @@ function drawRoomHeating(e,f,tx,active) {
     const {x,y}=tx.p(e.roomAnchor);
     ctx.font='600 11px system-ui';
     ctx.fillStyle='#075a51';
-    ctx.fillText(layout.error?'Upravit topnou zónu':layout.loops.length+' smyček · '+roomAreaText(layout.area),x+8,y+16);
+    const text=layout.error?'Upravit topnou zónu':layout.loops.length+' smyček · '+roomAreaText(layout.area);
+    if(!queuePaperLabel([e.name,text].filter(Boolean).join(' · '),point(x,y),'#075a51')) ctx.fillText(text,x+8,y+16);
   }
   ctx.restore();
 }

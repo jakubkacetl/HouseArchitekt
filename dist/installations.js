@@ -999,13 +999,14 @@ function drawInstallationArea(e,tx,active,preview=false,floor=null) {
       ctx.setLineDash([]);
     }
     const label=r.error?'Upravit smyčky':(e.name?e.name+' · ':'')+r.loops.length+' '+(r.loops.length===1?'smyčka':r.loops.length<=4?'smyčky':'smyček');
-    if(networkLabelsVisible() && width>55 && height>19) {
+    const labelColor=r.error?'#9a331e':'#075a51';
+    if(networkLabelsVisible() && !queuePaperLabel(label,point(a.x+6,a.y+6),labelColor) && width>55 && height>19) {
       ctx.fillStyle='#f7faf8ee';
       ctx.font='600 11px system-ui';
       ctx.textBaseline='top';
       const max=width-9;
       ctx.fillRect(a.x+3,a.y+3,Math.min(max,ctx.measureText(label).width+6),15);
-      ctx.fillStyle=r.error?'#9a331e':'#075a51';
+      ctx.fillStyle=labelColor;
       ctx.fillText(label,a.x+6,a.y+5,Math.max(1,max-5));
     }
   }
@@ -1057,7 +1058,7 @@ function drawInstallationRoute(e,tx,active,preview=false) {
   }
   const label=[installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
   const placement=networkLabelsVisible() && label && !preview?routeLabelPlacement(points):null;
-  if(placement) {
+  if(placement && !queuePaperLabel(label,placement.center,color)) {
     const scale=markerScale(tx.zoom);
     ctx.translate(placement.center.x,placement.center.y);
     ctx.rotate(placement.angle);
@@ -1111,7 +1112,7 @@ function drawInstallationPoint(e,tx,active) {
     ctx.restore();
   }
   const label=[e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
-  if(networkLabelsVisible() && label) {
+  if(networkLabelsVisible() && label && !queuePaperLabel(label,p,color)) {
     ctx.fillStyle=color;
     ctx.font='600 '+11*scale+'px system-ui';
     ctx.textAlign='left';
