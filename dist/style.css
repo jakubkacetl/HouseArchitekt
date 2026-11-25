@@ -178,5 +178,15 @@ dialog:has(.ceiling-rows){width:min(480px,calc(100% - 26px))}
 #modelSectionOffset {width: 7rem}
 .route-photo {display: block;max-width: 100%;max-height: 18rem;object-fit: contain}
 #dialogFields h3 {font-size: 1rem;margin: 1rem 0 .35rem}
-#dialogFields select[size] {min-height: 10rem}
+dialog:has(.network-review){width:min(680px,calc(100% - 26px))}
+.network-review{min-width:0;margin:0;padding:0;border:0}
+.network-review legend{padding:0;margin-bottom:6px;color:var(--muted);font-size:14px}
+.network-review-list{max-height:min(23rem,52dvh);overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.network-review-row{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;cursor:pointer}
+.network-review-row + .network-review-row{border-top:1px solid var(--line)}
+.network-review-row:hover{background:var(--paper)}
+.network-review-row:has(:checked){background:var(--mint)}
+.network-review-row input{flex:none;margin:4px 0 0;accent-color:var(--accent)}
+.network-review-text{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
+.network-review-floor{color:var(--muted);font-weight:600}
 #dialogFields textarea {box-sizing: border-box;width: 100%;font: inherit}

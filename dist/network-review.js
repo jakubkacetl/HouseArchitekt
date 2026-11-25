@@ -163,8 +163,11 @@ function reviewNetworks() {
 }
 function networkReviewDialog() {
   const results=reviewNetworks(),rows=results.slice(0,300);
-  const markup=rows.length?'<label class="field wide">Nález<select name="issue" size="8">'+rows.map(({floor,viewFloor,title},i)=>
-    '<option value="'+i+'">'+escapeHtml((viewFloor??floor).name+' · '+title)+'</option>').join('')+'</select></label>':
+  const markup=rows.length?'<fieldset class="network-review"><legend>Nálezy</legend><div class="network-review-list">'+
+    rows.map(({floor,viewFloor,title},i)=>
+      '<label class="network-review-row"><input type="radio" name="issue" value="'+i+'"'+(i===0?' checked':'')+'>'+
+      '<span class="network-review-text"><span class="network-review-floor">'+escapeHtml((viewFloor??floor).name)+'</span>'+
+      '<span>'+escapeHtml(title)+'</span></span></label>').join('')+'</div></fieldset>':
     '<p class="form-note">Kontrola tras v návrhu nenašla volné konce ani prostorové překryvy.</p>';
   openDialog('Kontrola sítí',markup+(results.length>300?'<p class="form-note">Zobrazeno prvních 300 z '+results.length+' nálezů.</p>':''),rows.length?'Přejít na nález':'Zavřít',data=>{
     const issue=rows[Number(data.get('issue'))];
