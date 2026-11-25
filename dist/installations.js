@@ -214,6 +214,7 @@ const hasInstallationHeight=(system,shape)=>shape!=='route' || system!=='drain';
 function validInstallation(e) {
   const type=e && installationType(e);
   if (!type || !validPhase(e) || typeof e.name!=='string' || e.name.length>80) return false;
+  if(e.labelPosition!=null && (type[1]!=='route' || !validPoint(e.labelPosition))) return false;
   if(hasInstallationHeight(e.system,type[1]) && e.mountHeight!=null &&
     !finite(e.mountHeight,e.system==='electricity'?0:-500,e.system==='electricity'?20:500)) return false;
   if (e.system==='electricity') {
@@ -517,12 +518,17 @@ function renderInstallationProperties(e) {
   const hasSummary=shape==='area' || shape==='route';
   const note=shape==='route'?'<p class="form-note">Ve Výběru (V) posuneš tažením celý úsek. Pravým kliknutím na trasu vložíš bod. Tažením podél krajního úseku upravíš jeho délku. Čtvercové konce lze přetáhnout samostatně.</p>':
     installationPoint(e)?'<p class="form-note">Kruhový úchyt přichytává k násobkům 90°. Shift při tažení drží kroky po 90°, Ctrl nebo ⌘ umožní volný úhel. R otočí prvek o 90°.</p>':'';
-  $('properties').innerHTML=installationMarkup(title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+note);
+  const reference=shape==='route'?routeReferencesOn(getFloor()).get(e.id):null;
+  $('properties').innerHTML=installationMarkup(reference?reference.code+' · '+title:title,fields,(hasSummary?'<div id="installationSummary"></div>':'')+note);
   const f=getFloor(),form=$('installationForm');
   if(shape==='route') {
     form.insertAdjacentHTML('afterend','<div class="form-actions"><button class="secondary" type="button" id="routeRecord">Skutečné provedení'+
       (e.record?.photo?' · foto':'')+'</button></div>');
     $('routeRecord').onclick=()=>routeRecordDialog(e,f);
+    const labelHelp='<p class="form-note">V půdorysu přetáhni kód trasy na volné místo. Poloha se použije i v PDF.</p>';
+    const reset=e.labelPosition?'<button class="secondary" type="button" id="resetRouteLabel">Automatická poloha značky</button>':'';
+    form.insertAdjacentHTML('afterend','<div class="form-actions">'+labelHelp+reset+'</div>');
+    if(e.labelPosition) $('resetRouteLabel').onclick=()=>commit(()=>{delete e.labelPosition;});
   }
   if(shape==='area' && e.roomAnchor) {
     form.insertAdjacentHTML('afterend','<div class="form-actions"><button id="addHeatExclusion" class="secondary" type="button">Vyznačit výluku</button>'+
@@ -1000,7 +1006,7 @@ function drawInstallationArea(e,tx,active,preview=false,floor=null) {
     }
     const label=r.error?'Upravit smyčky':(e.name?e.name+' · ':'')+r.loops.length+' '+(r.loops.length===1?'smyčka':r.loops.length<=4?'smyčky':'smyček');
     const labelColor=r.error?'#9a331e':'#075a51';
-    if(networkLabelsVisible() && !queuePaperLabel(label,point(a.x+6,a.y+6),labelColor) && width>55 && height>19) {
+    if(networkLabelsVisible() && !queuePlanLabel(label,point(a.x+6,a.y+6),labelColor) && width>55 && height>19) {
       ctx.fillStyle='#f7faf8ee';
       ctx.font='600 11px system-ui';
       ctx.textBaseline='top';
@@ -1033,6 +1039,25 @@ function installationRouteLabel(e,fallback='') {
   return [installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',
     e.name || fallback,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
 }
+function routeReferencesOn(f) {
+  const references=new Map();
+  let number=0;
+  for(const route of installationOn(f)) {
+    const [type,shape]=installationType(route);
+    if(shape!=='route') continue;
+    const code='T'+(++number);
+    if(!networkVisible(route.system) || !phaseVisible(route)) continue;
+    references.set(route.id,{code,label:installationRouteLabel(route,type),color:installationInk(route),dash:installationDash(route)});
+  }
+  return references;
+}
+function showRouteLegend() {
+  const entries=routeReferencesOn(getFloor());
+  const content=entries.size?'<ul class="route-legend">'+[...entries.values()].map(({code,label,color})=>
+    '<li><strong style="color:'+color+'">'+code+'</strong> '+escapeHtml(label)+'</li>').join('')+'</ul>':
+    '<p class="form-note">V tomto podlaží nejsou viditelné žádné trasy.</p>';
+  openDialog('Legenda tras · '+getFloor().name,content,'Zavřít',()=>{});
+}
 function drawInstallationRoute(e,tx,active,preview=false) {
   const points=e.points.map(tx.p);
   if(points.length<2) return;
@@ -1060,10 +1085,11 @@ function drawInstallationRoute(e,tx,active,preview=false) {
     ctx.fillStyle=color;
     for(const p of points) {ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();}
   }
-  const reference=paperAnnotations?.routeReferences.get(e.id);
+  const reference=planAnnotations?.routeReferences.get(e.id);
   const label=reference?.code??installationRouteLabel(e);
   const placement=networkLabelsVisible() && label && !preview?routeLabelPlacement(points):null;
-  if(placement && !queuePaperLabel(label,placement.center,color,reference?'route':'network')) {
+  const badge=reference?{id:e.id,position:e.labelPosition?tx.p(e.labelPosition):null,active}:null;
+  if(placement && !queuePlanLabel(label,placement.center,color,reference?'route':'network',badge)) {
     const scale=markerScale(tx.zoom);
     ctx.translate(placement.center.x,placement.center.y);
     ctx.rotate(placement.angle);
@@ -1117,7 +1143,7 @@ function drawInstallationPoint(e,tx,active) {
     ctx.restore();
   }
   const label=[e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
-  if(networkLabelsVisible() && label && !queuePaperLabel(label,p,color)) {
+  if(networkLabelsVisible() && label && !queuePlanLabel(label,p,color)) {
     ctx.fillStyle=color;
     ctx.font='600 '+11*scale+'px system-ui';
     ctx.textAlign='left';

@@ -3,7 +3,7 @@
 const paperSizes={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]};
 const pixelsPerMm=96/25.4;
 const margin=42;
-let paperAnnotations=null;
+let planAnnotations=null;
 function paperLayout(format,entries,isModel) {
   const [widthMm,heightMm]=paperSizes[format];
   const width=widthMm*pixelsPerMm,height=heightMm*pixelsPerMm;
@@ -102,18 +102,20 @@ function drawPaperLegend(context,entries,left,y,width,columns) {
     splitPaperText(context,entry.label,columnWidth-42).forEach((label,j)=>context.fillText(label,x+35,lineY+j*13));
   });
 }
-function queuePaperLabel(text,anchor,color,kind='network') {
-  if(!paperAnnotations) return false;
-  paperAnnotations.labels.push({text,anchor,color,kind});
+function queuePlanLabel(text,anchor,color,kind='network',route=null) {
+  if(!planAnnotations) return false;
+  planAnnotations.labels.push({text,anchor,color,kind,...route});
   return true;
 }
-function drawPaperLabels(context,w,h,{labels,occupied}) {
+function drawPlanLabels(context,w,h,{labels,occupied,routeBoxes}) {
   const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w+3,b.x+b.w+3)-Math.max(a.x,b.x))*
     Math.max(0,Math.min(a.y+a.h+3,b.y+b.h+3)-Math.max(a.y,b.y));
   context.save();
   context.textAlign='left';
   context.textBaseline='middle';
-  for(const {text,anchor,color,kind} of labels.sort((a,b)=>(a.kind!=='route')-(b.kind!=='route'))) {
+  const priority=label=>label.position?0:label.kind==='route'?1:2;
+  for(const {text,anchor,color,kind,id,position,active} of labels.sort((a,b)=>priority(a)-priority(b))) {
+    if(routeBoxes && !position && (anchor.x<-24 || anchor.y<-24 || anchor.x>w+24 || anchor.y>h+24)) continue;
     const font=kind==='room'?'600 15px system-ui':'600 13px system-ui';
     context.font=font;
     const lines=splitPaperText(context,text,Math.min(w*.30,285));
@@ -121,8 +123,9 @@ function drawPaperLabels(context,w,h,{labels,occupied}) {
     const bw=Math.max(...lines.map(line=>context.measureText(line).width))+14,bh=lines.length*16+10;
     const candidate=(x,y)=>({x:clamp(x,4,w-bw-4),y:clamp(y,4,h-bh-4),w:bw,h:bh});
     const scored=box=>occupied.reduce((sum,other)=>sum+overlap(box,other),0);
-    let box=kind==='network'?candidate(anchor.x+14,anchor.y-bh-8):candidate(anchor.x-bw/2,anchor.y-bh/2);
-    let best=scored(box);
+    let box=position?{x:position.x-bw/2,y:position.y-bh/2,w:bw,h:bh}:
+      kind==='network'?candidate(anchor.x+14,anchor.y-bh-8):candidate(anchor.x-bw/2,anchor.y-bh/2);
+    let best=position?0:scored(box);
     for(let gap=12;gap<=180 && best;gap+=16) {
       for(const [dx,dy] of [[1,-1],[-1,-1],[1,1],[-1,1],[0,-1],[0,1],[1,0],[-1,0]]) {
         const choice=candidate(anchor.x+(dx===0?-bw/2:dx>0?gap:-bw-gap),
@@ -133,6 +136,7 @@ function drawPaperLabels(context,w,h,{labels,occupied}) {
       }
     }
     occupied.push(box);
+    if(id) routeBoxes?.push({...box,id});
     const end=point(clamp(anchor.x,box.x,box.x+bw),clamp(anchor.y,box.y,box.y+bh));
     if(distance(anchor,end)>4) {
       context.strokeStyle=color;
@@ -145,23 +149,13 @@ function drawPaperLabels(context,w,h,{labels,occupied}) {
     context.fillRect(box.x,box.y,bw,bh);
     if(kind==='route') {
       context.strokeStyle=color;
-      context.lineWidth=1;
+      context.lineWidth=active?2:1;
       context.strokeRect(box.x,box.y,bw,bh);
     }
     context.fillStyle=color;
     lines.forEach((label,i)=>context.fillText(label,box.x+7,box.y+13+i*16));
   }
   context.restore();
-}
-function paperRouteReferences(installations) {
-  const references=new Map();
-  for(const route of installations) {
-    const [type,shape]=installationType(route);
-    if(shape!=='route' || route.points.length<2) continue;
-    references.set(route.id,{code:'T'+(references.size+1),label:installationRouteLabel(route,type),
-      color:installationInk(route),dash:installationDash(route)});
-  }
-  return references;
 }
 function paperRouteRows(context,references,width) {
   const columns=Math.max(1,Math.floor(width/340)), columnWidth=width/columns;
@@ -254,7 +248,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   const layout=selectPaper(format,bounds,legend,isModel,denominator,networkLabelsVisible()?installations.length:0);
   const {width,density,artW,artTop,legendInset,columns,legendHeight}=layout;
   const {canvas,context}=createPaperCanvas(layout);
-  const routeReferences=compactRoutes && !isModel && networkLabelsVisible()?paperRouteReferences(installations):new Map();
+  const routeReferences=compactRoutes && !isModel && networkLabelsVisible()?routeReferencesOn(f):new Map();
   const routeRows=paperRouteRows(context,routeReferences,artW);
   const routesHeight=routeRows.length?routeRows.reduce((total,row)=>total+row.height,24):0;
   const canFitRoutes=routesHeight<=layout.artH*.24 &&
@@ -281,13 +275,13 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
     scale=tx.s;
     const screenContext=ctx;
     ctx=context;
-    paperAnnotations={labels:[],occupied:[],routeReferences};
+    planAnnotations={labels:[],occupied:[],routeReferences};
     try {
       drawPlanArtwork(artW,artH,tx,f);
-      drawPaperLabels(context,artW,artH,paperAnnotations);
+      drawPlanLabels(context,artW,artH,planAnnotations);
     } finally {
       ctx=screenContext;
-      paperAnnotations=null;
+      planAnnotations=null;
     }
   }
   context.restore();

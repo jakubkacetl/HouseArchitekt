@@ -666,7 +666,11 @@ for(const [id,mode] of Object.entries(workspaceModes)) $(id).onclick=()=>{
   refreshControls();
   $(id).closest('.left').scrollTop=0;
 };
-$('showNetworkLabels').onchange=event=>changeDrawingLayer('networkLabels',event.currentTarget);
+$('showNetworkLabels').onchange=event=>{
+  changeDrawingLayer('networkLabels',event.currentTarget);
+  $('hint').textContent=controlHint();
+};
+$('showRouteLegend').onclick=showRouteLegend;
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
 document.addEventListener('click',event=>{
   if(!event.target.closest('#installationVisibility')) $('installationVisibility').open=false;
@@ -716,6 +720,7 @@ function controlHint() {
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
   if (tool==='dimension' && draft) return 'Klikni na druhý měřený bod.';
   if (tool==='dimension' && dimensionSystem()) return 'Klikni na značku, trasu, roh plochy nebo líc stěny. Shift vypne přichycení.';
+  if(tool==='select' && workspaceMode==='networks' && networkLabelsVisible()) return 'Přetažením kódu T… posuneš popisek trasy. Kliknutím vybereš prvek.';
   return toolHints[tool];
 }
 function refreshControls() {
@@ -732,6 +737,7 @@ function refreshControls() {
   model.hidden=modelAnnotations.hidden=!modelMode;
   $('scale').hidden=modelMode;
   $('modelOptions').hidden=!modelMode;
+  $('showRouteLegend').hidden=modelMode;
   $('buildingTools').hidden=workspaceMode!=='building';
   $('overviewTools').hidden=workspaceMode!=='overview';
   $('dimensionTool').hidden=modelMode || workspaceMode==='overview';
@@ -794,7 +800,9 @@ function bounds2(f,{doorSwing=false}={}) {
   for (const c of chimneysOn(f)) points.push(c.a,c.b);
   for (const label of roomLabelsOn(f)) points.push(label.p);
   for (const e of installationOn(f)) {
-    if (networkVisible(e.system) && phaseVisible(e)) points.push(...installationBounds(e,f));
+    if(!networkVisible(e.system) || !phaseVisible(e)) continue;
+    points.push(...installationBounds(e,f));
+    if(networkLabelsVisible() && e.labelPosition) points.push(e.labelPosition);
   }
   for(const {e,floor,end,target} of projectRouteLinks(project.floors)) {
     if(!networkVisible(e.system) || !phaseVisible(e) || !phaseVisible(target.e) || f.z<floor.z || f.z>target.floor.z) continue;
@@ -921,10 +929,10 @@ function dimension2d(d,tx,active=false,preview=false) {
   ctx.rotate(angle>Math.PI/2?angle-Math.PI:angle< -Math.PI/2?angle+Math.PI:angle);
   ctx.font='600 13px system-ui';
   const width=ctx.measureText(label).width;
-  if(paperAnnotations) {
+  if(planAnnotations) {
     const halfX=Math.abs(Math.cos(angle))*(width/2+4)+Math.abs(Math.sin(angle))*9;
     const halfY=Math.abs(Math.sin(angle))*(width/2+4)+Math.abs(Math.cos(angle))*9;
-    paperAnnotations.occupied.push({x:middle.x-halfX,y:middle.y-halfY,w:2*halfX,h:2*halfY});
+    planAnnotations.occupied.push({x:middle.x-halfX,y:middle.y-halfY,w:2*halfX,h:2*halfY});
   }
   const ink=ctx.fillStyle;
   ctx.fillStyle='#f8fbf9';
@@ -1051,10 +1059,27 @@ function drawGrid(w,h,tx,background) {
   }
   return tx.s<26?major:tx.s>135?minor:1;
 }
+let routeLabelHitboxes=[];
+let routeLabelFloor=null;
+function routeLabelAt(p) {
+  if(!networkLabelsVisible() || routeLabelFloor!==getFloor()) return null;
+  return routeLabelHitboxes.findLast(({x,y,w,h})=>p.x>=x && p.x<=x+w && p.y>=y && p.y<=y+h)??null;
+}
 function drawPlan() {
   const {w,h}=sizeCanvas(plan,ctx),tx=planTransform(),f=getFloor();
   $('modelEmpty').hidden=true;
-  const bar=drawPlanArtwork(w,h,tx,f,true);
+  routeLabelHitboxes=[];
+  routeLabelFloor=f;
+  const annotations={labels:[],occupied:[],routeBoxes:routeLabelHitboxes,
+    routeReferences:networkLabelsVisible()?routeReferencesOn(f):new Map()};
+  planAnnotations=annotations;
+  let bar;
+  try {
+    bar=drawPlanArtwork(w,h,tx,f,true);
+    drawPlanLabels(ctx,w,h,annotations);
+  } finally {
+    planAnnotations=null;
+  }
   $('scale').children[1].style.width=Math.round(bar*tx.s)+'px';
   $('scale').children[2].textContent=bar.toLocaleString('cs-CZ')+' m';
 }
@@ -1340,7 +1365,7 @@ function updateCursor(p,free) {
     if(!interaction) {
       const thicknessHandle=wallThicknessHandleAt(p,tx),openingHandle=openingHandleAt(p,tx);
       plan.style.cursor=openingHandle?openingHandleCursor(openingHandle,selected().w):thicknessHandle?wallThicknessCursor(thicknessHandle.normal):
-        (installationRotationTarget(p,tx) || (route && routeVertexAt(route,world,tx.s)>=0) ||
+        (routeLabelAt(p) || installationRotationTarget(p,tx) || (route && routeVertexAt(route,world,tx.s)>=0) ||
           findSelection(world,tx.s))?'grab':'default';
     }
   }
@@ -1378,7 +1403,12 @@ function updateElementDrag(p,event) {
   }
   const {entity,w,f}=drag;
   const dx=(p.x-start.x)/drag.scale,dy=(p.y-start.y)/drag.scale;
-  if (drag.rotateFrom) {
+  if(drag.routeLabelOrigin) {
+    const origin=drag.routeLabelOrigin;
+    const position=point(clamp(origin.x+dx,-1000,1000),clamp(origin.y+dy,-1000,1000));
+    drag.changes={labelPosition:position};
+    drag.moved=distance(position,origin)>1e-7;
+  } else if (drag.rotateFrom) {
     const dx=p.x-drag.rotateFrom.x,dy=p.y-drag.rotateFrom.y;
     const current=normalAngle(round(Math.atan2(dx,-dy)*180/Math.PI,1));
     const step=round(current,90);
@@ -1461,12 +1491,16 @@ plan.onpointerdown=e=>{
     const route=selectedInstallationRoute(),vertex=route?routeVertexAt(route,world,tx.s):-1;
     const thicknessHandle=wallThicknessHandleAt(p,tx),openingHandle=openingHandleAt(p,tx);
     const activeRouteEdit=route?routeEditTarget(route,world,tx.s,vertex):null;
-    const hit=openingHandle || thicknessHandle || rotateFrom || activeRouteEdit?selection:findSelection(world,tx.s);
-    if(hit) {
-      const current=selected(hit);
-      const routeEdit=hit.type==='installation' && installationType(current.entity)[1]==='route'
+    const routeLabel=openingHandle || thicknessHandle || rotateFrom?null:routeLabelAt(p);
+    const hit=routeLabel?{type:'installation',id:routeLabel.id}:
+      openingHandle || thicknessHandle || rotateFrom || activeRouteEdit?selection:findSelection(world,tx.s);
+    const current=selected(hit);
+    if(current) {
+      const routeEdit=!routeLabel && hit.type==='installation' && installationType(current.entity)[1]==='route'
         ?activeRouteEdit??routeEditTarget(current.entity,world,tx.s):null;
-      interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),thicknessHandle,openingHandle,rotateFrom,routeEdit};
+      interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),
+        thicknessHandle,openingHandle,rotateFrom,routeEdit,
+        routeLabelOrigin:routeLabel?tx.inverse(point(routeLabel.x+routeLabel.w/2,routeLabel.y+routeLabel.h/2)):null};
     }
   }
   plan.setPointerCapture(e.pointerId);
@@ -1504,7 +1538,11 @@ function releasePlan(e,canceled=false) {
       for(const [route,points] of drag.routes??[]) route.points=points;
     });
   } else if(!canceled && !drag?.changes && !drag?.openingHandle && !drag?.thicknessHandle && !pan && distance(p,start)<9) {
-    planClick(p,e.shiftKey);
+    if(drag?.routeLabelOrigin) {
+      selection=drag.selection;
+      renderProperties();
+      requestDraw();
+    } else planClick(p,e.shiftKey);
   }
   plan.style.cursor=tool==='select'?'default':'crosshair';
   if(canceled) {
