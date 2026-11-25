@@ -1039,13 +1039,14 @@ function installationRouteLabel(e,fallback='') {
   return [installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',
     e.name || fallback,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
 }
+const routeCodePrefixes={electricity:'E',water:'V',drain:'K',radiator:'T',underfloor:'T'};
 function routeReferencesOn(f) {
-  const references=new Map();
-  let number=0;
+  const references=new Map(),counts={E:0,V:0,K:0,T:0};
   for(const route of installationOn(f)) {
     const [type,shape]=installationType(route);
     if(shape!=='route') continue;
-    const code='T'+(++number);
+    const prefix=routeCodePrefixes[route.system];
+    const code=prefix+(++counts[prefix]);
     if(!networkVisible(route.system) || !phaseVisible(route)) continue;
     references.set(route.id,{code,label:installationRouteLabel(route,type),color:installationInk(route),dash:installationDash(route)});
   }

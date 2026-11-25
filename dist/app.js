@@ -720,7 +720,7 @@ function controlHint() {
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
   if (tool==='dimension' && draft) return 'Klikni na druhý měřený bod.';
   if (tool==='dimension' && dimensionSystem()) return 'Klikni na značku, trasu, roh plochy nebo líc stěny. Shift vypne přichycení.';
-  if(tool==='select' && workspaceMode==='networks' && networkLabelsVisible()) return 'Přetažením kódu T… posuneš popisek trasy. Kliknutím vybereš prvek.';
+  if(tool==='select' && workspaceMode==='networks' && networkLabelsVisible()) return 'Přetažením kódu trasy posuneš její značku. Kliknutím vybereš prvek.';
   return toolHints[tool];
 }
 function refreshControls() {
