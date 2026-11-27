@@ -26,7 +26,7 @@ function selectPaper(format,bounds,legend,isModel,denominator,labelCount) {
     .find(layout=>!bounds || planFits(bounds,layout,denominator||50))??paperLayout('A0',legend,isModel);
 }
 let printingModelCanvas, printingGl, printingProgram;
-const professionNames={building:'Stavba',electricity:'Elektroinstalace',water:'Voda',drain:'Kanalizace',heating:'Vytápění'};
+const professionNames={building:'Stavba',electricity:'Elektroinstalace',water:'Voda',drain:'Kanalizace',gas:'Plyn',heating:'Vytápění'};
 function professionSheet(f,profession,denominator,format) {
   printProfession=profession;
   try {return makePrintSheet(f,false,denominator,format,true);}

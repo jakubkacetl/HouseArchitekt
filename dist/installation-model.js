@@ -1,10 +1,11 @@
 'use strict';
 
-const routeDiameters={electricity:12,water:20,drain:110,radiator:20,underfloor:16};
+const routeDiameters={electricity:12,water:20,drain:110,gas:25,radiator:20,underfloor:16};
 const pointSizes={
   electricity:{panel:[.36,.12,.48],junction:[.086,.055,.086],wallbox:[.25,.15,.4],light:[.24,.24,.08]},
   water:{outlet:[.035,.06,.035],valve:[.1,.06,.06],riser:[.045,.045,.22]},
   drain:{fixture:[.11,.11,.1],drain:[.15,.15,.06],riser:[.11,.11,.3],cleanout:[.125,.14,.16]},
+  gas:{mainValve:[.12,.08,.08],meter:[.22,.14,.22],valve:[.08,.06,.06],appliance:[.06,.06,.06],riser:[.05,.05,.22]},
   radiator:{manifold:[.45,.12,.35]},
   underfloor:{manifold:[.55,.13,.45]}
 };

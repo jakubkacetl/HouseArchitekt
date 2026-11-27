@@ -37,6 +37,11 @@ const installationSystems={
     sewer:['Odpadní potrubí','route'],fixture:['Napojení zařizovacího předmětu','point'],
     drain:['Podlahová vpusť','point'],riser:['Odpadní stoupačka','point'],cleanout:['Čisticí kus','point']
   }},
+  gas:{label:'Plyn',color:'#826206',types:{
+    gasPipe:['Plynové potrubí','route'],mainValve:['Hlavní uzávěr plynu (HUP)','point'],
+    meter:['Plynoměr','point'],valve:['Uzávěr plynu','point'],
+    appliance:['Připojení plynového spotřebiče','point'],riser:['Plynová stoupačka','point']
+  }},
   radiator:{label:'Radiátory',color:'#a44119',types:{
     supply:['Přívod topení','route'],return:['Zpátečka topení','route','#545d9d'],
     radiator:['Radiátor','point'],manifold:['Rozdělovač radiátorů','point']
@@ -70,7 +75,8 @@ function electricalCircuits() {
 }
 const installationInk=e=>(phaseOf(e)==='removed'?'#9e3b3b':null)??(e.system==='electricity'?circuitColor(e.circuit):null)??
   installationType(e)[2]??installationSystems[e.system].color;
-const installationDash=e=>phaseOf(e)==='removed'?[5,4]:e.type==='return' || e.type==='circulation'?[8,3,2,3]:e.type==='dataCable'?[5,4]:e.type==='ledStrip'?[2,3]:[];
+const installationRouteDashes={return:[8,3,2,3],circulation:[8,3,2,3],dataCable:[5,4],ledStrip:[2,3],gasPipe:[12,4,3,4]};
+const installationDash=e=>phaseOf(e)==='removed'?[5,4]:(installationRouteDashes[e.type]??[]);
 const installationLineLabel=e=>e.system==='water'?{cold:'SV',hot:'TV',circulation:'C'}[e.type]??'':'';
 let activeNetworkType='cable';
 const networkVisible=system=>printProfession===null?installationLayerInputs.get(system).checked:
@@ -1039,14 +1045,16 @@ function installationRouteLabel(e,fallback='') {
   return [installationLineLabel(e),e.size!=null?(e.system==='drain'?'DN ':'Ø ')+e.size:'',
     e.name || fallback,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
 }
-const routeCodePrefixes={electricity:'E',water:'V',drain:'K',radiator:'T',underfloor:'T'};
+const routeCodePrefixes={electricity:'E',water:'V',drain:'K',gas:'P',radiator:'T',underfloor:'T'};
 function routeReferencesOn(f) {
-  const references=new Map(),counts={E:0,V:0,K:0,T:0};
+  const references=new Map(),counts=new Map();
   for(const route of installationOn(f)) {
     const [type,shape]=installationType(route);
     if(shape!=='route') continue;
     const prefix=routeCodePrefixes[route.system];
-    const code=prefix+(++counts[prefix]);
+    const number=(counts.get(prefix)??0)+1;
+    counts.set(prefix,number);
+    const code=prefix+number;
     if(!networkVisible(route.system) || !phaseVisible(route)) continue;
     references.set(route.id,{code,label:installationRouteLabel(route,type),color:installationInk(route),dash:installationDash(route)});
   }
@@ -1334,6 +1342,13 @@ const markerShapes={
     drain:['M-7-7H7V7H-7Z M-4-6V6M0-6V6M4-6V6M-6-3H6M-6 3H6'],
     riser:['M7 0a7 7 0 1 1-14 0a7 7 0 1 1 14 0','M2 0a2 2 0 1 1-4 0a2 2 0 1 1 4 0','K'],
     cleanout:['M-12 0H-8M8 0H12M-8-6H8V6H-8Z','','ČT']
+  },
+  gas:{
+    mainValve:['M-12 0H-8M8 0H12M-8-5L8 5V-5L-8 5Z','','HUP',0,-10],
+    valve:['M-11 0H-8M8 0H11M-8-5L8 5V-5L-8 5Z'],
+    meter:['M-11 0H-8M8 0H11M-8-6H8V6H-8Z','','PL'],
+    appliance:['M-11 0H-7M-7-6H7V6H-7Z','','SP'],
+    riser:['M6 0a6 6 0 1 1-12 0a6 6 0 1 1 12 0M-5 5L5-5','','P']
   },
   radiator:{
     manifold:['M-9-5H9V5H-9Z M-6-5V-9M0-5V-9M6-5V-9M-6 5V9M0 5V9M6 5V9','','R/S']
