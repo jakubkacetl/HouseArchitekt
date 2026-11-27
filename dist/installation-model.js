@@ -2,7 +2,7 @@
 
 const routeDiameters={electricity:12,water:20,drain:110,gas:25,radiator:20,underfloor:16};
 const pointSizes={
-  electricity:{panel:[.36,.12,.48],junction:[.086,.055,.086],wallbox:[.25,.15,.4],light:[.24,.24,.08]},
+  electricity:{meterCabinet:[.55,.20,.65],hds:[.38,.19,.36],panel:[.36,.12,.48],junction:[.086,.055,.086],wallbox:[.25,.15,.4],light:[.24,.24,.08]},
   water:{outlet:[.035,.06,.035],valve:[.1,.06,.06],riser:[.045,.045,.22]},
   drain:{fixture:[.11,.11,.1],drain:[.15,.15,.06],riser:[.11,.11,.3],cleanout:[.125,.14,.16]},
   gas:{mainValve:[.12,.08,.08],meter:[.22,.14,.22],valve:[.08,.06,.06],appliance:[.06,.06,.06],riser:[.05,.05,.22]},
@@ -50,10 +50,13 @@ function routeWithDeviceDrops(e,f,path=installationRoutePath(e,f.z)) {
   const connection=([x,y])=>{
     const candidates=devices.filter(item=>distance(item.p,point(x,y))<1e-7);
     const target=candidates.find(item=>item.circuit && circuitKey(item.circuit)===circuitKey(e.circuit))??candidates[0];
-    return target?vertex(x,y,f.z+(target.mountHeight??defaultInstallationElevation(target,'point'))):null;
+    if(!target) return [];
+    const z=f.z+(target.mountHeight??defaultInstallationElevation(target,'point'));
+    const {p}=fenceDevicePose(target,f,installationPointSize(target)[1]);
+    const at=vertex(p.x,p.y,z);
+    return target.fenceId?[at,vertex(x,y,z)]:[at];
   };
-  const start=connection(path[0]),end=connection(path.at(-1));
-  return [...(start?[start]:[]),...path,...(end?[end]:[])];
+  return [...connection(path[0]),...path,...connection(path.at(-1)).reverse()];
 }
 function linkedRoutePath(e,f,end,target) {
   const from=installationRoutePath(e,f.z)[endpointIndex(e,end)];
@@ -128,8 +131,9 @@ function installationMesh(faces,e,f) {
   if(shape==='point') {
     const [width,depth,height]=installationPointSize(e);
     const z=floorZ+(e.mountHeight??defaultInstallationElevation(e,shape));
-    const angle=(e.angle??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
-    const toWorld=(x,y,offset)=>vertex(e.p.x+x*c-y*s,e.p.y+x*s+y*c,z+offset);
+    const pose=fenceDevicePose(e,f,depth);
+    const angle=pose.angle+(e.angle??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    const toWorld=(x,y,offset)=>vertex(pose.p.x+x*c-y*s,pose.p.y+x*s+y*c,z+offset);
     box(faces,toWorld,-width/2,width/2,-depth/2,depth/2,-height/2,height/2,color);
     return;
   }

@@ -11,6 +11,7 @@ const icons = {
   print:'M7 8V3h10v5 M7 17H4V8h16v9h-3 M7 14h10v7H7z M16 11h1',
   pointer:'m5 3 14 10-7 1-4 6z',wall:'M3 5h18v14H3z M3 12h18 M12 5v7 M8 12v7 M16 12v7',
   window:'M4 4h16v16H4z M12 4v16 M4 12h16',door:'M4 21h16 M7 21V4h10v17 M14 13h.01',
+  fence:'M3 6v13 M9 6v13 M15 6v13 M21 6v13 M3 10h18 M3 16h18',
   stairs:'M3 19h5v-5h5V9h5V4h3',
   chimney:'M6 4h12v4H6z M7 8v12h10V8 M7 15h10 M12 8v7',
   installation:'M6 3v5a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v7 M3 3h6 M15 21h6',
@@ -112,6 +113,13 @@ function validProject(p) {
   return p.floors.every(f=>f && unique(f.id) && validName(f.name) && finite(f.z,-500,500) && finite(f.height,.2,30)
     && (f.installations===undefined || (Array.isArray(f.installations) && f.installations.length<=installationLimit &&
       f.installations.every(e=>validInstallation(e) && unique(e.id))))
+    && (f.fences===undefined || Array.isArray(f.fences) && f.fences.length<=fenceLimit &&
+      f.fences.every(fence=>validFence(fence,unique)))
+    && installationOn(f).every(e=>{
+      if(e.fenceId==null) return true;
+      const fence=fencesOn(f).find(item=>item.id===e.fenceId);
+      return fence && !fenceMountProblem(e,fence);
+    })
     && (f.ceiling===undefined || (Array.isArray(f.ceiling) && f.ceiling.length<=16
       && f.ceiling.every(layer=>layer && validName(layer.name) && Number.isInteger(layer.mm) && finite(layer.mm,1,2000))))
     && (f.chimneys===undefined || (Array.isArray(f.chimneys) && f.chimneys.length<=100 &&
@@ -182,6 +190,11 @@ function elementsOn(f) {
 function selected(hit=selection) {
   if (!hit) return null;
   const f=getFloor();
+  if(hit.type==='fence' || isGate(hit.type)) {
+    const fence=fencesOn(f).find(item=>item.id===(hit.fenceId??hit.id));
+    const entity=hit.type==='fence'?fence:fence?.gates.find(gate=>gate.id===hit.id);
+    return entity?{entity,fence,f}:null;
+  }
   const list=elementsOn(f)[hit.type];
   if (list) {
     const entity=list.find(d=>d.id===hit.id);
@@ -277,6 +290,7 @@ function renderProperties() {
   if (type==='installation') {renderInstallationProperties(entity);return;}
   if (type==='chimney') {renderChimneyProperties(entity,f);return;}
   if (type==='room') {renderRoomProperties(entity);return;}
+  if (current.fence) {renderFenceProperties(current);return;}
   const networkDimension=type==='dimension' && entity.system;
   const geometryStep=type==='dimension' && !networkDimension ? .01 : .001;
   const minimumLength=type==='stair' ? .1 : networkDimension ? .01 : .05;
@@ -384,10 +398,12 @@ function renderProperties() {
 function deleteSelection() {
   const current=selected();
   if (!current) return;
-  const {entity,w,f}=current;
-  const list=selection.type==='wall'?f.walls:elementsOn(f)[selection.type]??w.openings;
+  const {entity,w,f,fence}=current;
+  const list=fence?(entity===fence?f.fences:fence.gates):
+    selection.type==='wall'?f.walls:elementsOn(f)[selection.type]??w.openings;
   commit(()=>{
     list.splice(list.indexOf(entity),1);
+    if(entity===fence) for(const device of fenceDevicesOn(f,fence)) delete device.fenceId;
     if(selection.type==='installation') removeInstallationReferences(new Set([entity.id]));
     selection=null;
   });
@@ -591,6 +607,9 @@ let ctx=plan.getContext('2d');
 const toolHints={
   select:'Kliknutím vyber prvek v půdorysu, přetažením ho posuneš.',
   wall:'Klikni na začátek a konec zdi. Shift zapne volný úhel.',
+  fence:'Klikni na začátek a konec úseku plotu. Shift zapne volný úhel.',
+  gate:'Klikni na úsek plotu, kam chceš umístit bránu.',
+  wicket:'Klikni na úsek plotu, kam chceš umístit branku.',
   window:'Klikni do zdi a umísti okno.',
   door:'Klikni do zdi a umísti dveře.',
   stair:'Klikni na spodní začátek schodiště.',
@@ -716,6 +735,7 @@ function controlHint() {
   if (tool==='split') return 'Klikni do vybrané stěny v místě rozdělení. Esc akci zruší.';
   if (tool==='chimney' && draft) return 'Klikni na protilehlý roh komína.';
   if (tool==='wall' && draft) return 'Klikni na konec zdi. Esc zruší kreslení.';
+  if (tool==='fence' && draft) return 'Klikni na konec úseku plotu.';
   if (tool==='stair' && draft) return 'Klikni na horní konec schodiště. Cíl je nejbližší vyšší podlaží.';
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
   if (tool==='dimension' && draft) return 'Klikni na druhý měřený bod.';
@@ -795,6 +815,7 @@ function bounds2(f,{doorSwing=false}={}) {
       }
     }
   }
+  for(const fence of fencesOn(f)) points.push(...fenceDrawingBounds(fence));
   for(const d of visibleDimensions(f)) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
   for (const c of chimneysOn(f)) points.push(c.a,c.b);
@@ -1107,6 +1128,14 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   walls=visibleWalls({...f,walls});
   drawWalls2d(walls,tx,chosen);
   for(const w of walls) drawOpenings2d(w,tx,chosen);
+  for(const fence of fencesOn(f)) {
+    let shown=fence;
+    if(drag?.changes && drag.fence===fence) {
+      shown=drag.entity===fence?{...fence,...drag.changes}:
+        {...fence,gates:fence.gates.map(g=>g===drag.entity?{...g,...drag.changes}:g)};
+    }
+    drawFence(shown,tx,chosen);
+  }
   for(const c of chimneysOn(f)) {
     const shown=c===drag?.entity?{...c,...drag.changes}:c;
     drawChimney(shown,tx,chosen?.id===c.id);
@@ -1139,6 +1168,11 @@ function drawPlanDraft(tx) {
   ctx.strokeStyle='#0a835e';
   ctx.fillStyle='#0a835e';
   ctx.lineWidth=1.6;
+  if(hover.gate) {
+    const {fence,gate,blocked}=hover.gate;
+    drawGate(fence,{...gate,blocked},tx,false,true);
+    return;
+  }
   if (hover.placement) {
     const {w,offset,width}=hover.placement;
     const u=unit(w.a,w.b);
@@ -1150,7 +1184,7 @@ function drawPlanDraft(tx) {
   }
   if (!hover.point) return;
   const end=tx.p(hover.point);
-  if (draft && tool==='wall') {
+  if (draft && (tool==='wall' || tool==='fence')) {
     ctx.setLineDash([6,4]);
     line(tx.p(draft.a),end);
     ctx.setLineDash([]);
@@ -1193,10 +1227,11 @@ function nearWall(p,scale) {
   return best;
 }
 function snapped(p,scale,free) {
-  const nearestEndpoint=getFloor().walls.flatMap(w=>[w.a,w.b])
+  const f=getFloor(),edges=tool==='fence'?fencesOn(f):f.walls;
+  const nearestEndpoint=edges.flatMap(w=>[w.a,w.b])
     .reduce((best,q)=>distance(p,q)<distance(p,best)?q:best,point(Infinity,Infinity));
   if (distance(p,nearestEndpoint)<10/scale) return {...nearestEndpoint};
-  if (tool==='wall' && draft && !free) {
+  if ((tool==='wall' || tool==='fence') && draft && !free) {
     // Prefer right angles while leaving diagonal walls available with Shift.
     if (Math.abs(p.x-draft.a.x)>Math.abs(p.y-draft.a.y)) return point(round(p.x,.05),draft.a.y);
     return point(draft.a.x,round(p.y,.05));
@@ -1208,7 +1243,7 @@ function networkDimensionPoint(p,f,scale,free,system) {
     const target=networkDimensionSnap(p,f,scale,system);
     if(target) return target;
     let snap=null,best=10/scale;
-    for(const w of f.walls) {
+    for(const w of [...f.walls,...fencesOn(f)]) {
       const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
       for(const side of [-1,1]) {
         const a=offsetPoint(w.a,normal,side*w.thickness/2),b=offsetPoint(w.b,normal,side*w.thickness/2);
@@ -1245,7 +1280,7 @@ function findSelection(p,scale) {
   const prioritizeBuilding=workspaceMode==='building';
   if (installation && !prioritizeBuilding) return installation;
   if (workspaceMode!=='networks') {
-    const building=hitBuilding(p,scale,f);
+    const building=hitFence(p,scale,f)??hitBuilding(p,scale,f);
     if(building) return building;
   }
   const dimension=visibleDimensions(f).find(d=>(workspaceMode!=='networks' || d.system===dimensionSystem()) &&
@@ -1298,6 +1333,7 @@ function planClick(relative,free) {
   if(tool==='heatExclusion') {addHeatingExclusion(roomLabelPoint(p));return;}
   if(tool==='moveUnderlay' || tool==='calibrateUnderlay') {underlayClick(f,p);return;}
   if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
+  if(isGate(tool)) {addGate(p,tx.s,f);return;}
   if(tool==='split') {
     const split=splitPlacement(p,tx.s);
     if(!split) {toast('Klikni do vybrané stěny.');return;}
@@ -1333,6 +1369,13 @@ function planClick(relative,free) {
     return;
   }
   if(!draft.b && distance(draft.a,end)<(system ? .00999 : .04999)) return;
+  if(tool==='fence') {
+    if(distance(draft.a,end)<.1) {toast('Úsek plotu musí mít alespoň 0,10 m.');return;}
+    if(fencesOn(f).length>=fenceLimit) {toast('Podlaží už má 300 úseků plotu.');return;}
+    const fence={id:uid(),a:draft.a,b:end,thickness:.15,height:1.6,gates:[]};
+    commit(()=>{(f.fences??=[]).push(fence);cancelDraft();});
+    return;
+  }
   if(tool==='wall') {
     if(f.walls.length>=600) {toast('Podlaží už má 600 zdí.');return;}
     const w=wall(draft.a,end);
@@ -1354,6 +1397,7 @@ function updateCursor(p,free) {
   const tx=planTransform(), world=tx.inverse(p);
   $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
+  else if(isGate(tool)) hover={gate:gateCandidate(world,tx.s,getFloor(),tool)};
   else if(tool==='installation') {
     hover=installationCursor(world,free,getFloor(),tx.s);
     if(!interaction) plan.style.cursor=hover.blocked?'not-allowed':hover.endpoint?'pointer':'crosshair';
@@ -1420,8 +1464,16 @@ function updateElementDrag(p,event) {
     const points=editedRoutePoints(entity,drag.routeEdit,dx,dy,f,drag.scale);
     drag.changes={points:points??entity.points};
     drag.moved=!!points;
+  } else if(drag.fence) {
+    const fence=drag.fence;
+    const result=entity===fence?
+      fenceChange(f,fence,{a:point(fence.a.x+round(dx),fence.a.y+round(dy)),b:point(fence.b.x+round(dx),fence.b.y+round(dy))}):
+      movedGate(f,fence,entity,dx,dy);
+    Object.assign(drag,{changes:result.changes??{},blocked:result.blocked,fenceDevices:result.fenceDevices,routes:result.routes,
+      moved:!result.blocked && Object.keys(result.changes).length>0});
+    plan.style.cursor=drag.blocked?'not-allowed':'grabbing';
   } else if (drag.selection.type==='installation') {
-    Object.assign(drag,installationMove(entity,dx,dy,f));
+    Object.assign(drag,installationMove(entity,dx,dy,f,drag.scale,event.shiftKey));
     plan.style.cursor=drag.blocked?'not-allowed':'grabbing';
   } else if (drag.selection.type==='room') {
     const position=roomLabelPoint(point(entity.p.x+dx,entity.p.y+dy));
@@ -1534,8 +1586,7 @@ function releasePlan(e,canceled=false) {
   } else if(!canceled && drag?.moved) {
     if(!drag.rotateFrom && (!drag.w || drag.entity===drag.w)) freezePlan();
     commit(()=>{
-      Object.assign(drag.entity,drag.changes);
-      for(const [route,points] of drag.routes??[]) route.points=points;
+      applyPlanChanges(drag.entity,drag);
     });
   } else if(!canceled && !drag?.changes && !drag?.openingHandle && !drag?.thicknessHandle && !pan && distance(p,start)<9) {
     if(drag?.routeLabelOrigin) {
@@ -1945,6 +1996,11 @@ function scene() {
       chimneyMesh(faces,c,f);
       bounds.maxZ=Math.max(bounds.maxZ,f.z+chimneyHeight(c,f));
       chimneyOutline(c).forEach(p=>include(p));
+    }
+    for(const fence of fencesOn(f)) {
+      fenceMesh(faces,fence,f);
+      bounds.maxZ=Math.max(bounds.maxZ,f.z+fence.height);
+      fenceOutline(fence).forEach(p=>include(p));
     }
     for(const joint of floorWallMesh(faces,f)) joint.polygon.forEach(p=>include(p));
     for(const w of f.walls.filter(phaseVisible)) {

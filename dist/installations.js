@@ -5,7 +5,8 @@ const electricalGroups={
     cable:['Kabelová trasa','route'],panel:['Rozvaděč','point'],junction:['Krabice','point'],
     socket:['Zásuvka 230 V','point'],socketGroup:['Skupina zásuvek 230 V','point'],
     socketUsb:['Zásuvka 230 V + USB-C','point'],socketThreePhase:['Třífázová zásuvka 400 V','point'],
-    wallbox:['Wallbox','point']
+    wallbox:['Wallbox','point'],meterCabinet:['Elektroměrový rozvaděč','point'],
+    hds:['Hlavní domovní skříň (HDS)','point']
   },
   'Spínače a osvětlení':{
     switch:['Jednopólový vypínač (1)','point'],switchSeries:['Sériový vypínač (5)','point'],
@@ -204,6 +205,10 @@ const wallSwitchTypes=new Set(['switch','switchSeries','switchTwoWay','switchCro
   'pushButton','dimmer','blindSwitch']);
 const wallSwitch=e=>e.system==='electricity' && wallSwitchTypes.has(e.type);
 function installationPlacementError(e,f) {
+  if(e.fenceId) {
+    const fence=fencesOn(f).find(item=>item.id===e.fenceId);
+    return fence?fenceMountProblem(e,fence):'Vybraný úsek plotu se nepodařilo najít.';
+  }
   if(!wallSwitch(e)) return '';
   const tolerance=1e-8;
   for(const w of f.walls) {
@@ -220,6 +225,7 @@ const hasInstallationHeight=(system,shape)=>shape!=='route' || system!=='drain';
 function validInstallation(e) {
   const type=e && installationType(e);
   if (!type || !validPhase(e) || typeof e.name!=='string' || e.name.length>80) return false;
+  if(e.fenceId!=null && (!fenceMountable(e) || typeof e.fenceId!=='string' || !e.fenceId || e.fenceId.length>80)) return false;
   if(e.labelPosition!=null && (type[1]!=='route' || !validPoint(e.labelPosition))) return false;
   if(hasInstallationHeight(e.system,type[1]) && e.mountHeight!=null &&
     !finite(e.mountHeight,e.system==='electricity'?0:-500,e.system==='electricity'?20:500)) return false;
@@ -414,6 +420,13 @@ function installationRead(e,form) {
   if(e.system==='electricity') {
     next.count=next.type==='socketGroup'?value('count'):null;
   }
+  if(e.fenceId) {
+    const positionChanged=next.p.x!==round(e.p.x,.001) || next.p.y!==round(e.p.y,.001);
+    if(data.has('fenceMounted')) {
+      const placement=positionChanged?fenceDevicePlacement(e,next.p,getFloor(),Infinity,false):{p:e.p,fenceId:e.fenceId};
+      Object.assign(next,placement);
+    } else next.fenceId=null;
+  }
   if(radiatorPoint(next)) {
     Object.assign(next,{length:value('length'),depth:value('depth'),watts:optional('watts')});
   }
@@ -519,6 +532,7 @@ function renderInstallationProperties(e) {
     if (e.system==='radiator') pointFields+=numberField('length','Délka (m)',e.length??radiatorDefaults.length,.05,20)+
       numberField('depth','Hloubka (m)',e.depth??radiatorDefaults.depth,.03,5)+
       installationOptional('watts','Zadaný výkon (W)',e.watts,1,100000);
+    if(e.fenceId) pointFields+='<label class="toolbar-check wide"><input name="fenceMounted" type="checkbox" checked> Připevněno k plotu</label>';
     fields+=grid(pointFields);
   }
   const hasSummary=shape==='area' || shape==='route';
@@ -587,8 +601,8 @@ function renderInstallationProperties(e) {
     }
     if(shape==='point' && next.p.x===round(e.p.x,.001) && next.p.y===round(e.p.y,.001)) next.p=e.p;
     const moved=shape==='point' && distance(e.p,next.p)>1e-7;
-    if(wallSwitch(next)) {
-      if(moved || !wallSwitch(e)) {
+    if(next.fenceId || wallSwitch(next)) {
+      if(next.fenceId || moved || !wallSwitch(e)) {
         const error=installationPlacementError(next,getFloor());
         if(error) {$('installationError').textContent=error;return;}
       }
@@ -674,7 +688,8 @@ function currentInstallationType() {
   return {system,type,shape:installationSystems[system].types[type][1]};
 }
 function installationHint() {
-  const {shape}=currentInstallationType();
+  const active=currentInstallationType(),{shape}=active;
+  if(fenceMountable(active)) return 'Kliknutím u plotu přichytíš zařízení. Shift umožní volné umístění.';
   if (shape==='route') return draft
     ? 'Levým kliknutím na prvek trasu ukončíš, kliknutím vedle přidáš bod. Pravým kliknutím dokončíš trasu na posledním vloženém bodě.'
     : 'Klikni na prvek nebo volné místo, kde má trasa začít.';
@@ -698,7 +713,9 @@ function installationCursor(p,free,f,scale) {
   if(endpoint) return {point:endpoint.p,endpoint:true,free};
   const guide=free?null:nearbyNetworkSnap(p,f,scale,system,shape,type);
   const snapped=guide?roomLabelPoint(guide):installationSnap(p,free);
-  return {point:snapped,free,guided:!!guide,blocked:installationPlacementError({system,type,p:snapped},f)};
+  const placement=fenceDevicePlacement({system,type},p,f,scale,free);
+  const next={system,type,p:placement.fenceId?placement.p:snapped,fenceId:placement.fenceId};
+  return {point:next.p,fenceId:next.fenceId,free,guided:!!guide,blocked:installationPlacementError(next,f)};
 }
 function routeExtension(cursor) {
   const previous=draft.points.at(-1),end=cursor.point;
@@ -762,6 +779,7 @@ function installationClick(p,free,f,scale) {
     const direction=Math.abs(q.x-draft.a.x)>=Math.abs(q.y-draft.a.y)?'x':'y';
     addInstallation(f,{...base,a:draft.a,b:q,spacing:150,limit:90,leads:0,direction});
   } else addInstallation(f,{...base,p:q,...installationPointSettings(base),
+    ...(cursor.fenceId?{fenceId:cursor.fenceId}:{}),
     ...(system==='electricity'?{mount:$('electricalMount').value||null}:{})});
 }
 function installationBounds(e,f=null) {
@@ -776,7 +794,7 @@ function installationBounds(e,f=null) {
   }
   return [e.p];
 }
-function installationMove(e,dx,dy,f) {
+function installationMove(e,dx,dy,f,scale,free) {
   const shape=installationType(e)[1];
   if(shape==='route' || e.roomAnchor) return {changes:{},moved:false};
   const points=shape==='area'?[e.a,e.b]:[e.p];
@@ -784,11 +802,12 @@ function installationMove(e,dx,dy,f) {
   const x=clamp(round(dx),-1000-Math.min(...xs),1000-Math.max(...xs));
   const y=clamp(round(dy),-1000-Math.min(...ys),1000-Math.max(...ys));
   const moved=points.map(p=>point(round(p.x+x,.001),round(p.y+y,.001)));
-  const changes=shape==='area'?{a:moved[0],b:moved[1]}:{p:moved[0]};
-  const next={...e,...changes},hasMoved=x!==0 || y!==0;
+  const changes=shape==='area'?{a:moved[0],b:moved[1]}:fenceDevicePlacement(e,moved[0],f,scale,free);
+  const next={...e,...changes},hasMoved=shape==='point'?
+    distance(e.p,next.p)>1e-8 || (e.fenceId??null)!==(next.fenceId??null):x!==0 || y!==0;
   const blocked=hasMoved?installationPlacementError(next,f):'';
   const movedSuccessfully=hasMoved && !blocked && validInstallation(next);
-  const routes=movedSuccessfully && shape==='point'?moveConnectedRoutes(e,moved[0],f):null;
+  const routes=movedSuccessfully && shape==='point'?moveConnectedRoutes(e,changes.p,f):null;
   if(routes?.some(([route,points])=>!validInstallation({...route,points}))) {
     return {changes:{},moved:false,blocked:'Posun by zkrátil některý úsek připojené trasy pod 0,02 m.'};
   }
@@ -1230,6 +1249,7 @@ function drawInstallations(f,tx,drag,chosen,interactive) {
   const connected=new Map(drag?.routes);
   const entities=installationOn(f).filter(e=>networkVisible(e.system) && phaseVisible(e)).map(e=>{
     if(e===drag?.entity) return {...e,...drag.changes};
+    if(drag?.fenceDevices?.has(e)) return {...e,p:drag.fenceDevices.get(e)};
     return connected.has(e)?{...e,points:connected.get(e)}:e;
   });
   for(const [shape,draw] of [['area',drawInstallationArea],['route',drawInstallationRoute],['point',drawInstallationPoint]]) {
@@ -1306,6 +1326,8 @@ function drawRouteHandles(route,tx) {
 const markerShapes={
   electricity:{
     panel:['M-10-6H10V6H-10Z','M-10 6L10-6V6Z'],
+    meterCabinet:['M-11-7H11V7H-11Z','','EM'],
+    hds:['M-12-7H12V7H-12Z','','HDS'],
     socket:['M-7 3A7 7 0 0 1 7 3M0-9V-4'],
     socketGroup:['M-9 3A7 7 0 0 1 5 3M-2-9V-4M-6 1L2-7','','n',9,3],
     socketUsb:['M-9 3A7 7 0 0 1 5 3M-2-9V-4','','USB-C',0,9],
