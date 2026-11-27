@@ -293,6 +293,83 @@ function wallLengthDrag(w,end,dx,dy) {
   if(end==='a') changes.openings=w.openings.map(o=>({...o,offset:o.offset-delta}));
   return {changes,moved:Math.abs(delta)>1e-8};
 }
+function stairHandles(stair,tx) {
+  const a=tx.p(stair.a),b=tx.p(stair.b),axis=unit(stair.a,stair.b),normal=point(-axis.y,axis.x);
+  const middle=point((a.x+b.x)/2,(a.y+b.y)/2),half=stair.width*tx.s/2;
+  const side=offsetPoint(middle,normal,half);
+  const corner=offsetPoint(a,normal,-half);
+  return [
+    {kind:'a',at:offsetPoint(a,axis,-11),from:a,axis},
+    {kind:'b',at:offsetPoint(b,axis,11),from:b,axis},
+    {kind:'width',at:offsetPoint(side,normal,16),from:side,axis:normal},
+    {kind:'rotate',at:offsetPoint(corner,normal,-22),from:corner,pivot:a}
+  ];
+}
+function stairHandleAt(p,tx) {
+  if(selection?.type!=='stair') return null;
+  const stair=selected()?.entity;
+  return stair?stairHandles(stair,tx).find(h=>distance(p,h.at)<=9):null;
+}
+function stairHandleCursor(handle) {
+  return handle.kind==='rotate'?'grab':wallThicknessCursor(handle.axis);
+}
+function drawStairHandles(stair,tx) {
+  ctx.save();
+  ctx.strokeStyle=ctx.fillStyle='#087059';
+  ctx.lineWidth=1.6;
+  for(const {kind,at,from} of stairHandles(stair,tx)) {
+    const {x,y}=at;
+    line(from,at);
+    ctx.fillStyle='#fff';
+    if(kind==='a' || kind==='b') {
+      ctx.fillRect(x-4,y-4,8,8);
+      ctx.strokeRect(x-4,y-4,8,8);
+      continue;
+    }
+    ctx.beginPath();
+    if(kind==='width') {
+      ctx.moveTo(x,y-6);ctx.lineTo(x+6,y);ctx.lineTo(x,y+6);ctx.lineTo(x-6,y);ctx.closePath();
+    } else ctx.arc(x,y,8,0,Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    if(kind==='rotate') {
+      ctx.beginPath();
+      ctx.arc(x,y,4,-.35,4.55);
+      ctx.stroke();
+      line(point(x-.65,y-3.95),point(x-2.4,y-6));
+      line(point(x-.65,y-3.95),point(x-2.9,y-2.6));
+    }
+  }
+  ctx.restore();
+}
+function stairHandleDrag(stair,handle,start,p,scale,event) {
+  const dx=(p.x-start.x)/scale,dy=(p.y-start.y)/scale;
+  const length=distance(stair.a,stair.b),kind=handle.kind;
+  let changes;
+  if(kind==='rotate') {
+    const {pivot}=handle;
+    if(distance(p,pivot)<4) return {changes:{},moved:false,blocked:''};
+    const angle=at=>Math.atan2(at.y-pivot.y,at.x-pivot.x);
+    const direction=Math.atan2(stair.b.y-stair.a.y,stair.b.x-stair.a.x);
+    const degrees=normalAngle(round((direction+angle(p)-angle(start))*180/Math.PI,.1));
+    const step=round(degrees,90);
+    const snap=!event.ctrlKey && !event.metaKey && (event.shiftKey || Math.abs(degrees-step)<=10);
+    const radians=(snap?step:degrees)*Math.PI/180;
+    changes={b:offsetPoint(stair.a,point(Math.cos(radians),Math.sin(radians)),length)};
+  } else {
+    const {axis}=handle,shift=round(dx*axis.x+dy*axis.y,.001);
+    if(kind==='width') changes={width:clamp(stair.width+2*shift,.1,20)};
+    else {
+      const limit=kind==='a'?Math.min(shift,length-.1):Math.max(shift,.1-length);
+      changes={[kind]:offsetPoint(stair[kind],axis,limit)};
+    }
+  }
+  const end=changes.a??changes.b;
+  if(end && !validPoint(end)) {
+    return {changes:{},moved:false,blocked:'Konec schodiště musí zůstat v rozsahu výkresu (−1 000 až 1 000 m).'};
+  }
+  return {changes,moved:end?distance(end,stair[changes.a?'a':'b'])>1e-8:changes.width!==stair.width,blocked:''};
+}
 function wallThicknessHandle(w,tx) {
   const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
   const middle=tx.p(point((w.a.x+w.b.x)/2,(w.a.y+w.b.y)/2));

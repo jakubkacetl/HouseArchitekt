@@ -313,7 +313,8 @@ function renderProperties() {
         ?'Kóta zaznamenává polohu při vložení. Po přesunu prvku můžeš upravit měřené body.'
         :'Záporné odsazení přesune kótu na druhou stranu.';
     } else {
-      fields+=numberField('width','Šířka (m)',entity.width,.1,20)+numberField('rises','Počet výšek',entity.rises,2,200,false,1);
+      fields+=numberField('width','Šířka (m)',entity.width,.1,20,false,.001)+numberField('rises','Počet výšek',entity.rises,2,200,false,1);
+      note='Čtverce mění délku, kosočtverec šířku a kruhová šipka natočení kolem dolního konce. Při otáčení drž Shift pro kroky po 90° nebo Ctrl či ⌘ pro volný úhel.';
     }
   } else {
     const topLabel='Horní hrana od podlahy (m)';
@@ -1110,6 +1111,10 @@ function drawPlan() {
   try {
     bar=drawPlanArtwork(w,h,tx,f,true);
     drawPlanLabels(ctx,w,h,annotations);
+    if(tool==='select' && selection?.type==='stair') {
+      const stair=selected()?.entity,drag=interaction?.drag;
+      if(stair) drawStairHandles(drag?.entity===stair?{...stair,...drag.changes}:stair,tx);
+    }
   } finally {
     planAnnotations=null;
   }
@@ -1434,7 +1439,9 @@ function updateCursor(p,free) {
     const route=selectedInstallationRoute();
     if(!interaction) {
       const thicknessHandle=wallThicknessHandleAt(p,tx),openingHandle=openingHandleAt(p,tx);
-      plan.style.cursor=openingHandle?openingHandleCursor(openingHandle,selected().w):thicknessHandle?wallThicknessCursor(thicknessHandle.normal):
+      const stairHandle=stairHandleAt(p,tx);
+      plan.style.cursor=stairHandle?stairHandleCursor(stairHandle):
+        openingHandle?openingHandleCursor(openingHandle,selected().w):thicknessHandle?wallThicknessCursor(thicknessHandle.normal):
         (outdoorVertexAt(p,tx)>=0 || routeLabelAt(p) || installationRotationTarget(p,tx) || (route && routeVertexAt(route,world,tx.s)>=0) ||
           findSelection(world,tx.s))?'grab':'default';
     }
@@ -1490,6 +1497,9 @@ function updateElementDrag(p,event) {
     const points=editedRoutePoints(entity,drag.routeEdit,dx,dy,f,drag.scale);
     drag.changes={points:points??entity.points};
     drag.moved=!!points;
+  } else if(drag.stairHandle) {
+    Object.assign(drag,stairHandleDrag(entity,drag.stairHandle,start,p,drag.scale,event));
+    plan.style.cursor=drag.blocked?'not-allowed':stairHandleCursor(drag.stairHandle);
   } else if(drag.selection.type==='outdoor') {
     Object.assign(drag,outdoorDrag(entity,drag.outdoorVertex,dx,dy,f,drag.scale,event.shiftKey));
     plan.style.cursor=drag.blocked?'not-allowed':'grabbing';
@@ -1574,15 +1584,16 @@ plan.onpointerdown=e=>{
     const thicknessHandle=wallThicknessHandleAt(p,tx),openingHandle=openingHandleAt(p,tx);
     const activeRouteEdit=route?routeEditTarget(route,world,tx.s,vertex):null;
     const outdoorVertex=outdoorVertexAt(p,tx);
-    const routeLabel=openingHandle || thicknessHandle || rotateFrom || outdoorVertex>=0?null:routeLabelAt(p);
+    const stairHandle=stairHandleAt(p,tx);
+    const routeLabel=stairHandle || openingHandle || thicknessHandle || rotateFrom || outdoorVertex>=0?null:routeLabelAt(p);
     const hit=routeLabel?{type:'installation',id:routeLabel.id}:
-      openingHandle || thicknessHandle || rotateFrom || activeRouteEdit || outdoorVertex>=0?selection:findSelection(world,tx.s);
+      stairHandle || openingHandle || thicknessHandle || rotateFrom || activeRouteEdit || outdoorVertex>=0?selection:findSelection(world,tx.s);
     const current=selected(hit);
     if(current) {
       const routeEdit=!routeLabel && hit.type==='installation' && installationType(current.entity)[1]==='route'
         ?activeRouteEdit??routeEditTarget(current.entity,world,tx.s):null;
       interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),
-        thicknessHandle,openingHandle,rotateFrom,routeEdit,outdoorVertex,
+        thicknessHandle,openingHandle,stairHandle,rotateFrom,routeEdit,outdoorVertex,
         routeLabelOrigin:routeLabel?tx.inverse(point(routeLabel.x+routeLabel.w/2,routeLabel.y+routeLabel.h/2)):null};
     }
   }
@@ -1620,7 +1631,7 @@ function releasePlan(e,canceled=false) {
     commit(()=>{
       applyPlanChanges(drag.entity,drag);
     });
-  } else if(!canceled && !drag?.changes && !drag?.openingHandle && !drag?.thicknessHandle && !pan && distance(p,start)<9) {
+  } else if(!canceled && !drag?.changes && !drag?.openingHandle && !drag?.thicknessHandle && !drag?.stairHandle && !pan && distance(p,start)<9) {
     if(drag?.routeLabelOrigin || drag?.outdoorVertex>=0) {
       selection=drag.selection;
       renderProperties();
