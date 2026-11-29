@@ -2115,7 +2115,7 @@ function scene() {
     for(const joint of floorWallMesh(faces,f)) joint.polygon.forEach(p=>include(p));
     if(structuresVisible()) {
       for(const beam of beamsOn(f).filter(phaseVisible)) {
-        const bottom=ceilingLevel(f)+beam.level;
+        const {bottom,top}=beamElevations(beam,f);
         const {segments}=beamLayout(beam,f);
         if(!segments.length) continue;
         for(const segment of segments) {
@@ -2123,7 +2123,7 @@ function scene() {
           stairCorners({...segment,width:beam.width}).forEach(p=>include(p));
         }
         bounds.minZ=Math.min(bounds.minZ,bottom);
-        bounds.maxZ=Math.max(bounds.maxZ,bottom+beam.height);
+        bounds.maxZ=Math.max(bounds.maxZ,top);
       }
       for(const w of visibleWalls(f)) for(const o of w.openings) for(const e of lintelsOn(o).filter(phaseVisible)) {
         const [a,b]=lintelEnds(o,e,w);

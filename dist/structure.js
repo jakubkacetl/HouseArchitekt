@@ -8,6 +8,7 @@ const structuresVisible=()=>printProfession===null?$('showStructure').checked:pr
 
 function validBeam(e) {
   return e && validPhase(e) && finite(e.width,.01,5) && finite(e.height,.01,5) && finite(e.level,-10,10) &&
+    (e.verticalReference===undefined || e.verticalReference==='ceiling' || e.verticalReference==='upperFloor') &&
     (e.roomAnchor==null?validPoint(e.a) && validPoint(e.b) && distance(e.a,e.b)>=.09999:
       validPoint(e.roomAnchor) && finite(e.angle,0,180) && finite(e.spacing,e.width,20));
 }
@@ -134,16 +135,29 @@ function layoutRoomBeams(e,pieces) {
   return segments.length?{segments}:{segments,error:'V tomto směru nevznikl žádný úsek trámu.'};
 }
 const beamMillimeters=n=>Math.round(n*1000);
-function beamFields(e) {
+function beamElevations(e,f) {
+  if(e.verticalReference==='upperFloor') {
+    const top=(nextFloor(f)?.z??assemblyTop(f))+e.level;
+    return {bottom:top-e.height,top};
+  }
+  const bottom=ceilingLevel(f)+e.level;
+  return {bottom,top:bottom+e.height};
+}
+function beamFields(e,f) {
   const requiredMm=(key,label,min,max)=>numberField(key,label,e[key]==null?null:beamMillimeters(e[key]),min,max,false,1)
     .replace('placeholder="Dle podlaží"','required');
+  const alignTop=e.verticalReference==='upperFloor';
+  const topReference=nextFloor(f)?'Horní hrana k podlaze podlaží nad':'Horní hrana k hornímu líci skladby stropu';
+  const reference='<label class="field wide">Výškové zarovnání<select name="verticalReference">'+
+    '<option value="ceiling"'+(alignTop?'':' selected')+'>Spodní hrana ke spodnímu líci stropu</option>'+
+    '<option value="upperFloor"'+(alignTop?' selected':'')+'>'+topReference+'</option></select></label>';
   return requiredMm('width','Šířka trámu (mm)',10,5000)+requiredMm('height','Výška trámu (mm)',10,5000)+
     (e.roomAnchor?requiredMm('spacing','Osová rozteč (mm)',10,20000)+numberField('angle','Směr vůči ose X (°)',e.angle,0,180,false,.1):'')+
-    numberField('level','Spodní hrana vůči spodnímu líci stropu (mm)',beamMillimeters(e.level),-10000,10000,true,1)+phaseFields(e);
+    reference+numberField('level','Svislé odsazení od zvolené roviny (mm)',beamMillimeters(e.level),-10000,10000,true,1)+phaseFields(e);
 }
 function readBeamFields(data,room) {
   const n=key=>Number(data.get(key));
-  return {width:n('width')/1000,height:n('height')/1000,level:n('level')/1000,phase:data.get('phase'),
+  return {width:n('width')/1000,height:n('height')/1000,level:n('level')/1000,verticalReference:data.get('verticalReference'),phase:data.get('phase'),
     ...(room?{spacing:n('spacing')/1000,angle:n('angle')}:{})};
 }
 function beamInputProblem(room) {
@@ -152,9 +166,10 @@ function beamInputProblem(room) {
 }
 function beamDialog(f,placement) {
   if(beamsOn(f).length>=beamLimit) {toast('Podlaží už má 300 položek trámů.');return;}
-  const beam={...placement,level:0,phase:phaseView==='all'?'existing':phaseView==='after'?'new':phaseView==='before'?'existing':phaseView};
+  const beam={...placement,level:0,verticalReference:nextFloor(f)?'upperFloor':'ceiling',
+    phase:phaseView==='all'?'existing':phaseView==='after'?'new':phaseView==='before'?'existing':phaseView};
   const room=!!beam.roomAnchor;
-  openDialog(room?'Trámy v místnosti':'Stropní trám',grid(beamFields(beam))+
+  openDialog(room?'Trámy v místnosti':'Stropní trám',grid(beamFields(beam,f))+
     (room?'<p class="form-note">0° vede podél osy X, 90° podél osy Y. Délky určí vnitřní líce stěn.</p>':
       '<p class="form-note">Délka podle zakreslené osy '+meters(distance(beam.a,beam.b))+'.</p>'),'Přidat',data=>{
       const e={id:uid(),...beam,...readBeamFields(data,room)};
@@ -188,7 +203,9 @@ function renderBeamProperties(e,f) {
     const angle=normalAngle(Math.atan2(e.b.y-e.a.y,e.b.x-e.a.x)*180/Math.PI);
     summary=levelList([['Délka',meters(distance(e.a,e.b))],['Směr od osy X',digits.format(angle)+'°']]);
   }
-  $('properties').innerHTML=installationMarkup(room?'Trámy v místnosti':'Stropní trám',grid(placement+beamFields(e)),summary);
+  const {bottom,top}=beamElevations(e,f);
+  summary+=levelList([['Výška spodní hrany',elevation(bottom)],['Výška horní hrany',elevation(top)]]);
+  $('properties').innerHTML=installationMarkup(room?'Trámy v místnosti':'Stropní trám',grid(placement+beamFields(e,f)),summary);
   $('deleteInstallation').onclick=deleteSelection;
   $('installationForm').onsubmit=event=>{
     event.preventDefault();
