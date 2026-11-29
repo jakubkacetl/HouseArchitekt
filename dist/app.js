@@ -143,7 +143,8 @@ function validProject(p) {
     && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=(d.system ? .00999 : .05) && finite(d.offset,-50,50) &&
       (d.system===undefined || Object.hasOwn(installationSystems,d.system)))
     && f.walls.every(w=>w && validPhase(w) && unique(w.id) && validPoint(w.a) && validPoint(w.b) && distance(w.a,w.b)>=.04999
-      && (w.material===undefined || Object.hasOwn(wallMaterials,w.material)) && finite(w.thickness,.03,5) && (w.height==null || finite(w.height,.05,30))
+      && (w.material===undefined || Object.hasOwn(wallMaterials,w.material)) &&
+      (w.sdkGrid===undefined || validWallGrid(w.sdkGrid)) && finite(w.thickness,.03,5) && (w.height==null || finite(w.height,.05,30))
       && Array.isArray(w.openings) && w.openings.length<=30
       && w.openings.every(o=>o && validPhase(o) && unique(o.id) && ['window','door'].includes(o.type) && finite(o.offset,0,3000)
         && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o) &&
@@ -335,8 +336,10 @@ function renderProperties() {
       const {system,clearWidth,clearHeight}=entity.pocket;
       const {width,height,caseWidth,caseHeight}=doorDimensions('pocket',system,clearWidth,clearHeight);
       fields='<input type="hidden" name="width" value="'+entity.width+'"><input type="hidden" name="height" value="'+entity.height+'">'+
-        levelList([['Čistý průchod',mmSize(clearWidth,clearHeight)],['Celkový rozměr pouzdra',mmSize(caseWidth,caseHeight)],
-          ...(system==='masonry'?[['Stavební otvor',mmSize(width,height)]]:[])]);
+        levelList([['Systém',pocketSystems[system]],['Čistý průchod',mmSize(clearWidth,clearHeight)],
+          ['Celkový rozměr pouzdra',mmSize(caseWidth,caseHeight)],
+          ...(system!=='sdk'?[['Stavební otvor',mmSize(width,height)]]:[]),
+          ...(isJapPocket(system)?[['Dokončená příčka',entity.pocket.wallThickness+' mm']]:[])]);
     }
     fields+=numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
     if(!entity.pocket) fields+=doorSwingField(entity);
@@ -351,9 +354,13 @@ function renderProperties() {
     (type==='stair'?'<div id="stairMetrics"></div>':'')+(note?'<p class="form-note">'+note+'</p>':'')+
     '<p class="form-error" id="propertyError" role="alert"></p><div class="form-actions"><button class="primary">Použít</button><button id="deleteElement" type="button" class="danger">Smazat</button></div></form>'+
     (type==='door'?'<div class="form-actions"><button id="editDoorSetup" type="button" class="secondary">Nastavit stavební otvor</button></div>':'')+
-    (type==='wall'?'<div class="form-actions"><button id="splitWall" type="button" class="secondary">Rozdělit stěnu</button></div>':'');
+    (type==='wall'?'<div class="form-actions"><button id="splitWall" type="button" class="secondary">Rozdělit stěnu</button>'+
+      (entity.material==='drywall'?'<button id="editWallGrid" type="button" class="secondary">Rastr SDK příčky</button>':'')+'</div>':'');
   if (type==='door') $('editDoorSetup').onclick=()=>doorSetup(f,w,entity.offset,entity.doorCategory??'interior',entity);
-  if (type==='wall') $('splitWall').onclick=()=>wallSplitDialog(f,entity);
+  if (type==='wall') {
+    $('splitWall').onclick=()=>wallSplitDialog(f,entity);
+    if(entity.material==='drywall') $('editWallGrid').onclick=()=>wallGridDialog(entity,f);
+  }
   if (type==='window') bindOpeningVariant($('propertyForm'));
   // Keep endpoint edits and the displayed length synchronized.
   if (type==='wall' || type==='dimension' || type==='stair') {
@@ -645,6 +652,7 @@ const toolHints={
   stair:'Klikni na spodní začátek schodiště.',
   chimney:'Klikni na první roh komína.',
   beam:'Klikni na začátek osy trámu. Shift umožní šikmý směr.',
+  wallGrid:'Klikni na sádrokartonovou stěnu pro návrh rastru příčky.',
   ceilingGrid:'Klikni dovnitř místnosti pro návrh křížového roštu SDK podhledu.',
   beamRoom:'Klikni dovnitř uzavřené místnosti pro zadání směru a rozteče trámů.',
   lintel:'Klikni na existující okno nebo dveře, nad které chceš přidat překlad.',
@@ -806,6 +814,7 @@ function refreshControls() {
   $('showRouteLegend').hidden=modelMode;
   $('buildingTools').hidden=workspaceMode!=='building';
   $('overviewTools').hidden=workspaceMode!=='overview';
+  $('roomNameTool').hidden=workspaceMode!=='building';
   $('dimensionTool').hidden=modelMode || workspaceMode==='overview';
   $('installationTools').hidden=modelMode || workspaceMode!=='networks';
   $('heatRoom').hidden=$('installationSystem').value!=='underfloor';
@@ -1222,6 +1231,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
       drawStructure(e,a,b,tx,e.material,chosen?.id===o.id);
     }
   }
+  for(const w of walls) if(w.material==='drywall' && w.sdkGrid) drawWallGrid(w,f,tx);
   drawRoomLabels(f,tx,drag,chosen);
   drawInstallations(f,tx,drag,chosen,interactive);
   for(const d of visibleDimensions(f)) {
@@ -1429,6 +1439,12 @@ function planClick(relative,free) {
   if(tool==='heatExclusion') {addHeatingExclusion(roomLabelPoint(p));return;}
   if(tool==='moveUnderlay' || tool==='calibrateUnderlay') {underlayClick(f,p);return;}
   if(tool==='ceilingGrid') {addCeilingGrid(f,p);return;}
+  if(tool==='wallGrid') {
+    const hit=nearWall(p,tx.s);
+    if(hit?.w.material!=='drywall') {toast('Vyber zeď s materiálem Sádrokarton.');return;}
+    wallGridDialog(hit.w,f);
+    return;
+  }
   if(tool==='door') {
     const hit=nearWall(p,tx.s);
     if(!hit) {toast('Klikni na zeď, do které chceš vložit dveře.');return;}

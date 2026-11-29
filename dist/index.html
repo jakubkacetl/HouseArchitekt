@@ -57,6 +57,8 @@
       <div class="panel-title"><h2>Nástroje</h2></div>
       <div id="tools" class="tools">
         <button data-tool="select" data-icon-before="pointer">Výběr <kbd>V</kbd></button>
+        <button id="roomNameTool" data-tool="room" data-icon-before="label">Název místnosti <kbd>M</kbd></button>
+        <button id="dimensionTool" data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
         <div id="buildingTools" class="tools">
           <details class="building-category" open>
             <summary>Konstrukce</summary>
@@ -66,6 +68,7 @@
                 <option value="">Bez určení</option><option value="brick">Cihla</option>
                 <option value="aac">Ytong (pórobeton)</option><option value="drywall">Sádrokarton</option>
               </select></label>
+              <button data-tool="wallGrid" data-icon-before="layers">Rastr SDK příčky</button>
               <button data-tool="stair" data-icon-before="stairs">Schodiště</button>
               <button data-tool="chimney" data-icon-before="chimney">Komín</button>
             </div>
@@ -102,9 +105,7 @@
               <button data-tool="sidewalk" data-icon-before="path">Chodník</button>
             </div>
           </details>
-          <button data-tool="room" data-icon-before="label">Název místnosti <kbd>M</kbd></button>
         </div>
-        <button id="dimensionTool" data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
       </div>
     </section>
     <section id="installationTools" class="panel" hidden>
