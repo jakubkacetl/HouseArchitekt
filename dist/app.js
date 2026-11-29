@@ -737,12 +737,13 @@ $('showNetworkLabels').onchange=event=>{
   changeDrawingLayer('networkLabels',event.currentTarget);
   $('hint').textContent=controlHint();
 };
-$('showRouteLegend').onclick=showRouteLegend;
+const toolbarDropdowns=[$('installationVisibility'),$('routeLegendDropdown')];
+$('routeLegendDropdown').ontoggle=event=>{if(event.currentTarget.open) renderRouteLegend();};
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
 $('showStructure').onchange=event=>changeDrawingLayer('structure',event.currentTarget);
 $('showCeilingGrid').onchange=event=>changeDrawingLayer('ceilingGrid',event.currentTarget);
 document.addEventListener('click',event=>{
-  if(!event.target.closest('#installationVisibility')) $('installationVisibility').open=false;
+  for(const menu of toolbarDropdowns) if(menu.open && !menu.contains(event.target)) menu.open=false;
 });
 function setTool(name) {
   if(view!=='2d') setView('2d');
@@ -818,7 +819,11 @@ function refreshControls() {
   model.hidden=modelAnnotations.hidden=!modelMode;
   $('scale').hidden=modelMode;
   $('modelOptions').hidden=!modelMode;
-  $('showRouteLegend').hidden=modelMode;
+  $('modelSectionOptions').hidden=!modelMode;
+  const routeLegend=$('routeLegendDropdown');
+  routeLegend.hidden=modelMode;
+  if(modelMode) routeLegend.open=false;
+  else if(routeLegend.open) renderRouteLegend();
   $('buildingTools').hidden=workspaceMode!=='building';
   $('overviewTools').hidden=workspaceMode!=='overview';
   $('roomNameTool').hidden=workspaceMode!=='building';
@@ -1778,10 +1783,14 @@ plan.onlostpointercapture=e=>releasePlan(e,true);
 plan.onpointerleave=()=>{if(!interaction){hover=null;$('coordinates').textContent='';requestDraw();}};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && !$('fileMenu').hidden) {setMenu(false);return;}
-  if(e.key==='Escape' && $('installationVisibility').open) {
-    $('installationVisibility').open=false;
-    $('installationVisibility').querySelector('summary').focus();
-    return;
+  if(e.key==='Escape') {
+    const menu=toolbarDropdowns.find(item=>item.open);
+    if(menu) {
+      e.preventDefault();
+      menu.open=false;
+      menu.querySelector('summary').focus();
+      return;
+    }
   }
   if($('dialog').open || ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
   const key=e.key.toLowerCase();

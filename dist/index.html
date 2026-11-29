@@ -172,15 +172,18 @@
           <button id="showInstallationLegend" class="secondary" type="button">Legenda značek</button>
         </div>
       </details>
+      <details id="routeLegendDropdown" class="installation-visibility route-legend-dropdown">
+        <summary data-icon-before="label" data-icon-after="down">Legenda tras</summary>
+        <div id="routeLegendContent" class="installation-menu route-legend-menu"></div>
+      </details>
+      <label id="modelSectionOptions" class="toolbar-check" hidden>Řez <select id="modelSectionAxis" aria-label="Osa řezu"><option value="">Vypnutý</option><option value="X">Osa X</option><option value="Y">Osa Y</option><option value="Z">Výška Z</option></select></label>
       <div id="modelOptions" hidden>
+        <label id="modelSectionSlider" class="toolbar-check" hidden><input id="modelSectionOffset" aria-label="Poloha řezu" type="range" min="0" max="100" value="58"></label>
         <label class="toolbar-check"><input id="showCeilings" type="checkbox" checked> Stropy</label>
         <label class="toolbar-check"><input id="showAllFloors" type="checkbox"> Všechna podlaží</label>
         <label class="toolbar-check"><input id="showHiddenNetworks" type="checkbox"> Sítě skrz konstrukce</label>
-        <label class="toolbar-check">Řez <select id="modelSectionAxis" aria-label="Osa řezu"><option value="">Vypnutý</option><option value="X">Osa X</option><option value="Y">Osa Y</option><option value="Z">Výška Z</option></select></label>
-        <label id="modelSectionSlider" class="toolbar-check" hidden><input id="modelSectionOffset" aria-label="Poloha řezu" type="range" min="0" max="100" value="58"></label>
       </div>
       <label class="toolbar-check"><input id="showNetworkLabels" type="checkbox" checked> Popisky sítí</label>
-      <button class="secondary" id="showRouteLegend" type="button">Legenda tras</button>
       <label class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
     </div>
     <div class="viewport" id="viewport">

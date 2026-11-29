@@ -1079,12 +1079,13 @@ function routeReferencesOn(f) {
   }
   return references;
 }
-function showRouteLegend() {
-  const entries=routeReferencesOn(getFloor());
+function renderRouteLegend() {
+  const floor=getFloor();
+  const entries=routeReferencesOn(floor);
   const content=entries.size?'<ul class="route-legend">'+[...entries.values()].map(({code,label,color})=>
     '<li><strong style="color:'+color+'">'+code+'</strong> '+escapeHtml(label)+'</li>').join('')+'</ul>':
     '<p class="form-note">V tomto podlaží nejsou viditelné žádné trasy.</p>';
-  openDialog('Legenda tras · '+getFloor().name,content,'Zavřít',()=>{});
+  $('routeLegendContent').innerHTML='<h2>'+escapeHtml(floor.name)+'</h2>'+content;
 }
 function drawInstallationRoute(e,tx,active,preview=false) {
   const points=e.points.map(tx.p);
