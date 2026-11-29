@@ -212,19 +212,15 @@ function* sectionDetails(layout,data) {
       ...(note?[[note]]:[])
     ])
   ];
-  function page() {
-    const result=createPaperCanvas(layout);
-    drawPaperHeading(result.context,layout.width,'Řez A–A · Výškové úrovně, místnosti a skladby · '+layout.format);
-    return result;
-  }
-  let current=page(),y=layout.artTop;
+  const paper={layout,title:'Řez A–A · Výškové úrovně, místnosti a skladby',scale:'—'};
+  let current=createPaperCanvas(layout),y=layout.artTop;
   for(const [text,heading] of lines) {
     const font=heading?'700 15px system-ui':'14px system-ui';
     current.context.font=font;
     for(const line of splitPaperText(current.context,text,layout.artW-10)) {
-      if(y+24>layout.height-margin) {
-        yield current.canvas;
-        current=page();y=layout.artTop;
+      if(y+24>layout.titleY-sidebarGap) {
+        yield {...paper,canvas:current.canvas};
+        current=createPaperCanvas(layout);y=layout.artTop;
       }
       current.context.font=font;
       current.context.fillStyle='#172f2c';
@@ -232,13 +228,13 @@ function* sectionDetails(layout,data) {
       y+=heading?25:20;
     }
   }
-  yield current.canvas;
+  yield {...paper,canvas:current.canvas};
 }
 function makeSectionSheet(section,denominator,format) {
   const data=collectSection(section);
   const width=section.max-section.min,height=data.top-data.bottom;
   const targetScale=pixelsPerMm*1000/(denominator||50);
-  const candidates=(format==='auto'?Object.keys(paperSizes).slice(1):[format]).map(key=>paperLayout(key,[],true));
+  const candidates=(format==='auto'?Object.keys(paperSizes).slice(1):[format]).map(key=>paperLayout(key));
   const layout=candidates.find(item=>sectionPaperFits(item,width,height,targetScale))??candidates.at(-1);
   if(denominator && !sectionPaperFits(layout,width,height,targetScale)) {
     throw new Error('Řez A–A se v měřítku 1 : '+denominator+' na list '+layout.format+' nevejde.');
@@ -247,9 +243,9 @@ function makeSectionSheet(section,denominator,format) {
     (layout.artW-sectionPadding.left-sectionPadding.right)/Math.max(width,.01),
     (layout.artH-sectionPadding.top-sectionPadding.bottom)/Math.max(height,.01));
   const {canvas,context}=createPaperCanvas(layout);
-  drawPaperHeading(context,layout.width,'Příčný řez A–A · podél osy '+section.along.toUpperCase()+
-    ' · '+section.across.toUpperCase()+' = '+meters(section.position)+(denominator?' · 1 : '+denominator:'')+' · '+layout.format);
+  const title='Příčný řez A–A';
+  const scope='Podél osy '+section.along.toUpperCase()+' · '+section.across.toUpperCase()+' = '+meters(section.position);
   drawSectionArtwork(context,layout,section,data,scale);
   drawPaperScale(context,margin,layout.artTop+layout.artH+14,scale);
-  return {canvas,appendix:sectionDetails(layout,data),widthMm:layout.widthMm,heightMm:layout.heightMm};
+  return {canvas,layout,title,scope,scale:paperScaleLabel(denominator),appendix:sectionDetails(layout,data)};
 }

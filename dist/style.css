@@ -189,8 +189,9 @@ dialog:has(.ceiling-rows){width:min(480px,calc(100% - 26px))}
 @media print{
   html,body{margin:0;padding:0;background:#fff}
   .top,.workspace,dialog,#toast{display:none!important}
-  #printSheet{display:block;break-inside:avoid}
-  #printSheet canvas{display:block;position:static;width:100%;height:auto}
+  #printSheet{display:block}
+  #printSheet canvas{display:block;position:static;width:100%;height:auto;break-inside:avoid}
+  #printSheet canvas:not(:last-child){break-after:page}
 }
 @media(max-width:1080px){.workspace{grid-template-columns:172px minmax(0,1fr) 212px;gap:9px;padding:9px}.brand{width:158px}.top{gap:17px;padding:0 16px}}
 @media(max-width:790px){.workspace{height:auto;grid-template-columns:150px minmax(0,1fr)}.editor{min-height:540px}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;overflow:visible}.save-state{display:none}}
