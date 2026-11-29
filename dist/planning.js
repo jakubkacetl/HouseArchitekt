@@ -26,12 +26,37 @@ function pointInPolygon(p,polygon) {
   }
   return inside;
 }
+function roomWallConnections(profiles,footprints) {
+  const regions=footprints.map((polygon,i)=>wallRegion(polygon,i));
+  const connections=[];
+  for(const [i,profile] of profiles.entries()) {
+    for(let j=0;j<i;j++) {
+      if(!wallRegionsMeet(regions[i],regions[j])) continue;
+      const other=profiles[j],pieces=[footprints[i],footprints[j]];
+      // A wall can end at the face of another wall without reaching its axis.
+      // Link the axes only where the entire connection lies in the drawn walls.
+      for(const [{w},target] of [[profile,other],[other,profile]]) {
+        for(const a of [w.a,w.b]) {
+          const {offset,d}=nearest(a,target.w.a,target.w.b);
+          if(d<=wallJoinTolerance) continue;
+          const b=target.local(offset,0);
+          const spans=lineInPieces(a,b,pieces);
+          if(spans.length===1 && spans[0][0]<1e-8 && spans[0][1]>1-1e-8) {
+            connections.push({a,b});
+          }
+        }
+      }
+    }
+  }
+  return connections;
+}
 function detectedRooms(f,before=['before','existing','removed'].includes(phaseView)) {
   const cache=roomCache.get(f);
   if(cache?.revision===meshRevision && cache.before===before) return cache.rooms;
   const walls=f.walls.filter(w=>phaseOf(w)!==(before?'new':'removed')),{profiles,joints}=wallProfiles(walls);
-  const footprints=[...profiles.map(p=>wallRectangle(p)),...joints.map(j=>j.polygon)];
-  const cycles=wallCycles(walls).filter(loop=>polygonArea(loop)>1e-6);
+  const rectangles=profiles.map(p=>wallRectangle(p));
+  const footprints=[...rectangles,...joints.map(j=>j.polygon)];
+  const cycles=wallCycles([...walls,...roomWallConnections(profiles,rectangles)]).filter(loop=>polygonArea(loop)>1e-6);
   const rooms=cycles.map(outline=>{
     const nested=cycles.filter(other=>other!==outline && other.every(p=>pointInPolygon(p,outline)));
     const pieces=cutSlab(outlinePieces(outline),[...footprints,...nested.flatMap(outlinePieces)]);
