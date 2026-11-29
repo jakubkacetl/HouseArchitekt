@@ -682,12 +682,15 @@ function readDrawingLayers() {
 const drawingLayers=readDrawingLayers();
 const dimensionsVisible=()=>$('showDimensions').checked;
 const networkLabelsVisible=()=>$('showNetworkLabels').checked;
+const ceilingGridsVisible=()=>$('showCeilingGrid').checked && (printProfession===null || printProfession==='building');
 $('showNetworkLabels').checked=drawingLayers.networkLabels!==false;
 const dimensionSystem=()=>workspaceMode==='networks'?$('installationSystem').value:null;
 const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>printProfession===null
   ?!d.system || networkVisible(d.system):printProfession==='building'?!d.system:d.system && networkVisible(d.system)):[];
 $('showDimensions').checked=drawingLayers.dimensions!==false;
 $('showStructure').checked=drawingLayers.structure!==false;
+drawingLayers.ceilingGrid??=drawingLayers.structure!==false;
+$('showCeilingGrid').checked=drawingLayers.ceilingGrid!==false;
 
 function setDrawingLayer(key,input,visible) {
   if(input.checked===visible && drawingLayers[key]===visible) return;
@@ -706,8 +709,10 @@ function changeDrawingLayer(key,input) {
   setDrawingLayer(key,input,visible);
   if(visible) return;
   const type=selection?.type;
-  const hideSelection=key==='structure' && type==='beam' || (type==='installation'?selected()?.entity.system===key:type==='dimension' && (key==='dimensions' || key===selected()?.entity.system));
-  const hideDraft=key==='structure' && (tool==='beam' || tool==='beamRoom') || (tool==='installation'?currentInstallationType().system===key:tool==='dimension' && (key==='dimensions' || key===dimensionSystem()));
+  const hideSelection=key==='structure' && type==='beam' || key==='ceilingGrid' && type==='ceilingGrid' ||
+    (type==='installation'?selected()?.entity.system===key:type==='dimension' && (key==='dimensions' || key===selected()?.entity.system));
+  const hideDraft=key==='structure' && (tool==='beam' || tool==='beamRoom') || key==='ceilingGrid' && tool==='ceilingGrid' ||
+    (tool==='installation'?currentInstallationType().system===key:tool==='dimension' && (key==='dimensions' || key===dimensionSystem()));
   if(hideDraft) {
     tool='select';
     cancelDraft();
@@ -735,6 +740,7 @@ $('showNetworkLabels').onchange=event=>{
 $('showRouteLegend').onclick=showRouteLegend;
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
 $('showStructure').onchange=event=>changeDrawingLayer('structure',event.currentTarget);
+$('showCeilingGrid').onchange=event=>changeDrawingLayer('ceilingGrid',event.currentTarget);
 document.addEventListener('click',event=>{
   if(!event.target.closest('#installationVisibility')) $('installationVisibility').open=false;
 });
@@ -757,7 +763,8 @@ function setTool(name) {
   }
   const category=$('buildingTools').querySelector('[data-tool="'+name+'"]')?.closest('details');
   if(category) category.open=true;
-  if((name==='beam' || name==='beamRoom' || name==='lintel' || name==='ceilingGrid') && !structuresVisible()) setDrawingLayer('structure',$('showStructure'),true);
+  if((name==='beam' || name==='beamRoom' || name==='lintel') && !structuresVisible()) setDrawingLayer('structure',$('showStructure'),true);
+  if(name==='ceilingGrid' && !ceilingGridsVisible()) setDrawingLayer('ceilingGrid',$('showCeilingGrid'),true);
   if (name!=='select' && name!=='heatExclusion') {selection=null;renderProperties();}
   refreshControls();
 }
@@ -1220,8 +1227,10 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
     stair2d(shown,tx,{active:chosen?.id===s.id});
   }
-  if(structuresVisible()) {
+  if(ceilingGridsVisible()) {
     for(const e of ceilingGridsOn(f)) drawCeilingGrid(e,f,tx,chosen?.id===e.id);
+  }
+  if(structuresVisible()) {
     for(const beam of beamsOn(f).filter(phaseVisible)) {
       const shown=beam===drag?.entity && drag.changes?{...beam,...drag.changes}:beam;
       drawBeamLayout(shown,f,tx,chosen?.id===beam.id);
@@ -1371,7 +1380,7 @@ function findSelection(p,scale) {
   if(wallEndAt(f,p,scale)) return selection;
   const room=workspaceMode==='networks'?null:hitRoomLabel(p,scale,f);
   if(room) return {type:'room',id:room.id};
-  if(workspaceMode!=='networks' && structuresVisible()) {
+  if(workspaceMode!=='networks' && ceilingGridsVisible()) {
     const grid=ceilingGridsOn(f).find(e=>distance(e.roomAnchor,p)<=12/scale);
     if(grid) return {type:'ceilingGrid',id:grid.id};
   }
