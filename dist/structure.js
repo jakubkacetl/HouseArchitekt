@@ -7,8 +7,9 @@ const lintelMaterials={steel:'Ocelový I nosník',concrete:'Betonový překlad'}
 const structuresVisible=()=>printProfession===null?$('showStructure').checked:printProfession==='building';
 
 function validBeam(e) {
-  return e && validPhase(e) && validPoint(e.a) && validPoint(e.b) && distance(e.a,e.b)>=.09999 &&
-    finite(e.width,.01,5) && finite(e.height,.01,5) && finite(e.level,-10,10);
+  return e && validPhase(e) && finite(e.width,.01,5) && finite(e.height,.01,5) && finite(e.level,-10,10) &&
+    (e.roomAnchor==null?validPoint(e.a) && validPoint(e.b) && distance(e.a,e.b)>=.09999:
+      validPoint(e.roomAnchor) && finite(e.angle,0,180) && finite(e.spacing,e.width,20));
 }
 function validLintel(e) {
   return e && validPhase(e) && Object.hasOwn(lintelMaterials,e.material) &&
@@ -99,14 +100,67 @@ function renderLintelControls(o,w,f) {
     button.onclick=()=>lintelDialog(o,w,f,entries[Number(button.dataset.lintel)]);
   }
 }
-function beamDialog(f,a,b) {
-  const beam={a,b,level:0,phase:phaseView==='all'?'existing':phaseView==='after'?'new':phaseView==='before'?'existing':phaseView};
-  openDialog('Stropní trám',grid(structureWidthHeight(beam)+
-    numberField('level','Spodní hrana vůči spodnímu líci stropu (m)',0,-10,10,true,.001)+phaseFields(beam))+
-    '<p class="form-note">Délka podle zakreslené osy '+meters(distance(a,b))+'.</p>','Přidat',data=>{
-      const e={id:uid(),...beam,width:Number(data.get('width')),height:Number(data.get('height')),
-        level:Number(data.get('level')),phase:data.get('phase')};
-      if(!validBeam(e)) return 'Zkontroluj rozměry trámu.';
+const beamLayoutCache=new WeakMap();
+function beamLayout(e,f) {
+  if(!e.roomAnchor) return {segments:[{a:e.a,b:e.b}]};
+  const room=roomAt(f,e.roomAnchor);
+  if(!room) return {segments:[],error:'Trámy nemají uzavřenou místnost. Uprav bod uvnitř místnosti.'};
+  const cached=beamLayoutCache.get(e);
+  if(cached?.room===room && cached.width===e.width && cached.spacing===e.spacing && cached.angle===e.angle) return cached.result;
+  const result=layoutRoomBeams(e,room.pieces);
+  beamLayoutCache.set(e,{room,width:e.width,spacing:e.spacing,angle:e.angle,result});
+  return result;
+}
+function layoutRoomBeams(e,pieces) {
+  const angle=e.angle*Math.PI/180,axis=point(Math.cos(angle),Math.sin(angle)),normal=point(-axis.y,axis.x);
+  const dot=(p,u)=>p.x*u.x+p.y*u.y;
+  const vertices=pieces.flat();
+  const along=vertices.map(p=>dot(p,axis)),across=vertices.map(p=>dot(p,normal));
+  const start=Math.min(...along)-1,end=Math.max(...along)+1;
+  const low=Math.min(...across),high=Math.max(...across),span=high-low;
+  if(span<e.width-1e-8) return {segments:[],error:'Do místnosti se v tomto směru nevejde šířka trámu.'};
+  const count=Math.floor((span-e.width+1e-8)/e.spacing)+1;
+  if(count>beamLimit) return {segments:[],error:'Zvětši rozteč. Rozložení může mít nejvýše 300 trámů.'};
+  const first=(low+high-(count-1)*e.spacing)/2,segments=[];
+  const world=(x,y)=>point(axis.x*x+normal.x*y,axis.y*x+normal.y*y);
+  for(let i=0;i<count;i++) {
+    const y=first+i*e.spacing;
+    for(const [lo,hi] of lineInPieces(world(start,y),world(end,y),pieces)) {
+      const a=world(start+lo*(end-start),y),b=world(start+hi*(end-start),y);
+      if(distance(a,b)>=.09999) segments.push({a,b});
+    }
+  }
+  if(segments.length>beamLimit) return {segments:[],error:'Zvětši rozteč. Rozložení může mít nejvýše 300 trámů.'};
+  return segments.length?{segments}:{segments,error:'V tomto směru nevznikl žádný úsek trámu.'};
+}
+const beamMillimeters=n=>Math.round(n*1000);
+function beamFields(e) {
+  const requiredMm=(key,label,min,max)=>numberField(key,label,e[key]==null?null:beamMillimeters(e[key]),min,max,false,1)
+    .replace('placeholder="Dle podlaží"','required');
+  return requiredMm('width','Šířka trámu (mm)',10,5000)+requiredMm('height','Výška trámu (mm)',10,5000)+
+    (e.roomAnchor?requiredMm('spacing','Osová rozteč (mm)',10,20000)+numberField('angle','Směr vůči ose X (°)',e.angle,0,180,false,.1):'')+
+    numberField('level','Spodní hrana vůči spodnímu líci stropu (mm)',beamMillimeters(e.level),-10000,10000,true,1)+phaseFields(e);
+}
+function readBeamFields(data,room) {
+  const n=key=>Number(data.get(key));
+  return {width:n('width')/1000,height:n('height')/1000,level:n('level')/1000,phase:data.get('phase'),
+    ...(room?{spacing:n('spacing')/1000,angle:n('angle')}:{})};
+}
+function beamInputProblem(room) {
+  return room?'Zkontroluj rozměry a směr. Osová rozteč musí být alespoň stejně velká jako šířka trámu.':
+    'Zkontroluj polohu a rozměry trámu.';
+}
+function beamDialog(f,placement) {
+  if(beamsOn(f).length>=beamLimit) {toast('Podlaží už má 300 položek trámů.');return;}
+  const beam={...placement,level:0,phase:phaseView==='all'?'existing':phaseView==='after'?'new':phaseView==='before'?'existing':phaseView};
+  const room=!!beam.roomAnchor;
+  openDialog(room?'Trámy v místnosti':'Stropní trám',grid(beamFields(beam))+
+    (room?'<p class="form-note">0° vede podél osy X, 90° podél osy Y. Délky určí vnitřní líce stěn.</p>':
+      '<p class="form-note">Délka podle zakreslené osy '+meters(distance(beam.a,beam.b))+'.</p>'),'Přidat',data=>{
+      const e={id:uid(),...beam,...readBeamFields(data,room)};
+      if(!validBeam(e)) return beamInputProblem(room);
+      const {error}=beamLayout(e,f);
+      if(error) return error;
       commit(()=>{
         (f.beams??=[]).push(e);
         selection=phaseVisible(e)?{type:'beam',id:e.id}:null;
@@ -115,21 +169,58 @@ function beamDialog(f,a,b) {
       });
     });
 }
-function renderBeamProperties(e) {
-  const fields=fieldPoint('a',e.a,.001)+fieldPoint('b',e.b,.001)+structureWidthHeight(e)+
-    numberField('level','Spodní hrana vůči spodnímu líci stropu (m)',e.level,-10,10,true,.001)+phaseFields(e);
-  const direction=normalAngle(Math.atan2(e.b.y-e.a.y,e.b.x-e.a.x)*180/Math.PI);
-  $('properties').innerHTML=installationMarkup('Stropní trám',grid(fields),levelList([
-    ['Délka',meters(distance(e.a,e.b))],['Směr od osy X',digits.format(direction)+'°']]));
+function roomBeamDialog(f,p) {
+  if(!roomAt(f,p)) {toast('Klikni dovnitř uzavřené místnosti.');return;}
+  beamDialog(f,{roomAnchor:p,angle:0});
+}
+function renderBeamProperties(e,f) {
+  const room=!!e.roomAnchor;
+  const placement=room?installationCoordinates('room',e.roomAnchor,'bodu v místnosti'):fieldPoint('a',e.a,.001)+fieldPoint('b',e.b,.001);
+  const layout=beamLayout(e,f);
+  let summary;
+  if(layout.error) summary='<p class="form-note">'+layout.error+'</p>';
+  else if(room) {
+    const lengths=layout.segments.map(s=>distance(s.a,s.b));
+    const shortest=Math.min(...lengths),longest=Math.max(...lengths);
+    const lengthRange=longest-shortest<.001?meters(longest):meters(shortest)+' až '+meters(longest);
+    summary=levelList([['Zakreslené trámy',String(lengths.length)],['Délka mezi líci stěn',lengthRange]]);
+  } else {
+    const angle=normalAngle(Math.atan2(e.b.y-e.a.y,e.b.x-e.a.x)*180/Math.PI);
+    summary=levelList([['Délka',meters(distance(e.a,e.b))],['Směr od osy X',digits.format(angle)+'°']]);
+  }
+  $('properties').innerHTML=installationMarkup(room?'Trámy v místnosti':'Stropní trám',grid(placement+beamFields(e)),summary);
   $('deleteInstallation').onclick=deleteSelection;
   $('installationForm').onsubmit=event=>{
     event.preventDefault();
     const data=new FormData(event.currentTarget);
-    const changes={a:readPoint(data,'a'),b:readPoint(data,'b'),width:Number(data.get('width')),height:Number(data.get('height')),
-      level:Number(data.get('level')),phase:data.get('phase')};
-    if(!validBeam({...e,...changes})) {$('installationError').textContent='Zkontroluj polohu a rozměry trámu.';return;}
+    const position=(key,old)=>{
+      const next=readPoint(data,key);
+      return next.x===round(old.x,.001) && next.y===round(old.y,.001)?old:next;
+    };
+    const changes={...(room?{roomAnchor:position('room',e.roomAnchor)}:{a:position('a',e.a),b:position('b',e.b)}),
+      ...readBeamFields(data,room)};
+    const next={...e,...changes};
+    const error=validBeam(next)?beamLayout(next,f).error:beamInputProblem(room);
+    if(error) {$('installationError').textContent=error;return;}
     commit(()=>{Object.assign(e,changes);if(!phaseVisible(e)) selection=null;});
   };
+}
+function beamSection(e) {
+  return beamMillimeters(e.width)+' × '+beamMillimeters(e.height)+' mm';
+}
+function drawBeamLayout(e,f,tx,active) {
+  const {segments}=beamLayout(e,f);
+  for(const {a,b} of segments) drawStructure(e,a,b,tx,'beam',active);
+  if(e.roomAnchor) {
+    const anchor=tx.p(e.roomAnchor);
+    if(!segments.length) {
+      ctx.save();
+      ctx.fillStyle='#9a3d36';
+      ctx.fillRect(anchor.x-3,anchor.y-3,6,6);
+      ctx.restore();
+    }
+    queuePlanLabel('Trámy · '+beamSection(e)+' · osově '+beamMillimeters(e.spacing)+' mm',anchor,active?'#087059':'#805c3e');
+  }
 }
 function lintelEnds(o,e,w) {
   const axis=unit(w.a,w.b),origin=offsetPoint(w.a,point(-axis.y,axis.x),e.transverse);
@@ -155,11 +246,16 @@ function drawStructure(e,a,b,tx,kind,active=false,preview=false) {
     line(offsetPoint(back,normal,-4),tip);
   }
   const middle=offsetPoint(start,axis,length/2);
-  if(!preview) queuePlanLabel((isBeam?'Trám':lintelTitle(e))+' · '+structureSizing(e,distance(a,b)),middle,color);
+  if(!preview && !e.roomAnchor) {
+    const label=isBeam?'Trám · '+beamSection(e):lintelTitle(e)+' · '+structureSizing(e,distance(a,b));
+    queuePlanLabel(label,middle,color);
+  }
   ctx.restore();
 }
 function hitBeam(p,scale,f) {
-  const beam=beamsOn(f).filter(phaseVisible).findLast(e=>nearest(p,e.a,e.b).d<=Math.max(e.width/2,5/scale));
+  const beam=beamsOn(f).filter(phaseVisible).findLast(e=>
+    e.roomAnchor && distance(p,e.roomAnchor)<=6/scale ||
+    beamLayout(e,f).segments.some(({a,b})=>nearest(p,a,b).d<=Math.max(e.width/2,5/scale)));
   return beam?{type:'beam',id:beam.id}:null;
 }
 function structureMesh(faces,e,a,b,bottom,kind) {
