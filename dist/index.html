@@ -71,39 +71,7 @@
           <button type="button" data-tool="ceilingTools" data-icon-before="beam" aria-controls="ceilingToolOptions">Stropy a podhledy</button>
           <button type="button" data-tool="outdoorTools" data-icon-before="fence" aria-controls="outdoorToolOptions">Exteriér</button>
         </div>
-      </div>
-    </section>
-    <section id="installationTools" class="panel" hidden>
-      <div class="panel-title"><h2>Prvky sítě</h2></div>
-      <div class="installation-controls">
-        <label class="field">Síť<select id="installationSystem"></select></label>
-        <label class="field" id="electricalCategoryField">Kategorie<select id="electricalCategory"></select></label>
-        <div id="installationPalette" class="installation-palette" aria-label="Prvky vybrané kategorie"></div>
-        <label id="electricalMountOptions" class="field" hidden>Montáž při vložení
-          <select id="electricalMount">
-            <option value="">Neurčeno</option>
-            <option value="recessed">Ve zdi</option>
-            <option value="surface">Na zdi</option>
-          </select>
-        </label>
-        <div id="socketGroupOptions" class="field-grid" hidden>
-          <label class="field">Počet zásuvek<select id="socketGroupCount">
-            <option>2</option><option>3</option><option>4</option><option>5</option>
-          </select></label>
-        </div>
-        <label id="installationAngleOptions" class="field" hidden>Směr při vložení
-          <select id="installationAngle">
-            <option value="0">Nahoru (0°)</option><option value="90">Doprava (90°)</option>
-            <option value="180">Dolů (180°)</option><option value="270">Doleva (270°)</option>
-          </select>
-        </label>
-        <label class="field">Přichycení<select id="networkSnapMode">
-          <option value="">Běžné</option><option value="align">Zarovnat zásuvky</option>
-          <option value="wall">Odstup od líce stěny</option><option value="riser">Prostup sousedního podlaží</option>
-        </select></label>
-        <label id="networkWallOffsetField" class="field" hidden>Odstup (m)<input id="networkWallOffset" type="number" value="0.15" min="0" max="5" step="0.01"></label>
-        <button id="heatRoom" class="secondary" type="button" hidden>Podlahovka podle místnosti</button>
-        <button id="finishRoute" class="primary" hidden>Dokončit trasu</button>
+        <div id="networkTools" class="tools" hidden></div>
       </div>
     </section>
     <section id="overviewTools" class="panel tools-panel" hidden>
@@ -169,6 +137,7 @@
   <aside class="right">
     <section class="panel properties-panel">
       <div class="panel-title"><h2>Vlastnosti</h2><span class="property-icon" data-icon="sliders"></span></div>
+      <button id="finishRoute" class="primary" type="button" hidden>Dokončit trasu</button>
       <div id="buildingToolOptions" hidden>
         <section id="wallToolOptions" class="tools tool-options" data-primary-tool="wall" data-tools-for="wall wallGrid" aria-labelledby="wallToolTitle" hidden>
           <h3 class="inspector-title" id="wallToolTitle">Zeď</h3>
@@ -208,6 +177,35 @@
         </section>
       </div>
       <div id="properties"></div>
+      <section id="installationTools" class="installation-controls" aria-labelledby="installationToolTitle" hidden>
+        <h3 id="installationToolTitle" class="inspector-title">Elektro</h3>
+        <label class="field" id="electricalCategoryField">Kategorie<select id="electricalCategory"></select></label>
+        <div id="installationPalette" class="installation-palette" aria-label="Prvky sítě"></div>
+        <label id="electricalMountOptions" class="field" hidden>Montáž při vložení
+          <select id="electricalMount">
+            <option value="">Neurčeno</option>
+            <option value="recessed">Ve zdi</option>
+            <option value="surface">Na zdi</option>
+          </select>
+        </label>
+        <div id="socketGroupOptions" class="field-grid" hidden>
+          <label class="field">Počet zásuvek<select id="socketGroupCount">
+            <option>2</option><option>3</option><option>4</option><option>5</option>
+          </select></label>
+        </div>
+        <label id="installationAngleOptions" class="field" hidden>Směr při vložení
+          <select id="installationAngle">
+            <option value="0">Nahoru (0°)</option><option value="90">Doprava (90°)</option>
+            <option value="180">Dolů (180°)</option><option value="270">Doleva (270°)</option>
+          </select>
+        </label>
+        <label class="field">Přichycení<select id="networkSnapMode">
+          <option value="">Běžné</option><option value="align">Zarovnat zásuvky</option>
+          <option value="wall">Odstup od líce stěny</option><option value="riser">Prostup sousedního podlaží</option>
+        </select></label>
+        <label id="networkWallOffsetField" class="field" hidden>Odstup (m)<input id="networkWallOffset" type="number" value="0.15" min="0" max="5" step="0.01"></label>
+        <button id="heatRoom" class="secondary" type="button" hidden>Podlahovka podle místnosti</button>
+      </section>
     </section>
     <section class="panel help-panel">
       <div class="panel-title"><h2>Ovládání</h2></div>

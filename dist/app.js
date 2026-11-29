@@ -289,6 +289,7 @@ function fieldPoint(prefix,p,step=.01) {
 }
 const readPoint = (values,key) => point(Number(values.get(key+'x')),Number(values.get(key+'y')));
 function renderProperties() {
+  refreshPropertyVisibility();
   const f=getFloor(), current=selected();
   if (!current) {
     const outlineNote=f.walls.length && !floorOutline(f).length
@@ -710,7 +711,7 @@ const dimensionsVisible=()=>completeDrawingPrint || $('showDimensions').checked;
 const networkLabelsVisible=()=>completeDrawingPrint || $('showNetworkLabels').checked;
 const ceilingGridsVisible=()=>$('showCeilingGrid').checked && (printProfession===null || printProfession==='building');
 $('showNetworkLabels').checked=drawingLayers.networkLabels!==false;
-const dimensionSystem=()=>workspaceMode==='networks'?$('installationSystem').value:null;
+const dimensionSystem=()=>workspaceMode==='networks'?activeNetworkSystem:null;
 const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>printProfession===null
   ?!d.system || networkVisible(d.system):['building','floorPlan','structure'].includes(printProfession)?!d.system:d.system && networkVisible(d.system)):[];
 $('showDimensions').checked=drawingLayers.dimensions!==false;
@@ -791,6 +792,7 @@ function setTool(name) {
     if(!dimensionsVisible()) setDrawingLayer('dimensions',$('showDimensions'),true);
   } else if (name==='roomHeat' || name==='heatExclusion') {
     workspaceMode='networks';
+    setInstallationSystem('underfloor');
     revealInstallationLayer('underfloor');
   } else if (name!=='select') {
     workspaceMode='building';
@@ -840,12 +842,14 @@ function refreshBuildingToolOptions(modelMode) {
     : null;
   for(const section of buildingToolGroups) section.hidden=section!==group;
   buildingToolOptions.hidden=!group;
-  $('properties').hidden=!!group && !selection;
   $('wallMaterialOption').hidden=tool!=='wall';
   $('doorCategoryOption').hidden=tool!=='door';
   $('openingToolTitle').textContent=openingTool==='door'?'Dveře':'Okno';
   if(group===$('openingToolOptions')) return openingTool;
   return group?.dataset.primaryTool??tool;
+}
+function refreshPropertyVisibility() {
+  $('properties').hidden=!selection && (!$('buildingToolOptions').hidden || !$('installationTools').hidden);
 }
 function refreshControls() {
   const modelMode=view==='3d';
@@ -867,12 +871,14 @@ function refreshControls() {
   if(modelMode) routeLegend.open=false;
   else if(routeLegend.open) renderRouteLegend();
   $('buildingTools').hidden=workspaceMode!=='building';
+  $('networkTools').hidden=workspaceMode!=='networks';
   const primaryTool=refreshBuildingToolOptions(modelMode);
   $('overviewTools').hidden=workspaceMode!=='overview';
   $('roomNameTool').hidden=workspaceMode!=='building';
   $('dimensionTool').hidden=modelMode || workspaceMode==='overview';
   $('installationTools').hidden=modelMode || workspaceMode!=='networks';
-  $('heatRoom').hidden=$('installationSystem').value!=='underfloor';
+  refreshPropertyVisibility();
+  $('heatRoom').hidden=activeNetworkSystem!=='underfloor';
   $('finishRoute').hidden=modelMode || tool!=='installation' || (draft?.points?.length??0)<2;
   refreshInstallationPalette();
   for (const b of toolButtons) {
