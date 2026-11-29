@@ -2,9 +2,52 @@
 
 const outdoorKinds={
   lawn:{label:'Trávník',fill:'#a4c896',edge:'#486c3e',rise:-.015},
-  driveway:{label:'Cesta',fill:'#9da4a3',edge:'#4b5656',rise:-.010,width:3},
-  sidewalk:{label:'Chodník',fill:'#d6c4a9',edge:'#69563b',rise:-.005,width:1.2}
+  driveway:{label:'Cesta',fill:'#747e81',edge:'#344044',rise:-.010,width:3,tileMeters:.8},
+  sidewalk:{label:'Chodník',fill:'#d6c4a9',edge:'#69563b',rise:-.005,width:1.2,tileMeters:1.2}
 };
+const outdoorSurfaceKinds=['driveway','sidewalk'];
+const outdoorTileSize=128,outdoorTiles=new Map();
+function outdoorTile(kind) {
+  if(outdoorTiles.has(kind)) return outdoorTiles.get(kind);
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=outdoorTileSize;
+  const ink=tile.getContext('2d');
+  ink.fillStyle=outdoorKinds[kind].fill;
+  ink.fillRect(0,0,tile.width,tile.height);
+  if(kind==='driveway') {
+    const grains=['#4b565a','#596467','#889194','#a8afb0'];
+    let seed=47;
+    const random=()=>{
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      return seed/4294967296;
+    };
+    for(let y=0;y<tile.height;y+=4) for(let x=0;x<tile.width;x+=4) {
+      if(random()<.38) continue;
+      ink.fillStyle=grains[Math.floor(random()*grains.length)];
+      ink.fillRect(x+Math.floor(random()*2),y+Math.floor(random()*2),2+Math.floor(random()*2),2);
+    }
+  } else {
+    const slabs=['#e4d3b7','#d6c3a4','#efdec4','#dfcbad'];
+    const width=tile.width/4,height=tile.height/6,joint=3;
+    ink.fillStyle='#8d7c66';
+    ink.fillRect(0,0,tile.width,tile.height);
+    for(let row=0;row<6;row++) for(let col=-1;col<4;col++) {
+      ink.fillStyle=slabs[(row*3+col+4)%slabs.length];
+      ink.fillRect((col+(row%2)*.5)*width,row*height,width-joint,height-joint);
+    }
+  }
+  outdoorTiles.set(kind,tile);
+  return tile;
+}
+function outdoorPattern(context,kind,origin,x,y) {
+  const pattern=context.createPattern(outdoorTile(kind),'repeat');
+  pattern.setTransform(new DOMMatrix([
+    (x[0]-origin[0])/outdoorTileSize,(x[1]-origin[1])/outdoorTileSize,
+    (y[0]-origin[0])/outdoorTileSize,(y[1]-origin[1])/outdoorTileSize,
+    origin[0],origin[1]
+  ]));
+  return pattern;
+}
 const isOutdoorTool=type=>Object.hasOwn(outdoorKinds,type);
 const outdoorOn=f=>f.outdoor??[];
 const outdoorLimit=200, outdoorPointsMax=80;
@@ -162,6 +205,10 @@ function drawOutdoor(e,tx,active=false,blocked=false) {
   ctx.save();
   ctx.globalAlpha=blocked ? .48 : 1;
   ctx.fillStyle=kind.fill;
+  if(kind.tileMeters) {
+    const {x,y}=tx.p(point(0,0)),size=kind.tileMeters*tx.s;
+    ctx.fillStyle=outdoorPattern(ctx,e.kind,[x,y],[x+size,y],[x,y+size]);
+  }
   ctx.strokeStyle=blocked?'#a13f35':active?'#087059':kind.edge;
   ctx.lineWidth=1;
   ctx.beginPath();
@@ -207,5 +254,8 @@ function drawOutdoorDraft(tx) {
 function outdoorMesh(faces,e,f) {
   const style=outdoorKinds[e.kind],z=f.z+style.rise,color=installationMeshColor(style.fill);
   const parts=e.kind==='lawn'?outlinePieces(outdoorWinding(e.points)):outdoorParts(e);
-  for(const polygon of parts) face(faces,polygon.map(p=>vertex(p.x,p.y,z)),color);
+  for(const polygon of parts) {
+    face(faces,polygon.map(p=>vertex(p.x,p.y,z)),color);
+    if(style.tileMeters) faces.at(-1).outdoorSurface=e.kind;
+  }
 }

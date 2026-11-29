@@ -2265,8 +2265,26 @@ function gridLines(bounds) {
 function initGl(gl) {
   const program=gl.createProgram();
   const sources=[
-    [gl.VERTEX_SHADER,'attribute vec3 position; attribute vec3 color; varying vec3 ink; void main(){ gl_Position=vec4(position,1.0); ink=color; }'],
-    [gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 ink; void main(){ gl_FragColor=vec4(ink,1.0); }']
+    [gl.VERTEX_SHADER,`attribute vec3 position;
+      attribute vec3 color;
+      attribute vec3 surface;
+      varying vec3 ink;
+      varying mediump vec3 tile;
+      void main() {
+        gl_Position=vec4(position,1.0);
+        ink=color;
+        tile=surface;
+      }`],
+    [gl.FRAGMENT_SHADER,`precision mediump float;
+      varying vec3 ink;
+      varying mediump vec3 tile;
+      uniform sampler2D drivewayTile;
+      uniform sampler2D sidewalkTile;
+      void main() {
+        if(tile.z>1.5) gl_FragColor=texture2D(sidewalkTile,tile.xy);
+        else if(tile.z>.5) gl_FragColor=texture2D(drivewayTile,tile.xy);
+        else gl_FragColor=vec4(ink,1.0);
+      }`]
   ];
   for(const [type,source] of sources) {
     const shader=gl.createShader(type);
@@ -2281,11 +2299,19 @@ function initGl(gl) {
   gl.useProgram(program);
   const buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  const position=gl.getAttribLocation(program,'position'), color=gl.getAttribLocation(program,'color');
-  gl.enableVertexAttribArray(position);
-  gl.enableVertexAttribArray(color);
-  gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);
-  gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);
+  for(const [index,name] of ['position','color','surface'].entries()) {
+    const attribute=gl.getAttribLocation(program,name);
+    gl.enableVertexAttribArray(attribute);
+    gl.vertexAttribPointer(attribute,3,gl.FLOAT,false,36,index*12);
+  }
+  for(const [index,kind] of outdoorSurfaceKinds.entries()) {
+    gl.activeTexture(gl.TEXTURE0+index);
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,outdoorTile(kind));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.uniform1i(gl.getUniformLocation(program,kind+'Tile'),index);
+  }
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   return program;
@@ -2298,31 +2324,40 @@ function drawGl(gl,w,h,faces,lines,tx,program,dpr,networkFaces=[]) {
   gl.clearColor(...colors.ground,1);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const data=[];
-  function emit(v,c) {
+  const components=9;
+  function emit(v,c,u=0,t=0,material=0) {
     const [x,y,z]=v;
-    data.push(x/w*2-1,1-y/h*2,-z,...c);
+    data.push(x/w*2-1,1-y/h*2,-z,...c,u,t,material);
   }
   for(const line of lines) for(const v of line) emit(tx.project(v),colors.grid);
-  const lineCount=data.length/6;
+  const lineCount=data.length/components;
   function emitFaces(mesh) {
-    for(const {vertices,color} of mesh) {
+    for(const {vertices,color,outdoorSurface} of mesh) {
       const points=vertices.map(tx.project);
+      const material=outdoorSurfaceKinds.indexOf(outdoorSurface)+1;
+      const size=material?outdoorKinds[outdoorSurface].tileMeters:1;
+      // Keep repeating UV coordinates near the face to preserve shader precision.
+      const startU=Math.floor(vertices[0][0]/size),startV=Math.floor(vertices[0][1]/size);
+      const emitVertex=i=>{
+        if(material) emit(points[i],color,vertices[i][0]/size-startU,vertices[i][1]/size-startV,material);
+        else emit(points[i],color);
+      };
       for(let i=1;i<points.length-1;i++) {
-        emit(points[0],color);
-        emit(points[i],color);
-        emit(points[i+1],color);
+        emitVertex(0);
+        emitVertex(i);
+        emitVertex(i+1);
       }
     }
   }
   emitFaces(faces);
-  const networkStart=data.length/6;
+  const networkStart=data.length/components;
   emitFaces(networkFaces);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.LINES,0,lineCount);
   gl.drawArrays(gl.TRIANGLES,lineCount,networkStart-lineCount);
   if(networkFaces.length) {
     if($('showHiddenNetworks').checked) gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLES,networkStart,data.length/6-networkStart);
+    gl.drawArrays(gl.TRIANGLES,networkStart,data.length/components-networkStart);
   }
   return program;
 }
@@ -2343,7 +2378,8 @@ function drawModelFallback(context,w,h,faces,lines,tx,networkFaces=[]) {
   } else drawModelFaces(context,faces.concat(networkFaces),tx);
 }
 function drawModelFaces(context,faces,tx) {
-  const projected=faces.flatMap(({vertices,color,wallSurface,slabSurface})=>{
+  const patterns=new Map();
+  const projected=faces.flatMap(({vertices,color,wallSurface,slabSurface,outdoorSurface})=>{
     const points=vertices.map(tx.project);
     if(slabSurface) {
       const winding=points.reduce((sum,[x,y],i)=>{
@@ -2352,10 +2388,19 @@ function drawModelFaces(context,faces,tx) {
       },0);
       if(winding<=0) return [];
     }
-    return [{points,color,wallSurface,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length}];
+    return [{points,color,wallSurface,outdoorSurface,z:vertices[0][2],depth:points.reduce((sum,p)=>sum+p[2],0)/points.length}];
   }).sort((a,b)=>a.depth-b.depth);
-  for(const {points,color,wallSurface} of projected) {
+  for(const {points,color,wallSurface,outdoorSurface,z} of projected) {
     context.fillStyle=rgb(color);
+    if(outdoorSurface) {
+      const key=outdoorSurface+':'+z;
+      if(!patterns.has(key)) {
+        const size=outdoorKinds[outdoorSurface].tileMeters;
+        patterns.set(key,outdoorPattern(context,outdoorSurface,tx.project(vertex(0,0,z)),
+          tx.project(vertex(size,0,z)),tx.project(vertex(0,size,z))));
+      }
+      context.fillStyle=patterns.get(key);
+    }
     context.beginPath();
     context.moveTo(points[0][0],points[0][1]);
     for(const p of points.slice(1)) context.lineTo(p[0],p[1]);
