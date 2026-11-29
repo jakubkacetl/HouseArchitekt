@@ -626,8 +626,11 @@ function renderInstallationProperties(e) {
   $('deleteInstallation').onclick=deleteSelection;
 }
 
+// A cached copy of the previous page used a different ID for the same control.
+const installationCategorySelect=()=>$('electricalCategory')??$('installationCategory');
+
 function initInstallations() {
-  const category=$('installationCategory');
+  const category=installationCategorySelect();
   function showPaletteAfterSelection() {
     selection=null;
     setTool('select');
@@ -663,11 +666,14 @@ function initInstallations() {
     $('installationLayers').append(label);
   }
   category.onchange=()=>{
+    const value=category.value;
     if(activeNetworkSystem==='electricity') {
-      activeElectricalCategory=category.value;
+      if(!Object.hasOwn(electricalGroups,value)) return;
+      activeElectricalCategory=value;
       renderInstallationPalette();
     } else {
-      setInstallationSystem(category.value);
+      if(installationToolGroup(activeNetworkSystem)!=='heating' || !heatingCategories.includes(value)) return;
+      setInstallationSystem(value);
       revealInstallationLayer(activeNetworkSystem);
     }
     showPaletteAfterSelection();
@@ -686,7 +692,7 @@ function setInstallationSystem(system) {
 function renderInstallationPalette() {
   const system=activeNetworkSystem,{label:systemLabel,types:systemTypes}=installationSystems[system];
   const group=installationToolGroup(system),electrical=group==='electricity',heating=group==='heating';
-  const category=$('installationCategory');
+  const category=installationCategorySelect();
   if(category.dataset.group!==group) {
     const options=electrical?Object.keys(electricalGroups).map(label=>new Option(label,label)):
       heating?heatingCategories.map(key=>new Option(installationSystems[key].label,key)):[];
@@ -694,7 +700,7 @@ function renderInstallationPalette() {
     category.dataset.group=group;
   }
   category.value=electrical?activeElectricalCategory:system;
-  $('installationCategoryField').hidden=!electrical && !heating;
+  category.closest('label').hidden=!electrical && !heating;
   const types=electrical?electricalGroups[activeElectricalCategory]:systemTypes;
   $('installationToolTitle').textContent=heating?'Topení':systemLabel;
   activeNetworkType=Object.keys(types)[0];
