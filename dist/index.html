@@ -15,6 +15,7 @@
 <script defer src="network-review.js"></script>
 <script defer src="fences.js"></script>
 <script defer src="outdoor.js"></script>
+<script defer src="structure.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -60,6 +61,8 @@
         <button data-tool="window" data-icon-before="window">Okno <kbd>O</kbd></button>
         <button data-tool="door" data-icon-before="door">Dveře <kbd>D</kbd></button>
         <button data-tool="stair" data-icon-before="stairs">Schodiště <kbd>S</kbd></button>
+        <button data-tool="beam" data-icon-before="beam">Stropní trám</button>
+        <button data-tool="lintel" data-icon-before="beam">Překlad nad otvorem</button>
         <button data-tool="chimney" data-icon-before="chimney">Komín <kbd>C</kbd></button>
         <button data-tool="fence" data-icon-before="fence">Plot</button>
         <button data-tool="gate" data-icon-before="fence">Brána</button>
@@ -126,6 +129,7 @@
         <summary data-icon-before="layers" data-icon-after="down">Vrstvy výkresu</summary>
         <div class="installation-menu">
           <div id="installationLayers"></div>
+          <label class="toolbar-check"><input id="showStructure" type="checkbox" checked> Stropní trámy a překlady</label>
           <label class="field">Stav rekonstrukce<select id="phaseView">
             <option value="all">Všechny stavy</option><option value="before">Před rekonstrukcí</option><option value="after">Po rekonstrukci</option>
             <option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option>

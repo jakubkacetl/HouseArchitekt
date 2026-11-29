@@ -14,6 +14,7 @@ const icons = {
   fence:'M3 6v13 M9 6v13 M15 6v13 M21 6v13 M3 10h18 M3 16h18',
   lawn:'M3 19h18 M8 19 5 10 M8 19l2-7 M15 19l-2-12 M15 19l4-10',
   path:'M4 20l7-16h4l5 16 M13 8v2 M12 14v3',
+  beam:'M4 5h16v3h-6v8h6v3H4v-3h6V8H4z',
   stairs:'M3 19h5v-5h5V9h5V4h3',
   chimney:'M6 4h12v4H6z M7 8v12h10V8 M7 15h10 M12 8v7',
   installation:'M6 3v5a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v7 M3 3h6 M15 21h6',
@@ -101,7 +102,7 @@ function openingProblem(o,w,f) {
     a.left<b.right-.00001 && b.left<a.right-.00001 && a.low<b.top-.00001 && b.low<a.top-.00001)))) {
     return 'Otvor se překrývá s jiným otvorem.';
   }
-  return '';
+  return openingStructureProblem(o,w,f);
 }
 const validPhase=e=>e.phase===undefined || Object.hasOwn(phases,e.phase);
 function validProject(p) {
@@ -117,6 +118,8 @@ function validProject(p) {
       f.installations.every(e=>validInstallation(e) && unique(e.id))))
     && (f.outdoor===undefined || Array.isArray(f.outdoor) && f.outdoor.length<=outdoorLimit &&
       f.outdoor.every(e=>validOutdoor(e,unique)))
+    && (f.beams===undefined || Array.isArray(f.beams) && f.beams.length<=beamLimit &&
+      f.beams.every(e=>validBeam(e) && unique(e.id)))
     && (f.fences===undefined || Array.isArray(f.fences) && f.fences.length<=fenceLimit &&
       f.fences.every(fence=>validFence(fence,unique)))
     && installationOn(f).every(e=>{
@@ -141,7 +144,9 @@ function validProject(p) {
       && finite(w.thickness,.03,5) && (w.height==null || finite(w.height,.05,30))
       && Array.isArray(w.openings) && w.openings.length<=30
       && w.openings.every(o=>o && validPhase(o) && unique(o.id) && ['window','door'].includes(o.type) && finite(o.offset,0,3000)
-        && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o))
+        && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o) &&
+        (o.lintels===undefined || Array.isArray(o.lintels) && o.lintels.length<=lintelLimit &&
+          o.lintels.every(e=>validLintel(e) && unique(e.id))))
       && w.openings.every(o=>!openingProblem(o,w,f))));
 }
 function readProject() {
@@ -189,7 +194,7 @@ function toast(message) {
   toastTimer=setTimeout(()=>$('toast').hidden=true,3500);
 }
 function elementsOn(f) {
-  return {installation:installationOn(f),stair:stairsOn(f),dimension:f.dimensions,chimney:chimneysOn(f),room:roomLabelsOn(f),outdoor:outdoorOn(f)};
+  return {installation:installationOn(f),stair:stairsOn(f),dimension:f.dimensions,chimney:chimneysOn(f),room:roomLabelsOn(f),outdoor:outdoorOn(f),beam:beamsOn(f)};
 }
 function selected(hit=selection) {
   if (!hit) return null;
@@ -296,6 +301,7 @@ function renderProperties() {
   if (type==='room') {renderRoomProperties(entity);return;}
   if (current.fence) {renderFenceProperties(current);return;}
   if (type==='outdoor') {renderOutdoorProperties(entity);return;}
+  if (type==='beam') {renderBeamProperties(entity);return;}
   const networkDimension=type==='dimension' && entity.system;
   const geometryStep=type==='dimension' && !networkDimension ? .01 : .001;
   const minimumLength=type==='stair' ? .1 : networkDimension ? .01 : .05;
@@ -400,6 +406,7 @@ function renderProperties() {
     commit(()=>{Object.assign(entity,changes);if(!phaseVisible(entity)) selection=null;});
   };
   $('deleteElement').onclick=deleteSelection;
+  if(type==='window' || type==='door') renderLintelControls(entity,w,f);
 }
 function deleteSelection() {
   const current=selected();
@@ -623,6 +630,8 @@ const toolHints={
   door:'Klikni do zdi a umísti dveře.',
   stair:'Klikni na spodní začátek schodiště.',
   chimney:'Klikni na první roh komína.',
+  beam:'Klikni na začátek osy trámu. Shift umožní šikmý směr.',
+  lintel:'Klikni na existující okno nebo dveře, nad které chceš přidat překlad.',
   room:'Klikni do místnosti na místo, kde má být její název.',
   roomHeat:'Klikni dovnitř uzavřené místnosti.',
   heatExclusion:'Klikni na první roh výluky.',
@@ -654,6 +663,7 @@ const dimensionSystem=()=>workspaceMode==='networks'?$('installationSystem').val
 const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>printProfession===null
   ?!d.system || networkVisible(d.system):printProfession==='building'?!d.system:d.system && networkVisible(d.system)):[];
 $('showDimensions').checked=drawingLayers.dimensions!==false;
+$('showStructure').checked=drawingLayers.structure!==false;
 
 function setDrawingLayer(key,input,visible) {
   if(input.checked===visible && drawingLayers[key]===visible) return;
@@ -672,8 +682,8 @@ function changeDrawingLayer(key,input) {
   setDrawingLayer(key,input,visible);
   if(visible) return;
   const type=selection?.type;
-  const hideSelection=type==='installation'?selected()?.entity.system===key:type==='dimension' && (key==='dimensions' || key===selected()?.entity.system);
-  const hideDraft=tool==='installation'?currentInstallationType().system===key:tool==='dimension' && (key==='dimensions' || key===dimensionSystem());
+  const hideSelection=key==='structure' && type==='beam' || (type==='installation'?selected()?.entity.system===key:type==='dimension' && (key==='dimensions' || key===selected()?.entity.system));
+  const hideDraft=key==='structure' && tool==='beam' || (tool==='installation'?currentInstallationType().system===key:tool==='dimension' && (key==='dimensions' || key===dimensionSystem()));
   if(hideDraft) {
     tool='select';
     cancelDraft();
@@ -700,6 +710,7 @@ $('showNetworkLabels').onchange=event=>{
 };
 $('showRouteLegend').onclick=showRouteLegend;
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
+$('showStructure').onchange=event=>changeDrawingLayer('structure',event.currentTarget);
 document.addEventListener('click',event=>{
   if(!event.target.closest('#installationVisibility')) $('installationVisibility').open=false;
 });
@@ -720,6 +731,7 @@ function setTool(name) {
   } else if (name!=='select') {
     workspaceMode='building';
   }
+  if((name==='beam' || name==='lintel') && !structuresVisible()) setDrawingLayer('structure',$('showStructure'),true);
   if (name!=='select' && name!=='heatExclusion') {selection=null;renderProperties();}
   refreshControls();
 }
@@ -744,6 +756,7 @@ function controlHint() {
   if (tool==='split') return 'Klikni do vybrané stěny v místě rozdělení. Esc akci zruší.';
   if (tool==='chimney' && draft) return 'Klikni na protilehlý roh komína.';
   if (tool==='wall' && draft) return 'Klikni na konec zdi. Esc zruší kreslení.';
+  if (tool==='beam' && draft) return 'Klikni na konec osy trámu a zadej jeho průřez.';
   if (tool==='fence' && draft) return 'Klikni na konec úseku plotu.';
   if(draft?.outdoorPoints) return tool==='lawn'?
     'Přidej další roh. Trávník uzavřeš kliknutím na první roh, pravým kliknutím nebo klávesou Enter.':
@@ -826,6 +839,9 @@ function bounds2(f,{doorSwing=false}={}) {
         for(const edge of [part.left,part.right]) points.push(offsetPoint(offsetPoint(w.a,u,edge),n,doorOpensRight(o)?reach:-reach));
       }
     }
+  }
+  if(structuresVisible()) for(const beam of beamsOn(f).filter(phaseVisible)) {
+    points.push(...stairCorners(beam));
   }
   for(const fence of fencesOn(f)) points.push(...fenceDrawingBounds(fence));
   for(const e of outdoorOn(f)) for(const part of outdoorParts(e)) points.push(...part);
@@ -1168,6 +1184,16 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
     const shown=s===drag?.entity?{...s,...drag.changes}:s;
     stair2d(shown,tx,{active:chosen?.id===s.id});
   }
+  if(structuresVisible()) {
+    for(const beam of beamsOn(f).filter(phaseVisible)) {
+      const shown=beam===drag?.entity?{...beam,...drag.changes}:beam;
+      drawStructure(shown,shown.a,shown.b,tx,'beam',chosen?.id===beam.id);
+    }
+    for(const w of walls) for(const o of w.openings) for(const e of lintelsOn(o).filter(phaseVisible)) {
+      const [a,b]=lintelEnds(o,e,w);
+      drawStructure(e,a,b,tx,e.material,chosen?.id===o.id);
+    }
+  }
   drawRoomLabels(f,tx,drag,chosen);
   drawInstallations(f,tx,drag,chosen,interactive);
   for(const d of visibleDimensions(f)) {
@@ -1212,6 +1238,9 @@ function drawPlanDraft(tx) {
   }
   if (!hover.point) return;
   const end=tx.p(hover.point);
+  if(tool==='beam' && draft && distance(draft.a,hover.point)>=.09999) {
+    drawStructure({width:0},draft.a,hover.point,tx,'beam',true,true);
+  }
   if (draft && (tool==='wall' || tool==='fence')) {
     ctx.setLineDash([6,4]);
     line(tx.p(draft.a),end);
@@ -1259,7 +1288,7 @@ function snapped(p,scale,free) {
   const nearestEndpoint=edges.flatMap(w=>[w.a,w.b])
     .reduce((best,q)=>distance(p,q)<distance(p,best)?q:best,point(Infinity,Infinity));
   if (distance(p,nearestEndpoint)<10/scale) return {...nearestEndpoint};
-  if ((tool==='wall' || tool==='fence') && draft && !free) {
+  if ((tool==='wall' || tool==='fence' || tool==='beam') && draft && !free) {
     // Prefer right angles while leaving diagonal walls available with Shift.
     if (Math.abs(p.x-draft.a.x)>Math.abs(p.y-draft.a.y)) return point(round(p.x,.05),draft.a.y);
     return point(draft.a.x,round(p.y,.05));
@@ -1315,19 +1344,24 @@ function findSelection(p,scale) {
     nearest(p,...dimensionEnds(d)).d<8/scale);
   if(dimension) return {type:'dimension',id:dimension.id};
   return installation??hitInstallation(p,scale,f,true)??
-    (workspaceMode==='networks'?null:hitOutdoor(p,f));
+    (workspaceMode==='networks'?null:(structuresVisible()?hitBeam(p,scale,f):null)??hitOutdoor(p,f));
 }
-function hitBuilding(p,scale,f) {
-  for(const c of [...chimneysOn(f)].reverse()) {
-    const [a,,b]=chimneyOutline(c),tol=4/scale;
-    if(p.x>=a.x-tol && p.x<=b.x+tol && p.y>=a.y-tol && p.y<=b.y+tol) return {type:'chimney',id:c.id};
-  }
+function hitOpening(p,scale,f) {
   for(const w of f.walls.filter(phaseVisible)) {
     const onWall=nearest(p,w.a,w.b);
     if(onWall.d>Math.max(w.thickness/2,6/scale)) continue;
     const o=w.openings.find(o=>phaseVisible(o) && Math.abs(onWall.offset-o.offset)<=o.width/2);
     if(o) return {type:o.type,id:o.id,wallId:w.id};
   }
+  return null;
+}
+function hitBuilding(p,scale,f) {
+  for(const c of [...chimneysOn(f)].reverse()) {
+    const [a,,b]=chimneyOutline(c),tol=4/scale;
+    if(p.x>=a.x-tol && p.x<=b.x+tol && p.y>=a.y-tol && p.y<=b.y+tol) return {type:'chimney',id:c.id};
+  }
+  const opening=hitOpening(p,scale,f);
+  if(opening) return opening;
   for(const s of [...stairsOn(f)].reverse()) {
     const u=unit(s.a,s.b), dx=p.x-s.a.x,dy=p.y-s.a.y;
     const along=dx*u.x+dy*u.y,tolerance=4/scale;
@@ -1363,6 +1397,16 @@ function planClick(relative,free) {
   if(tool==='moveUnderlay' || tool==='calibrateUnderlay') {underlayClick(f,p);return;}
   if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
   if(isGate(tool)) {addGate(p,tx.s,f);return;}
+  if(tool==='lintel') {
+    const hit=hitOpening(p,tx.s,f);
+    if(!hit) {toast('Klikni na otvor v půdorysu.');return;}
+    selection=hit;
+    setTool('select');
+    renderProperties();
+    const {entity,w}=selected();
+    lintelDialog(entity,w,f);
+    return;
+  }
   if(isOutdoorTool(tool)) {outdoorClick(p,tx.s,f,free);return;}
   if(tool==='split') {
     const split=splitPlacement(p,tx.s);
@@ -1399,6 +1443,12 @@ function planClick(relative,free) {
     return;
   }
   if(!draft.b && distance(draft.a,end)<(system ? .00999 : .04999)) return;
+  if(tool==='beam') {
+    if(distance(draft.a,end)<.09999) {toast('Trám musí mít délku alespoň 0,10 m.');return;}
+    if(beamsOn(f).length>=beamLimit) {toast('Podlaží už má 300 trámů.');return;}
+    beamDialog(f,draft.a,end);
+    return;
+  }
   if(tool==='fence') {
     if(distance(draft.a,end)<.1) {toast('Úsek plotu musí mít alespoň 0,10 m.');return;}
     if(fencesOn(f).length>=fenceLimit) {toast('Podlaží už má 300 úseků plotu.');return;}
@@ -1537,7 +1587,7 @@ function updateElementDrag(p,event) {
     Object.assign(drag,wallThicknessDrag(w,drag.thicknessHandle.normal,dx,dy));
   } else if (drag.end) {
     Object.assign(drag,wallLengthDrag(w,drag.end,dx,dy));
-  } else if (entity===w || drag.selection.type==='stair' || drag.selection.type==='chimney') {
+  } else if (entity===w || ['stair','chimney','beam'].includes(drag.selection.type)) {
     const {a,b}=entity;
     const x=clamp(round(dx),-1000-Math.min(a.x,b.x),1000-Math.max(a.x,b.x));
     const y=clamp(round(dy),-1000-Math.min(a.y,b.y),1000-Math.max(a.y,b.y));
@@ -1550,6 +1600,14 @@ function updateElementDrag(p,event) {
       : clamp(entity.offset+round(dy*u.x-dx*u.y),-50,50);
     drag.changes={offset};
     drag.moved=offset!==entity.offset;
+  }
+  if(drag.moved && w && w.openings.some(o=>lintelsOn(o).length)) {
+    const wall=entity===w?{...w,...drag.changes}:w;
+    drag.blocked=wall.openings.map(o=>openingStructureProblem(o===entity?{...o,...drag.changes}:o,wall,f)).find(Boolean);
+    if(drag.blocked) {
+      drag.changes={};
+      drag.moved=false;
+    }
   }
 }
 function cancelElementDrag() {
@@ -2013,9 +2071,9 @@ function stairMesh(faces,s,f) {
 }
 function scene() {
   const floors=visibleFloors().filter(f=>f.walls.some(phaseVisible) || stairsOn(f).length || chimneysOn(f).length ||
-    fencesOn(f).length || outdoorOn(f).length);
+    fencesOn(f).length || outdoorOn(f).length || structuresVisible() && beamsOn(f).some(phaseVisible));
   const showCeilings=$('showCeilings').checked;
-  const signature=phaseView+':'+showCeilings+':'+floors.map(f=>f.id).join(',');
+  const signature=phaseView+':'+showCeilings+':'+structuresVisible()+':'+floors.map(f=>f.id).join(',');
   if(meshCache?.signature===signature && meshCache.project===project && meshCache.revision===meshRevision) return meshCache;
   const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
   const faces=[];
@@ -2052,6 +2110,19 @@ function scene() {
       fenceOutline(fence).forEach(p=>include(p));
     }
     for(const joint of floorWallMesh(faces,f)) joint.polygon.forEach(p=>include(p));
+    if(structuresVisible()) {
+      for(const beam of beamsOn(f).filter(phaseVisible)) {
+        const bottom=ceilingLevel(f)+beam.level;
+        structureMesh(faces,beam,beam.a,beam.b,bottom,'beam');
+        stairCorners(beam).forEach(p=>include(p));
+        bounds.minZ=Math.min(bounds.minZ,bottom);
+        bounds.maxZ=Math.max(bounds.maxZ,bottom+beam.height);
+      }
+      for(const w of visibleWalls(f)) for(const o of w.openings) for(const e of lintelsOn(o).filter(phaseVisible)) {
+        const [a,b]=lintelEnds(o,e,w);
+        structureMesh(faces,e,a,b,f.z+o.sill+o.height,e.material);
+      }
+    }
     for(const w of f.walls.filter(phaseVisible)) {
       bounds.maxZ=Math.max(bounds.maxZ,f.z+wallHeight(w,f));
       for(const p of [w.a,w.b]) include(p,w.thickness/2);

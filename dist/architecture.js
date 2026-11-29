@@ -223,8 +223,11 @@ function splitWall(f,w,offset) {
   const len=distance(w.a,w.b);
   if(f.walls.length>=600) return 'Podlaží už má 600 zdí.';
   if(!finite(offset,.05-1e-9,len-.05+1e-9)) return 'Každý úsek musí mít délku alespoň 0,05 m.';
-  if(w.openings.some(o=>offset>o.offset-o.width/2+1e-8 && offset<o.offset+o.width/2-1e-8)) {
-    return 'Stěnu rozděl mimo okno nebo dveře.';
+  if(w.openings.some(o=>{
+    const [start,end]=openingSpanWithLintels(o);
+    return offset>start+1e-8 && offset<end-1e-8;
+  })) {
+    return 'Stěnu rozděl mimo otvor a uložení jeho překladů.';
   }
   const junction=offsetPoint(w.a,unit(w.a,w.b),offset);
   const first=w.openings.filter(o=>o.offset<offset);
@@ -284,9 +287,9 @@ function wallLengthDrag(w,end,dx,dy) {
     max=Math.min(max,Math.max(a,b));
   }
   if(end==='a') {
-    max=Math.max(0,Math.min(max,len-.05,...w.openings.map(o=>o.offset-o.width/2)));
+    max=Math.max(0,Math.min(max,len-.05,...w.openings.map(o=>openingSpanWithLintels(o)[0])));
   } else {
-    min=Math.min(0,Math.max(min,.05-len,...w.openings.map(o=>o.offset+o.width/2-len)));
+    min=Math.min(0,Math.max(min,.05-len,...w.openings.map(o=>openingSpanWithLintels(o)[1]-len)));
   }
   const delta=clamp(shift,min,max);
   const changes={[end]:offsetPoint(p,axis,delta)};
