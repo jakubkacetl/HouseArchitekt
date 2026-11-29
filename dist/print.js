@@ -343,7 +343,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   }
   return {...paper,appendix:paperLegendAppendix(legend.slice(rows.length),paper)};
 }
-const paperScaleLabel=denominator=>denominator?'1 : '+denominator:'Dle grafické stupnice';
+const paperScaleLabel=denominator=>denominator?'1 : '+denominator:'Grafické';
 const paperDate=()=>new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium'}).format(new Date());
 
 function addPaperRouteConnections(f,references) {
