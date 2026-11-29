@@ -4,7 +4,7 @@ const beamLimit=300,lintelLimit=12;
 const beamsOn=f=>f.beams??[];
 const lintelsOn=o=>o.lintels??[];
 const lintelMaterials={steel:'Ocelový I nosník',concrete:'Betonový překlad'};
-const structuresVisible=()=>printProfession===null?$('showStructure').checked:printProfession==='building';
+const structuresVisible=()=>printProfession===null?$('showStructure').checked:['building','structure'].includes(printProfession);
 
 function validBeam(e) {
   return e && validPhase(e) && finite(e.width,.01,5) && finite(e.height,.01,5) && finite(e.level,-10,10) &&

@@ -4,6 +4,7 @@ const paperSizes={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,8
 const pixelsPerMm=96/25.4;
 const margin=42;
 let planAnnotations=null;
+let completeDrawingPrint=false;
 function paperLayout(format,entries,isModel) {
   const [widthMm,heightMm]=paperSizes[format];
   const width=widthMm*pixelsPerMm,height=heightMm*pixelsPerMm;
@@ -27,10 +28,12 @@ function selectPaper(format,bounds,legend,isModel,denominator,labelCount) {
 }
 let printingModelCanvas, printingGl, printingProgram;
 const professionNames={building:'Stavba',electricity:'Elektroinstalace',water:'Voda',drain:'Kanalizace',gas:'Plyn',heating:'Vytápění'};
-function professionSheet(f,profession,denominator,format) {
+const completeDrawingNames={floorPlan:'Půdorys',structure:'Trámy a překlady',networks:'Sítě'};
+function professionSheet(f,profession,denominator,format,section=null) {
   printProfession=profession;
-  try {return makePrintSheet(f,false,denominator,format,true);}
-  finally {printProfession=null;}
+  completeDrawingPrint=!!section;
+  try {return makePrintSheet(f,false,denominator,format,true,section);}
+  finally {printProfession=null;completeDrawingPrint=false;}
 }
 
 function drawPaperModel(context,w,h,{faces,networkFaces,bounds,annotations},density) {
@@ -237,10 +240,10 @@ function* paperRouteAppendix(rows,layout,subtitle) {
   }
   if(page.length) yield render(page);
 }
-function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A4',compactRoutes=false) {
+function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A4',compactRoutes=false,section=null) {
   const modelScene=isModel?visibleModel():null;
   const floorLabel=isModel && $('showAllFloors').checked?'Všechna podlaží':f.name+' · '+elevation(f.z);
-  const viewLabel=printProfession!==null?professionNames[printProfession]:isModel?'3D model':'2D půdorys';
+  const viewLabel=printProfession!==null?(completeDrawingNames[printProfession]??professionNames[printProfession]):isModel?'3D model':'2D půdorys';
   const installations=(isModel?modelScene.installations:installationOn(f)).filter(e=>networkVisible(e.system) && phaseVisible(e));
   const present=new Set(installations.map(e=>e.system+'.'+e.type));
   const legend=installationLegendEntries().filter(e=>present.has(e.system+'.'+e.type));
@@ -249,6 +252,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   const {width,density,artW,artTop,legendInset,columns,legendHeight}=layout;
   const {canvas,context}=createPaperCanvas(layout);
   const routeReferences=compactRoutes && !isModel && networkLabelsVisible()?routeReferencesOn(f):new Map();
+  if(section && routeReferences.size) addPaperRouteConnections(f,routeReferences);
   const routeRows=paperRouteRows(context,routeReferences,artW);
   const routesHeight=routeRows.length?routeRows.reduce((total,row)=>total+row.height,24):0;
   const canFitRoutes=routesHeight<=layout.artH*.24 &&
@@ -279,6 +283,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
     try {
       drawPlanArtwork(artW,artH,tx,f);
       drawPlanLabels(context,artW,artH,planAnnotations);
+      if(section && printProfession==='floorPlan') drawSectionMark(context,tx,f,section);
     } finally {
       ctx=screenContext;
       planAnnotations=null;
@@ -292,6 +297,31 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   if(canFitRoutes && routeRows.length) drawPaperRouteRows(context,routeRows,artTop+artH+legendHeight);
   const appendix=paperRouteAppendix(canFitRoutes?[]:routeRows,layout,viewSubtitle+' · '+layout.format);
   return {canvas,appendix,widthMm:layout.widthMm,heightMm:layout.heightMm};
+}
+function addPaperRouteConnections(f,references) {
+  const otherFloors=new Map([[f,references]]);
+  function add(id,otherFloor,otherId) {
+    const reference=references.get(id);
+    if(!reference) return;
+    if(!otherFloors.has(otherFloor)) otherFloors.set(otherFloor,routeReferencesOn(otherFloor));
+    const target=otherFloors.get(otherFloor).get(otherId);
+    if(target) reference.label+=' · Propojeno s '+otherFloor.name+' ('+target.code+')';
+  }
+  for(const {e,floor,target} of projectRouteLinks(project.floors)) {
+    if(floor===f) add(e.id,target.floor,target.e.id);
+    if(target.floor===f) add(target.e.id,floor,e.id);
+  }
+}
+function completeDrawingSheets(floors) {
+  const professions=['electricity','water','drain','gas','heating'];
+  const professionOf=e=>['radiator','underfloor'].includes(e.system)?'heating':e.system;
+  const links=projectRouteLinks(floors).filter(({e,target})=>phaseVisible(e) && phaseVisible(target.e));
+  return floors.flatMap(f=>{
+    const present=new Set(installationOn(f).filter(phaseVisible).map(professionOf));
+    for(const {e,floor,target} of links) if(f.z>=floor.z && f.z<=target.floor.z) present.add(professionOf(e));
+    return ['floorPlan','structure',...(present.size?professions.filter(key=>present.has(key)):['networks'])]
+      .map(profession=>({f,profession}));
+  });
 }
 function pdfFromJpegs(pages) {
   const encoder=new TextEncoder(), parts=[], offsets=[];
@@ -333,6 +363,7 @@ function pdfFromJpegs(pages) {
 }
 function initPrint() {
   const sheet=$('printSheet'),pdfButton=$('exportPdf'),floorsButton=$('exportFloorsPdf'),professionButton=$('exportProfessions');
+  const completeButton=$('exportProjectPdf');
   function preparePrint() {sheet.replaceChildren(makePrintSheet().canvas);}
   addEventListener('beforeprint',()=>{
     if (!sheet.firstElementChild) preparePrint();
@@ -348,24 +379,26 @@ function initPrint() {
       toast('Výkres se nepodařilo připravit pro tisk.');
     }
   };
-  async function exportPdf(allFloors,professions,denominator,format) {
+  async function exportPdf(allFloors,professions,denominator,format,section=null) {
     setMenu(false);
-    pdfButton.disabled=floorsButton.disabled=professionButton.disabled=true;
+    pdfButton.disabled=floorsButton.disabled=professionButton.disabled=completeButton.disabled=true;
     try {
       const viewName=view==='3d' && $('showAllFloors').checked?'všechna podlaží':getFloor().name;
-      const suffix=professions?'výkresy profesí':allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
+      const suffix=section?'kompletní výkresy a řez':professions?'výkresy profesí':allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
       const name=projectFilename(project.name+' - '+suffix)+'.pdf';
       const floors=allFloors?orderedFloors(project.floors):[getFloor()];
       const pages=[],source=project,revision=meshRevision;
       const renderState=()=>JSON.stringify([drawingLayers,phaseView,view]);
       const settings=renderState();
-      const sheets=floors.flatMap(f=>professions?professions.map(profession=>({f,profession})):[{f}]);
+      const sheets=section?[...completeDrawingSheets(floors),{f:null}]:
+        floors.flatMap(f=>professions?professions.map(profession=>({f,profession})):[{f}]);
       for(const {f,profession} of sheets) {
         if(source!==project || revision!==meshRevision || settings!==renderState()) {
           throw new Error('Výkres byl během exportu změněn.');
         }
-        const {canvas,appendix,widthMm,heightMm}=profession?professionSheet(f,profession,denominator,format):
-          makePrintSheet(f,!allFloors && view==='3d',denominator,format,true);
+        const {canvas,appendix,widthMm,heightMm}=!f?makeSectionSheet(section,denominator,format):
+          profession?professionSheet(f,profession,denominator,format,section):
+            makePrintSheet(f,!allFloors && view==='3d',denominator,format,true);
         function* sheetPages() {
           yield canvas;
           yield* appendix;
@@ -381,10 +414,10 @@ function initPrint() {
     } catch(error) {
       toast('PDF se nepodařilo uložit. '+error.message);
     } finally {
-      pdfButton.disabled=floorsButton.disabled=professionButton.disabled=false;
+      pdfButton.disabled=floorsButton.disabled=professionButton.disabled=completeButton.disabled=false;
     }
   }
-  function exportOptions(allFloors,byProfession=false) {
+  function exportOptions(allFloors,byProfession=false,complete=false) {
     setMenu(false);
     const scaleField=byProfession || allFloors || view==='2d'
       ?'<label class="field wide">Měřítko<select name="scale"><option value="0">Přizpůsobit listu</option>'+
@@ -396,15 +429,24 @@ function initPrint() {
     const professionFields=byProfession?Object.entries(professionNames).map(([key,label])=>
       '<label class="toolbar-check"><input type="checkbox" name="profession" value="'+key+'" checked> '+label+'</label>').join('')+
       '<label class="toolbar-check"><input type="checkbox" name="allFloors" checked> Všechna podlaží</label>':'';
-    openDialog(byProfession?'Výkresy po profesích':'Export výkresu do PDF',formatField+scaleField+professionFields+
+    const sectionFields=complete?'<div class="field-grid"><label class="field">Směr řezu A–A<select name="sectionAxis">'+
+      '<option value="auto">Příčně přes kratší rozměr</option><option value="x">Podél osy X</option>'+
+      '<option value="y">Podél osy Y</option></select></label>'+
+      '<label class="field">Poloha řezu (%)<input type="number" name="sectionOffset" min="1" max="99" placeholder="Automaticky"></label></div>'+
+      '<p class="form-note">Prázdná poloha zvolí střed společné části podlaží, pokud se překrývají. Ruční poloha se měří od nejnižší souřadnice v půdorysu. Výkresy respektují fázi rekonstrukce.</p>':'';
+    openDialog(complete?'Kompletní výkresy a řez':byProfession?'Výkresy po profesích':'Export výkresu do PDF',
+      formatField+scaleField+professionFields+sectionFields+
       (scaleField?'<p class="form-note">Pro dodržení zvoleného měřítka tiskni ve skutečné velikosti.</p>':''),
       'Stáhnout PDF',data=>{
         const professions=byProfession?data.getAll('profession'):null;
         if(professions?.length===0) return 'Vyber alespoň jednu profesi.';
-        exportPdf(byProfession?data.has('allFloors'):allFloors,professions,Number(data.get('scale')),data.get('format'));
+        const offset=data.get('sectionOffset');
+        const section=complete?paperSectionLine(data.get('sectionAxis'),offset?Number(offset):null):null;
+        exportPdf(byProfession?data.has('allFloors'):allFloors,professions,Number(data.get('scale')),data.get('format'),section);
       });
   }
   pdfButton.onclick=()=>exportOptions(false);
   floorsButton.onclick=()=>exportOptions(true);
   professionButton.onclick=()=>exportOptions(false,true);
+  completeButton.onclick=()=>exportOptions(true,false,true);
 }

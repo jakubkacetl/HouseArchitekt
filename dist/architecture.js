@@ -653,6 +653,20 @@ function wallRectangle(profile,left=profile.start,right=profile.end) {
   const {local,half}=profile;
   return [local(left,-half),local(right,-half),local(right,half),local(left,half)];
 }
+function wallProfileSolids(profile,parts,height,add) {
+  const cuts=[...new Set([profile.start,profile.end,...parts.flatMap(p=>[p.left,p.right])])].sort((a,b)=>a-b);
+  for(let i=1;i<cuts.length;i++) {
+    const left=cuts[i-1],right=cuts[i],center=(left+right)/2;
+    const holes=parts.filter(p=>center>p.left && center<p.right).sort((a,b)=>a.low-b.low);
+    const polygon=wallRectangle(profile,left,right);
+    let bottom=0;
+    for(const opening of holes) {
+      if(opening.low-bottom>wallJoinTolerance) add(polygon,bottom,opening.low);
+      bottom=opening.top;
+    }
+    if(height-bottom>wallJoinTolerance) add(polygon,bottom,height);
+  }
+}
 function wallRegion(polygon,index,bottom=0,top=1) {
   return {polygon,index,bottom,top,minX:Math.min(...polygon.map(p=>p.x)),maxX:Math.max(...polygon.map(p=>p.x)),
     minY:Math.min(...polygon.map(p=>p.y)),maxY:Math.max(...polygon.map(p=>p.y))};

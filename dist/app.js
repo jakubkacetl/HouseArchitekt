@@ -79,7 +79,9 @@ const validPoint = p => !!p && finite(p.x,-1000,1000) && finite(p.y,-1000,1000);
 const validName = s => typeof s==='string' && s.trim().length>0 && s.length<=80;
 const stairsOn = f => f.stairs??[];
 const ceilingLayers = f => f.ceiling??[];
-const ceilingThickness = f => ceilingLayers(f).reduce((sum,layer)=>sum+layer.mm,0)/1000;
+const baseFloorLayers = f => f.floorBase??[];
+const layerThickness = layers => layers.reduce((sum,layer)=>sum+layer.mm,0)/1000;
+const ceilingThickness = f => layerThickness(ceilingLayers(f));
 const ceilingLevel = f => f.z+f.height;
 const assemblyTop = f => ceilingLevel(f)+ceilingThickness(f);
 const wallHeight = (w,f) => w.height??f.height;
@@ -107,6 +109,8 @@ function openingProblem(o,w,f) {
 const validPhase=e=>e.phase===undefined || Object.hasOwn(phases,e.phase);
 function validProject(p) {
   if (!p || p.version!==1 || !validName(p.name) || !Array.isArray(p.floors) || !p.floors.length || p.floors.length>50) return false;
+  if(p.foundation!==undefined && (!p.foundation || !finite(p.foundation.bottom,-500,500) ||
+    !finite(p.foundation.top,-500,500) || p.foundation.top<=p.foundation.bottom)) return false;
   if(p.circuitColors!==undefined && (!p.circuitColors || typeof p.circuitColors!=='object' ||
     Array.isArray(p.circuitColors) || Object.entries(p.circuitColors).some(([key,color])=>
       !key || key.length>80 || key!==circuitKey(key) || typeof color!=='string' || !Object.hasOwn(circuitPalette,color)))) return false;
@@ -129,8 +133,8 @@ function validProject(p) {
       const fence=fencesOn(f).find(item=>item.id===e.fenceId);
       return fence && !fenceMountProblem(e,fence);
     })
-    && (f.ceiling===undefined || (Array.isArray(f.ceiling) && f.ceiling.length<=16
-      && f.ceiling.every(layer=>layer && validName(layer.name) && Number.isInteger(layer.mm) && finite(layer.mm,1,2000))))
+    && [f.ceiling,f.floorBase].every(layers=>layers===undefined || (Array.isArray(layers) && layers.length<=16
+      && layers.every(layer=>layer && validName(layer.name) && Number.isInteger(layer.mm) && finite(layer.mm,1,2000))))
     && (f.chimneys===undefined || (Array.isArray(f.chimneys) && f.chimneys.length<=100 &&
       f.chimneys.every(c=>validChimney(c) && unique(c.id))))
     && (f.stairs===undefined || (Array.isArray(f.stairs) && f.stairs.length<=100
@@ -291,10 +295,14 @@ function renderProperties() {
       ? '<p class="form-note">Pro zobrazení stropu ve 3D uzavři obvod podlaží navazujícími zdmi.</p>' : '';
     $('properties').innerHTML='<strong class="inspector-title">'+escapeHtml(f.name)+'</strong>'+
       floorLevelsMarkup(f)+outlineNote+'<div class="form-actions"><button id="editCurrentFloor" class="secondary">Upravit podlaží</button>'+
-      '<button id="editCeiling" class="secondary">Skladba stropu</button><button id="showLevels" class="secondary">Výšky podlah</button></div>';
+      '<button id="editCeiling" class="secondary">Skladba stropu</button><button id="showLevels" class="secondary">Výšky podlah</button>'+
+      (f===orderedFloors(project.floors)[0]?'<button id="editBaseFloor" class="secondary">Skladba nejnižší podlahy</button>'+
+        '<button id="editFoundation" class="secondary">Úrovně základů</button>':'')+'</div>';
     $('editCurrentFloor').onclick=()=>floorDialog(f);
     $('editCeiling').onclick=()=>ceilingDialog(f);
     $('showLevels').onclick=()=>levelsDialog(f);
+    if($('editBaseFloor')) $('editBaseFloor').onclick=()=>ceilingDialog(f,true);
+    if($('editFoundation')) $('editFoundation').onclick=foundationDialog;
     return;
   }
   const {entity,w}=current;
@@ -462,22 +470,38 @@ function floorLevelsMarkup(f) {
   if (above) rows.push(['Podlaha o patro výš',elevation(above.z)]);
   return levelList(rows);
 }
-function ceilingDialog(f) {
-  openDialog('Skladba stropu · '+f.name,
-    '<p class="form-note">Zadej vrstvy zdola nahoru od spodního líce stropu až po povrch podlahy nad ním.</p>'+
+function foundationDialog() {
+  const {bottom,top}=project.foundation??{};
+  openDialog('Úrovně základů',
+    '<p class="form-note">Zadej výškové úrovně vůči stejné nule jako podlaží. V řezu se zobrazí kóta, poloha základových pásů se nezakresluje.</p>'+
+    grid(numberField('bottom','Spodní hrana (m)',bottom,-500,500,false,.001)+
+      numberField('top','Horní hrana (m)',top,-500,500,false,.001)),
+    'Uložit',data=>{
+      const low=data.get('bottom'),high=data.get('top');
+      if(!low && !high) {if(project.foundation) commit(()=>delete project.foundation);return;}
+      if(!low || !high || Number(high)<=Number(low)) return 'Zadej obě úrovně. Horní hrana musí být výš než spodní.';
+      commit(()=>project.foundation={bottom:Number(low),top:Number(high)});
+    });
+}
+function ceilingDialog(f,base=false) {
+  const title=base?'Skladba nejnižší podlahy':'Skladba stropu';
+  const instruction=base?'Zadej vrstvy zdola nahoru až po povrch hotové podlahy.':
+    'Zadej vrstvy zdola nahoru od spodního líce stropu až po povrch podlahy nad ním.';
+  openDialog(title+' · '+f.name,
+    '<p class="form-note">'+instruction+'</p>'+
     '<div id="ceilingRows" class="ceiling-rows"></div><div class="form-actions"><button id="addLayer" class="secondary" type="button">Přidat vrstvu</button></div>'+
     '<div id="ceilingTotal" aria-live="polite"></div>','Uložit',()=>{
       const ceiling=[...$('ceilingRows').children].map(row=>({
         name:row.querySelector('input[type=text]').value.trim(),mm:Number(row.querySelector('input[type=number]').value)
       }));
       if (ceiling.some(layer=>!validName(layer.name))) return 'Zadej název každé vrstvy.';
-      commit(()=>f.ceiling=ceiling);
+      commit(()=>{f[base?'floorBase':'ceiling']=ceiling;});
     });
   const rows=$('ceilingRows'),add=$('addLayer');
   const update=()=>{
     const mm=[...rows.querySelectorAll('input[type=number]')].reduce((sum,input)=>sum+(input.valueAsNumber||0),0);
     $('ceilingTotal').innerHTML=levelList([['Tloušťka skladby',mm+' mm'],
-      ['Horní líc skladby',elevation(ceilingLevel(f)+mm/1000)]]);
+      base?['Spodní líc skladby',elevation(f.z-mm/1000)]:['Horní líc skladby',elevation(ceilingLevel(f)+mm/1000)]]);
     add.disabled=rows.children.length>=16;
   };
   const addRow=(name='',mm=10)=>{
@@ -493,7 +517,7 @@ function ceilingDialog(f) {
   };
   rows.addEventListener('input',update);
   add.onclick=()=>addRow().focus();
-  for (const layer of ceilingLayers(f)) addRow(layer.name,layer.mm);
+  for (const layer of (base?baseFloorLayers(f):ceilingLayers(f))) addRow(layer.name,layer.mm);
   update();
 }
 function calculatedLevels(anchor) {
@@ -682,13 +706,13 @@ function readDrawingLayers() {
   return {};
 }
 const drawingLayers=readDrawingLayers();
-const dimensionsVisible=()=>$('showDimensions').checked;
-const networkLabelsVisible=()=>$('showNetworkLabels').checked;
+const dimensionsVisible=()=>completeDrawingPrint || $('showDimensions').checked;
+const networkLabelsVisible=()=>completeDrawingPrint || $('showNetworkLabels').checked;
 const ceilingGridsVisible=()=>$('showCeilingGrid').checked && (printProfession===null || printProfession==='building');
 $('showNetworkLabels').checked=drawingLayers.networkLabels!==false;
 const dimensionSystem=()=>workspaceMode==='networks'?$('installationSystem').value:null;
 const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>printProfession===null
-  ?!d.system || networkVisible(d.system):printProfession==='building'?!d.system:d.system && networkVisible(d.system)):[];
+  ?!d.system || networkVisible(d.system):['building','floorPlan','structure'].includes(printProfession)?!d.system:d.system && networkVisible(d.system)):[];
 $('showDimensions').checked=drawingLayers.dimensions!==false;
 $('showStructure').checked=drawingLayers.structure!==false;
 drawingLayers.ceilingGrid??=drawingLayers.structure!==false;
@@ -1881,20 +1905,9 @@ function floorWallMesh(faces,f) {
     if(top-bottom>wallJoinTolerance) regions.push(wallRegion(polygon,regions.length,f.z+bottom,f.z+top));
   };
   for(const profile of profiles) {
-    const {w,start,end}=profile;
+    const {w}=profile;
     const parts=w.openings.flatMap(openingParts);
-    const cuts=[...new Set([start,end,...parts.flatMap(p=>[p.left,p.right])])].sort((a,b)=>a-b);
-    for(let i=1;i<cuts.length;i++) {
-      const left=cuts[i-1],right=cuts[i],center=(left+right)/2;
-      const holes=parts.filter(p=>center>p.left && center<p.right).sort((a,b)=>a.low-b.low);
-      const polygon=wallRectangle(profile,left,right);
-      let bottom=0;
-      for(const o of holes) {
-        addRegion(polygon,bottom,o.low);
-        bottom=o.top;
-      }
-      addRegion(polygon,bottom,wallHeight(w,f));
-    }
+    wallProfileSolids(profile,parts,wallHeight(w,f),addRegion);
     wallOpeningMesh(faces,profile,f,parts);
   }
   for(const joint of joints) addRegion(joint.polygon,0,Math.min(...joint.walls.map(w=>wallHeight(w,f))));
