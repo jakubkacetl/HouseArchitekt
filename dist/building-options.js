@@ -198,13 +198,19 @@ function ceilingGridSummary(layout,e) {
       ['Křížové spojky',layout.connectors+' ks']]);
 }
 function editCeilingGrid(f,p,existing=null) {
-  const e=existing?.system==='d112'?existing:{roomAnchor:p,direction:existing?.direction??'x',layers:1,
-    mass:null,drop:200,reserve:10,substrate:'other'};
+  const saved=existing?.system==='d112';
+  const previous=saved && existing.board===undefined?ceilingGridLayout(existing,f):null;
+  const extraMass=previous?.basicMass===undefined?0:Math.max(0,
+    Math.ceil((existing.mass-previous.basicMass-ceilingAccessoryAllowance)*10-1e-8)/10);
+  const e=saved?{...existing,extraMass:existing.extraMass??extraMass}:
+    {roomAnchor:p,direction:existing?.direction??'x',layers:1,extraMass:0,drop:200,reserve:10,substrate:'other'};
   const links=sourceLink(ceilingDesignSources.system,'Knauf D11.cz')+' · '+
     sourceLink(ceilingDesignSources.standard,'ČSN EN 13964 ed. 2')+' · '+
     sourceLink(ceilingDesignSources.profiles,'ČSN EN 14195 ed. 2');
   const note='<p class="form-note">Knauf D112.cz, dvouúrovňový rošt CD/CD, běžný interiér bez požární odolnosti. '+
-    'Plošná hmotnost zahrnuje rošt, opláštění, izolaci a další rovnoměrné zatížení. Bodová břemena, dilatace nosného stropu, deskosklad a kotvení vyžadují ověření na stavbě. '+
+    'Hmotnost se odhaduje z desek, profilů, přirážky '+ceilingAccessoryAllowance+' kg/m² na příslušenství a zadaného zatížení. '+
+    'Při těžším příslušenství přidej jeho hmotnost nad přirážku. Hodnota 0 platí bez izolace a dalších plošných břemen. '+
+    'Požární odolnost skladby se posuzuje samostatně. Bodová břemena, dilatace nosného stropu, deskosklad a kotvení vyžadují ověření na stavbě. '+
     'Při rozpisu materiálu vystřídej podélné spoje CD a vyber délku závěsu z katalogu podle vypočtené výšky zavěšení. '+links+'</p>';
   const check=data=>{
     const next=ceilingDesignInput(data,e);
@@ -220,6 +226,7 @@ function editCeilingGrid(f,p,existing=null) {
       commit(()=>{
         if(existing) {
           Object.assign(existing,next);
+          delete existing.mass;
           ceilingGridCache.delete(existing);
         } else (f.ceilingGrids??=[]).push(Object.assign(next,{id:uid()}));
         selection={type:'ceilingGrid',id:existing?.id??next.id};
@@ -230,7 +237,7 @@ function editCeilingGrid(f,p,existing=null) {
   const fields=$('dialogFields'),form=fields.closest('form');
   const update=()=>{
     const data=new FormData(form);
-    $('ceilingDesignPreview').innerHTML=data.get('mass')===''?'':ceilingGridSummary(check(data),ceilingDesignInput(data,e));
+    $('ceilingDesignPreview').innerHTML=ceilingGridSummary(check(data),ceilingDesignInput(data,e));
   };
   for(const field of fields.querySelectorAll('select,input')) field.oninput=update;
   update();
