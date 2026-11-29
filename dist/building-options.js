@@ -257,16 +257,19 @@ function renderCeilingGridProperties(e,f) {
   $('removeCeilingGrid').onclick=deleteSelection;
 }
 function drawCeilingGrid(e,f,tx,active) {
-  const {main=[],mount=[],ud=[],hangers=[]}=ceilingGridLayout(e,f);
+  const {main=[],mount=[],ud=[],cutEdges=[],hangers=[]}=ceilingGridLayout(e,f);
   ctx.save();
   ctx.lineWidth=active?1.6:1;
   ctx.strokeStyle=active?'#087059':'#506992';
   for(const {a,b} of main) line(tx.p(a),tx.p(b));
-  for(const [i,p] of ud.entries()) line(tx.p(p),tx.p(ud[(i+1)%ud.length]));
+  for(const {a,b} of ud) line(tx.p(a),tx.p(b));
   ctx.setLineDash([4,4]);
   for(const {a,b} of mount) line(tx.p(a),tx.p(b));
+  const ink=ctx.strokeStyle;
+  ctx.strokeStyle='#ac6029';
+  for(const {a,b} of cutEdges) line(tx.p(a),tx.p(b));
   ctx.setLineDash([]);
-  ctx.fillStyle=ctx.strokeStyle;
+  ctx.fillStyle=ink;
   for(const p of hangers) {
     const {x,y}=tx.p(p);
     ctx.fillRect(x-1.5,y-1.5,3,3);
