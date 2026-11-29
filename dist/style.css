@@ -49,21 +49,11 @@ h2{margin:0;font-size:15px;letter-spacing:-.15px}
 .aside-add{display:flex;align-items:center;gap:7px;margin:7px 8px 9px;padding:8px 6px;color:var(--accent);font-size:14px;border-radius:6px}
 .aside-add:hover{background:var(--mint)}
 .tools{display:grid;gap:3px;padding:0 8px 9px}
-#tools{container-type:inline-size}
 #tools button{min-width:0;min-height:33px;padding:5px 6px;gap:6px}
 #tools button svg{width:16px;height:16px}
-#buildingTools{padding:0;gap:6px}
-.building-category{min-width:0;border-top:1px solid var(--line)}
-.building-category h3{margin:0;padding:7px 6px 3px;color:var(--muted);font-size:13px;font-weight:700}
-.building-category .tools{padding:0}
-.tool-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
-.building-option{margin:2px 3px 4px;padding:6px;background:var(--paper);border-radius:6px}
-@container (185px <= width < 270px){
-  .tool-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@container (min-width:270px){
-  #buildingTools{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px}
-}
+#buildingTools{padding:5px 0 0;margin-top:3px;border-top:1px solid var(--line)}
+.tool-options{padding:0 14px 14px;gap:6px}
+.tool-options .field{margin-bottom:4px}
 .wall-grid-preview{display:block;width:100%;max-height:270px;margin-block:12px;border:1px solid var(--line);border-radius:8px}
 .workspace-modes{position:sticky;top:0;z-index:2;flex:none;justify-content:space-between}
 .workspace-modes button{flex:1;justify-content:center;padding-inline:5px}
@@ -73,6 +63,7 @@ h2{margin:0;font-size:15px;letter-spacing:-.15px}
 .installation-palette button[aria-pressed=true]{background:var(--mint);border-color:#cae7d9;color:#105745}
 .installation-palette canvas{position:static;width:29px;height:25px;flex:none;pointer-events:none}
 .tools button{display:flex;align-items:center;gap:10px;text-align:left;border-radius:7px;padding:8px 7px;border:1px solid transparent;font-size:14px}
+.tool-options button{background:var(--paper);border-color:var(--line)}
 .tools button:hover:not(:disabled){background:#eff6f2}
 .tools button.active{background:var(--mint);border-color:#cae7d9;color:#105745;font-weight:650}
 kbd{font-family:inherit;font-size:12px;background:#f2f6f3;border:1px solid #dce7e0;border-radius:4px;padding:1px 5px;color:#4a655d}

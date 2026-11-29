@@ -61,61 +61,13 @@
         <button id="roomNameTool" data-tool="room" data-icon-before="label">Název místnosti <kbd>M</kbd></button>
         <button id="dimensionTool" data-tool="dimension" data-icon-before="ruler">Kóta <kbd>K</kbd></button>
         <div id="buildingTools" class="tools">
-          <section class="building-category" aria-labelledby="constructionToolsTitle">
-            <h3 id="constructionToolsTitle">Konstrukce</h3>
-            <div class="tools">
-              <button data-tool="wall" data-icon-before="wall">Zeď <kbd>Z</kbd></button>
-              <label class="field building-option" id="wallToolOptions" hidden>Materiál nové zdi<select id="wallMaterial">
-                <option value="">Bez určení</option><option value="brick">Cihla</option>
-                <option value="aac">Ytong (pórobeton)</option><option value="drywall">Sádrokarton</option>
-              </select></label>
-              <button data-tool="wallGrid" data-icon-before="layers">Rastr SDK příčky</button>
-              <div class="tool-pair">
-                <button data-tool="stair" data-icon-before="stairs">Schodiště</button>
-                <button data-tool="chimney" data-icon-before="chimney">Komín</button>
-              </div>
-            </div>
-          </section>
-          <section class="building-category" aria-labelledby="openingToolsTitle">
-            <h3 id="openingToolsTitle">Okna a dveře</h3>
-            <div class="tools">
-              <div class="tool-pair">
-                <button data-tool="window" data-icon-before="window">Okno <kbd>O</kbd></button>
-                <button data-tool="door" data-icon-before="door">Dveře <kbd>D</kbd></button>
-              </div>
-              <label class="field building-option" id="doorToolOptions" hidden>Typ nových dveří<select id="doorCategory">
-                <option value="interior">Interiérové</option><option value="exterior">Exteriérové</option>
-                <option value="pocket">Posuvné do pouzdra</option>
-              </select></label>
-              <button data-tool="lintel" data-icon-before="beam">Překlad nad otvorem</button>
-            </div>
-          </section>
-          <section class="building-category" aria-labelledby="ceilingToolsTitle">
-            <h3 id="ceilingToolsTitle">Stropy a podhledy</h3>
-            <div class="tools">
-              <button data-tool="beam" data-icon-before="beam" title="Zakreslí jeden trám mezi dvěma body">Jednotlivý trám</button>
-              <button data-tool="beamRoom" data-icon-before="beam" title="Rozmístí trámy v celé místnosti podle rozteče a směru">Trámy podle místnosti</button>
-              <button data-tool="ceilingGrid" data-icon-before="layers">Rastr SDK podhledu</button>
-              <button type="button" id="ceilingAssemblyTool" data-icon-before="layers">Skladba stropu</button>
-            </div>
-          </section>
-          <section class="building-category" aria-labelledby="outdoorToolsTitle">
-            <h3 id="outdoorToolsTitle">Exteriér</h3>
-            <div class="tools">
-              <div class="tool-pair">
-                <button data-tool="fence" data-icon-before="fence">Plot</button>
-                <button data-tool="gate" data-icon-before="fence">Brána</button>
-              </div>
-              <div class="tool-pair">
-                <button data-tool="wicket" data-icon-before="door">Branka</button>
-                <button data-tool="lawn" data-icon-before="lawn">Trávník</button>
-              </div>
-              <div class="tool-pair">
-                <button data-tool="driveway" data-icon-before="path">Cesta</button>
-                <button data-tool="sidewalk" data-icon-before="path">Chodník</button>
-              </div>
-            </div>
-          </section>
+          <button type="button" data-tool="wall" data-icon-before="wall" aria-controls="wallToolOptions">Zeď <kbd>Z</kbd></button>
+          <button type="button" data-tool="window" data-icon-before="window" aria-controls="openingToolOptions">Okno <kbd>O</kbd></button>
+          <button type="button" data-tool="door" data-icon-before="door" aria-controls="openingToolOptions">Dveře <kbd>D</kbd></button>
+          <button type="button" data-tool="stair" data-icon-before="stairs">Schodiště</button>
+          <button type="button" data-tool="chimney" data-icon-before="chimney">Komín</button>
+          <button type="button" data-tool="ceilingTools" data-icon-before="beam" aria-controls="ceilingToolOptions">Stropy a podhledy</button>
+          <button type="button" data-tool="outdoorTools" data-icon-before="fence" aria-controls="outdoorToolOptions">Exteriér</button>
         </div>
       </div>
     </section>
@@ -215,6 +167,44 @@
   <aside class="right">
     <section class="panel properties-panel">
       <div class="panel-title"><h2>Vlastnosti</h2><span class="property-icon" data-icon="sliders"></span></div>
+      <div id="buildingToolOptions" hidden>
+        <section id="wallToolOptions" class="tools tool-options" data-primary-tool="wall" data-tools-for="wall wallGrid" aria-labelledby="wallToolTitle" hidden>
+          <h3 class="inspector-title" id="wallToolTitle">Zeď</h3>
+          <label id="wallMaterialOption" class="field">Materiál nové zdi
+            <select id="wallMaterial">
+              <option value="">Bez určení</option><option value="brick">Cihla</option>
+              <option value="aac">Ytong (pórobeton)</option><option value="drywall">Sádrokarton</option>
+            </select>
+          </label>
+          <button type="button" data-tool="wallGrid" data-icon-before="layers">Rastr SDK příčky</button>
+        </section>
+        <section id="openingToolOptions" class="tools tool-options" data-tools-for="window door lintel" aria-labelledby="openingToolTitle" hidden>
+          <h3 class="inspector-title" id="openingToolTitle">Okno</h3>
+          <label id="doorCategoryOption" class="field" hidden>Typ nových dveří
+            <select id="doorCategory">
+              <option value="interior">Interiérové</option><option value="exterior">Exteriérové</option>
+              <option value="pocket">Posuvné do pouzdra</option>
+            </select>
+          </label>
+          <button type="button" data-tool="lintel" data-icon-before="beam">Překlad nad otvorem</button>
+        </section>
+        <section id="ceilingToolOptions" class="tools tool-options" data-primary-tool="ceilingTools" data-tools-for="ceilingTools beam beamRoom ceilingGrid" aria-labelledby="ceilingToolTitle" hidden>
+          <h3 class="inspector-title" id="ceilingToolTitle">Stropy a podhledy</h3>
+          <button type="button" data-tool="beam" data-icon-before="beam" title="Zakreslí jeden trám mezi dvěma body">Jednotlivý trám</button>
+          <button type="button" data-tool="beamRoom" data-icon-before="beam" title="Rozmístí trámy v celé místnosti podle rozteče a směru">Trámy podle místnosti</button>
+          <button type="button" data-tool="ceilingGrid" data-icon-before="layers">Rastr SDK podhledu</button>
+          <button type="button" id="ceilingAssemblyTool" data-icon-before="layers">Skladba stropu</button>
+        </section>
+        <section id="outdoorToolOptions" class="tools tool-options" data-primary-tool="outdoorTools" data-tools-for="outdoorTools fence gate wicket lawn driveway sidewalk" aria-labelledby="outdoorToolTitle" hidden>
+          <h3 class="inspector-title" id="outdoorToolTitle">Exteriér</h3>
+          <button type="button" data-tool="fence" data-icon-before="fence">Plot</button>
+          <button type="button" data-tool="gate" data-icon-before="fence">Brána</button>
+          <button type="button" data-tool="wicket" data-icon-before="door">Branka</button>
+          <button type="button" data-tool="lawn" data-icon-before="lawn">Trávník</button>
+          <button type="button" data-tool="driveway" data-icon-before="path">Cesta</button>
+          <button type="button" data-tool="sidewalk" data-icon-before="path">Chodník</button>
+        </section>
+      </div>
       <div id="properties"></div>
     </section>
     <section class="panel help-panel">

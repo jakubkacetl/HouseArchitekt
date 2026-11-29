@@ -653,10 +653,12 @@ const toolHints={
   chimney:'Klikni na první roh komína.',
   beam:'Klikni na začátek osy trámu. Shift umožní šikmý směr.',
   wallGrid:'Klikni na sádrokartonovou stěnu pro návrh rastru příčky.',
+  ceilingTools:'Vyber nástroj pro stropy a podhledy v panelu Vlastnosti.',
   ceilingGrid:'Klikni dovnitř místnosti pro návrh křížového roštu SDK podhledu.',
   beamRoom:'Klikni dovnitř uzavřené místnosti pro zadání směru a rozteče trámů.',
   lintel:'Klikni na existující okno nebo dveře, nad které chceš přidat překlad.',
   room:'Klikni do místnosti na místo, kde má být její název.',
+  outdoorTools:'Vyber nástroj pro exteriér v panelu Vlastnosti.',
   roomHeat:'Klikni dovnitř uzavřené místnosti.',
   heatExclusion:'Klikni na první roh výluky.',
   calibrateUnderlay:'Klikni na první bod známé vzdálenosti na podkladu.',
@@ -738,6 +740,12 @@ $('showNetworkLabels').onchange=event=>{
   $('hint').textContent=controlHint();
 };
 const toolbarDropdowns=[$('installationVisibility'),$('routeLegendDropdown')];
+const buildingToolOptions=$('buildingToolOptions');
+const buildingToolGroups=Array.from(buildingToolOptions.querySelectorAll('[data-tools-for]'));
+const toolButtons=document.querySelectorAll('#tools [data-tool], #buildingToolOptions [data-tool]');
+const isToolGroup=name=>name==='ceilingTools' || name==='outdoorTools';
+const planCursor=()=>tool==='select' || isToolGroup(tool)?'default':'crosshair';
+let openingTool='window';
 $('routeLegendDropdown').ontoggle=event=>{if(event.currentTarget.open) renderRouteLegend();};
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
 $('showStructure').onchange=event=>changeDrawingLayer('structure',event.currentTarget);
@@ -747,6 +755,7 @@ document.addEventListener('click',event=>{
 });
 function setTool(name) {
   if(view!=='2d') setView('2d');
+  if(name==='window' || name==='door') openingTool=name;
   tool=name;
   cancelDraft();
   if (name==='installation') {
@@ -777,7 +786,7 @@ $('view2d').onclick=()=>setView('2d');
 $('view3d').onclick=()=>setView('3d');
 $('showAllFloors').onchange=()=>{resetModel();refreshControls();};
 $('showCeilings').onchange=$('showHiddenNetworks').onchange=requestDraw;
-for(const b of $('tools').querySelectorAll('[data-tool]')) b.onclick=()=>setTool(b.dataset.tool);
+for(const b of toolButtons) b.onclick=()=>setTool(b.dataset.tool);
 $('ceilingAssemblyTool').onclick=()=>ceilingDialog(getFloor());
 
 function controlHint() {
@@ -801,6 +810,19 @@ function controlHint() {
   if(tool==='select' && workspaceMode==='networks' && networkLabelsVisible()) return 'Přetažením kódu trasy posuneš její značku. Kliknutím vybereš prvek.';
   return toolHints[tool];
 }
+function refreshBuildingToolOptions(modelMode) {
+  const group=!modelMode && workspaceMode==='building'
+    ? buildingToolGroups.find(section=>section.dataset.toolsFor.split(' ').includes(tool))
+    : null;
+  for(const section of buildingToolGroups) section.hidden=section!==group;
+  buildingToolOptions.hidden=!group;
+  $('properties').hidden=!!group && !selection;
+  $('wallMaterialOption').hidden=tool!=='wall';
+  $('doorCategoryOption').hidden=tool!=='door';
+  $('openingToolTitle').textContent=openingTool==='door'?'Dveře':'Okno';
+  if(group===$('openingToolOptions')) return openingTool;
+  return group?.dataset.primaryTool??tool;
+}
 function refreshControls() {
   const modelMode=view==='3d';
   for(const [id,mode] of Object.entries(workspaceModes)) {
@@ -821,8 +843,7 @@ function refreshControls() {
   if(modelMode) routeLegend.open=false;
   else if(routeLegend.open) renderRouteLegend();
   $('buildingTools').hidden=workspaceMode!=='building';
-  $('wallToolOptions').hidden=modelMode || tool!=='wall';
-  $('doorToolOptions').hidden=modelMode || tool!=='door';
+  const primaryTool=refreshBuildingToolOptions(modelMode);
   $('overviewTools').hidden=workspaceMode!=='overview';
   $('roomNameTool').hidden=workspaceMode!=='building';
   $('dimensionTool').hidden=modelMode || workspaceMode==='overview';
@@ -830,12 +851,12 @@ function refreshControls() {
   $('heatRoom').hidden=$('installationSystem').value!=='underfloor';
   $('finishRoute').hidden=modelMode || tool!=='installation' || (draft?.points?.length??0)<2;
   refreshInstallationPalette();
-  for (const b of $('tools').querySelectorAll('[data-tool]')) {
-    const active=!modelMode && b.dataset.tool===tool;
+  for (const b of toolButtons) {
+    const active=!modelMode && b.dataset.tool===(buildingToolOptions.contains(b)?tool:primaryTool);
     b.classList.toggle('active',active);
     b.setAttribute('aria-pressed',String(active));
   }
-  plan.style.cursor=tool==='select'?'default':'crosshair';
+  plan.style.cursor=planCursor();
   model.style.cursor='grab';
   $('viewTitle').textContent=modelMode && $('showAllFloors').checked ? 'Všechna podlaží' : getFloor().name;
   $('viewElevation').textContent=modelMode && $('showAllFloors').checked ? '' : elevation(getFloor().z);
@@ -1441,6 +1462,7 @@ function addOpening(p,scale) {
   commit(()=>{w.openings.push(o);selection={type:o.type,id:o.id,wallId:w.id};tool='select';cancelDraft();});
 }
 function planClick(relative,free) {
+  if(isToolGroup(tool)) return;
   const tx=planTransform(),p=tx.inverse(relative),f=getFloor();
   reviewMarker=null;
   if(tool==='select') {selection=findSelection(p,tx.s);renderProperties();requestDraw();return;}
@@ -1546,6 +1568,7 @@ function planClick(relative,free) {
 function updateCursor(p,free) {
   const tx=planTransform(), world=tx.inverse(p);
   $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
+  if(isToolGroup(tool)) return;
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
   else if(isGate(tool)) hover={gate:gateCandidate(world,tx.s,getFloor(),tool)};
   else if(isOutdoorTool(tool)) hover={point:outdoorSnap(world,getFloor(),tx.s,free)};
@@ -1768,7 +1791,7 @@ function releasePlan(e,canceled=false) {
       requestDraw();
     } else planClick(p,e.shiftKey);
   }
-  plan.style.cursor=tool==='select'?'default':'crosshair';
+  plan.style.cursor=planCursor();
   if(canceled) {
     hover=null;
     $('coordinates').textContent='';
