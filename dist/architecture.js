@@ -20,7 +20,7 @@ const doorSwings={
   endRight:'Pant u konce · vpravo od osy',
   startRight:'Pant u začátku · vpravo od osy'
 };
-const openingHasDoor=o=>o.type==='door' || isBalcony(windowVariant(o));
+const openingHasDoor=o=>!o.pocket && (o.type==='door' || isBalcony(windowVariant(o)));
 const doorSwing=o=>o.swing??'startLeft';
 const doorOpensRight=o=>doorSwing(o).endsWith('Right');
 const doorHingeAtEnd=o=>doorSwing(o).startsWith('end');
@@ -33,15 +33,13 @@ function steppedDoorSwing(o,steps) {
   const values=Object.keys(doorSwings);
   return values[(values.indexOf(doorSwing(o))+steps+values.length)%values.length];
 }
-function cycleDoorSwing(o) {
-  commit(()=>{o.swing=steppedDoorSwing(o,1);});
-}
 function dragDoorSwing(o,center,start,p) {
   const a=delta2(center,start),b=delta2(center,p);
   const turns=Math.atan2(cross2(a,b),a.x*b.x+a.y*b.y)/(Math.PI/2);
   return steppedDoorSwing(o,Math.round(turns));
 }
 function validOpeningVariant(o) {
+  if(!validDoorDetails(o)) return false;
   if(o.swing!==undefined && (!openingHasDoor(o) || !Object.hasOwn(doorSwings,o.swing))) return false;
   if(o.type==='door') return o.variant===undefined && o.sill===0;
   const kind=windowVariant(o);
@@ -52,6 +50,7 @@ function validOpeningVariant(o) {
 function openingParts(o) {
   const left=o.offset-o.width/2,right=o.offset+o.width/2;
   const kind=windowVariant(o),top=o.sill+o.height;
+  if(o.pocket) return pocketOpeningParts(o,left,right);
   if(o.type==='door') return [{left,right,low:o.sill,top,role:'door',leaves:1,swing:doorSwing(o)}];
   if(isAssembly(kind)) {
     const doorFirst=kind==='balconyLeft';
@@ -103,6 +102,7 @@ function bindOpeningVariant(form) {
   updateTop();
 }
 function openingHandles(o,w,tx) {
+  if(o.pocket) return [];
   const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
   const center=tx.p(offsetPoint(w.a,axis,o.offset)),half=o.width*tx.s/2;
   const gap=Math.max(1,w.thickness*tx.s)/2+17;

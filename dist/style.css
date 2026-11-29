@@ -50,6 +50,10 @@ h2{margin:0;font-size:15px;letter-spacing:-.15px}
 .aside-add:hover{background:var(--mint)}
 .tools{display:grid;gap:3px;padding:0 8px 9px}
 #buildingTools{padding:0}
+.building-category{border-top:1px solid var(--line)}
+.building-category summary{cursor:pointer;padding:9px 6px;color:var(--muted);font-size:14px;font-weight:650}
+.building-category .tools{padding:0 0 5px}
+.building-option{margin:0 6px 5px}
 .workspace-modes{position:sticky;top:0;z-index:2;flex:none;justify-content:space-between}
 .workspace-modes button{flex:1;justify-content:center;padding-inline:5px}
 .installation-palette{display:grid;gap:2px;max-height:clamp(140px,30vh,375px);overflow:auto;overscroll-behavior:contain}

@@ -118,6 +118,8 @@ function validProject(p) {
       f.installations.every(e=>validInstallation(e) && unique(e.id))))
     && (f.outdoor===undefined || Array.isArray(f.outdoor) && f.outdoor.length<=outdoorLimit &&
       f.outdoor.every(e=>validOutdoor(e,unique)))
+    && (f.ceilingGrids===undefined || Array.isArray(f.ceilingGrids) && f.ceilingGrids.length<=100 &&
+      f.ceilingGrids.every(e=>validCeilingGrid(e) && unique(e.id)))
     && (f.beams===undefined || Array.isArray(f.beams) && f.beams.length<=beamLimit &&
       f.beams.every(e=>validBeam(e) && unique(e.id)))
     && (f.fences===undefined || Array.isArray(f.fences) && f.fences.length<=fenceLimit &&
@@ -141,7 +143,7 @@ function validProject(p) {
     && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=(d.system ? .00999 : .05) && finite(d.offset,-50,50) &&
       (d.system===undefined || Object.hasOwn(installationSystems,d.system)))
     && f.walls.every(w=>w && validPhase(w) && unique(w.id) && validPoint(w.a) && validPoint(w.b) && distance(w.a,w.b)>=.04999
-      && finite(w.thickness,.03,5) && (w.height==null || finite(w.height,.05,30))
+      && (w.material===undefined || Object.hasOwn(wallMaterials,w.material)) && finite(w.thickness,.03,5) && (w.height==null || finite(w.height,.05,30))
       && Array.isArray(w.openings) && w.openings.length<=30
       && w.openings.every(o=>o && validPhase(o) && unique(o.id) && ['window','door'].includes(o.type) && finite(o.offset,0,3000)
         && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o) &&
@@ -194,7 +196,7 @@ function toast(message) {
   toastTimer=setTimeout(()=>$('toast').hidden=true,3500);
 }
 function elementsOn(f) {
-  return {installation:installationOn(f),stair:stairsOn(f),dimension:f.dimensions,chimney:chimneysOn(f),room:roomLabelsOn(f),outdoor:outdoorOn(f),beam:beamsOn(f)};
+  return {installation:installationOn(f),stair:stairsOn(f),dimension:f.dimensions,chimney:chimneysOn(f),room:roomLabelsOn(f),outdoor:outdoorOn(f),beam:beamsOn(f),ceilingGrid:ceilingGridsOn(f)};
 }
 function selected(hit=selection) {
   if (!hit) return null;
@@ -302,6 +304,7 @@ function renderProperties() {
   if (current.fence) {renderFenceProperties(current);return;}
   if (type==='outdoor') {renderOutdoorProperties(entity);return;}
   if (type==='beam') {renderBeamProperties(entity,f);return;}
+  if (type==='ceilingGrid') {renderCeilingGridProperties(entity,f);return;}
   const networkDimension=type==='dimension' && entity.system;
   const geometryStep=type==='dimension' && !networkDimension ? .01 : .001;
   const minimumLength=type==='stair' ? .1 : networkDimension ? .01 : .05;
@@ -311,7 +314,7 @@ function renderProperties() {
     fields=fieldPoint('a',entity.a,geometryStep)+fieldPoint('b',entity.b,geometryStep);
     fields+=numberField('length',type==='stair'?'Délka ramene (m)':'Délka (m)',length,minimumLength,2829,true,geometryStep);
     if (type==='wall') {
-      fields+=numberField('thickness','Tloušťka (m)',entity.thickness,.03,5)+numberField('wallHeight','Výška stěny (m)',entity.height,.05,30,false,.001);
+      fields+=wallMaterialField(entity)+numberField('thickness','Tloušťka (m)',entity.thickness,.03,5,false,.001)+numberField('wallHeight','Výška stěny (m)',entity.height,.05,30,false,.001);
       note='Čtvercové úchyty mění délku, kosočtverec na boku mění tloušťku. Prázdná výška převezme výšku podlaží.';
     } else if (type==='dimension') {
       fields+=numberField('offset','Odsazení (m)',entity.offset,-50,50);
@@ -328,18 +331,28 @@ function renderProperties() {
       numberField('height',type==='door'?topLabel:'Výška (m)',entity.height,.05,30,type==='door',.001);
     if (type==='window') fields=openingVariantFields(entity)+fields+
       numberField('openingTop',topLabel,entity.sill+entity.height,.05,wallHeight(w,f),true,.001);
+    if(entity.pocket) {
+      const {system,clearWidth,clearHeight}=entity.pocket;
+      const {width,height,caseWidth,caseHeight}=doorDimensions('pocket',system,clearWidth,clearHeight);
+      fields='<input type="hidden" name="width" value="'+entity.width+'"><input type="hidden" name="height" value="'+entity.height+'">'+
+        levelList([['Čistý průchod',mmSize(clearWidth,clearHeight)],['Celkový rozměr pouzdra',mmSize(caseWidth,caseHeight)],
+          ...(system==='masonry'?[['Stavební otvor',mmSize(width,height)]]:[])]);
+    }
     fields+=numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
-    fields+=doorSwingField(entity);
+    if(!entity.pocket) fields+=doorSwingField(entity);
     note=openingHasDoor(entity)
-      ?'Krajní čtverce mění šířku. Středový úchyt mění tažením do stran šířku a tažením nahoru či dolů výšku. Kruhovou šipkou nebo klávesou R změníš směr otevírání po 90°.'
-      :'Krajní čtverce mění šířku. Tažením úchytu se svislou šipkou změníš výšku.';
+      ?'Krajní čtverce mění šířku. Středový úchyt mění tažením do stran šířku a tažením nahoru či dolů výšku. Kruhovou šipkou změníš směr otevírání po 90°.'
+      :entity.pocket?'Přetažením posuneš celé pouzdro podél zdi. Rozměry změníš v nastavení dveří.':
+        'Krajní čtverce mění šířku. Tažením úchytu se svislou šipkou změníš výšku.';
   }
   if(['wall','window','door'].includes(type)) fields+=phaseFields(entity);
-  const title=type==='window'?windowVariants[windowVariant(entity)]:networkDimension?'Kóta sítě · '+installationSystems[entity.system].label:labels[type];
+  const title=type==='window'?windowVariants[windowVariant(entity)]:networkDimension?'Kóta sítě · '+installationSystems[entity.system].label:doorCategories[entity.doorCategory]??labels[type];
   $('properties').innerHTML='<strong class="inspector-title">'+title+'</strong><form id="propertyForm">'+grid(fields)+
     (type==='stair'?'<div id="stairMetrics"></div>':'')+(note?'<p class="form-note">'+note+'</p>':'')+
     '<p class="form-error" id="propertyError" role="alert"></p><div class="form-actions"><button class="primary">Použít</button><button id="deleteElement" type="button" class="danger">Smazat</button></div></form>'+
+    (type==='door'?'<div class="form-actions"><button id="editDoorSetup" type="button" class="secondary">Nastavit stavební otvor</button></div>':'')+
     (type==='wall'?'<div class="form-actions"><button id="splitWall" type="button" class="secondary">Rozdělit stěnu</button></div>':'');
+  if (type==='door') $('editDoorSetup').onclick=()=>doorSetup(f,w,entity.offset,entity.doorCategory??'interior',entity);
   if (type==='wall') $('splitWall').onclick=()=>wallSplitDialog(f,entity);
   if (type==='window') bindOpeningVariant($('propertyForm'));
   // Keep endpoint edits and the displayed length synchronized.
@@ -384,6 +397,7 @@ function renderProperties() {
       changes={a:readPoint(values,'a'),b:readPoint(values,'b')};
       if (!validPoint(changes.a) || !validPoint(changes.b) || distance(changes.a,changes.b)<minimumLength-.00001) error='Minimální délka je '+meters(minimumLength)+'.';
       if (type==='wall') {
+        changes.material=values.get('material');
         changes.thickness=n('thickness');
         changes.height=values.get('wallHeight')===''?null:n('wallHeight');
         for(const o of w.openings) error ||= openingProblem(o,{...w,...changes},f);
@@ -631,6 +645,7 @@ const toolHints={
   stair:'Klikni na spodní začátek schodiště.',
   chimney:'Klikni na první roh komína.',
   beam:'Klikni na začátek osy trámu. Shift umožní šikmý směr.',
+  ceilingGrid:'Klikni dovnitř místnosti pro návrh křížového roštu SDK podhledu.',
   beamRoom:'Klikni dovnitř uzavřené místnosti pro zadání směru a rozteče trámů.',
   lintel:'Klikni na existující okno nebo dveře, nad které chceš přidat překlad.',
   room:'Klikni do místnosti na místo, kde má být její název.',
@@ -732,7 +747,9 @@ function setTool(name) {
   } else if (name!=='select') {
     workspaceMode='building';
   }
-  if((name==='beam' || name==='beamRoom' || name==='lintel') && !structuresVisible()) setDrawingLayer('structure',$('showStructure'),true);
+  const category=$('buildingTools').querySelector('[data-tool="'+name+'"]')?.closest('details');
+  if(category) category.open=true;
+  if((name==='beam' || name==='beamRoom' || name==='lintel' || name==='ceilingGrid') && !structuresVisible()) setDrawingLayer('structure',$('showStructure'),true);
   if (name!=='select' && name!=='heatExclusion') {selection=null;renderProperties();}
   refreshControls();
 }
@@ -746,7 +763,10 @@ $('view2d').onclick=()=>setView('2d');
 $('view3d').onclick=()=>setView('3d');
 $('showAllFloors').onchange=()=>{resetModel();refreshControls();};
 $('showCeilings').onchange=$('showHiddenNetworks').onchange=requestDraw;
-for(const b of $('tools').querySelectorAll('button')) b.onclick=()=>setTool(b.dataset.tool);
+for(const b of $('tools').querySelectorAll('[data-tool]')) b.onclick=()=>setTool(b.dataset.tool);
+$('ceilingAssemblyTool').onclick=()=>ceilingDialog(getFloor());
+$('wallMaterial').onchange=()=>setTool('wall');
+$('doorCategory').onchange=()=>setTool('door');
 
 function controlHint() {
   if (view==='3d') return 'Levým tlačítkem otáčej, pravým posouvej a kolečkem přibližuj.';
@@ -791,7 +811,7 @@ function refreshControls() {
   $('heatRoom').hidden=$('installationSystem').value!=='underfloor';
   $('finishRoute').hidden=modelMode || tool!=='installation' || (draft?.points?.length??0)<2;
   refreshInstallationPalette();
-  for (const b of $('tools').querySelectorAll('button')) {
+  for (const b of $('tools').querySelectorAll('[data-tool]')) {
     const active=!modelMode && b.dataset.tool===tool;
     b.classList.toggle('active',active);
     b.setAttribute('aria-pressed',String(active));
@@ -835,7 +855,7 @@ function bounds2(f,{doorSwing=false}={}) {
     if (doorSwing) {
       const u=unit(w.a,w.b),n=point(-u.y,u.x);
       for(const o of w.openings) for(const part of openingParts(o)) {
-        if(part.role==='window') continue;
+        if(!part.leaves || part.role==='window') continue;
         const reach=lw+(part.right-part.left)/part.leaves;
         for(const edge of [part.left,part.right]) points.push(offsetPoint(offsetPoint(w.a,u,edge),n,doorOpensRight(o)?reach:-reach));
       }
@@ -1057,7 +1077,13 @@ function drawOpenings2d(w,tx,chosen) {
       ctx.fillRect(left,-t/2-1,width,t+2);
       ctx.lineWidth=active?2:1.2;
       ctx.strokeStyle=active?'#058260':part.role==='door'?'#638779':'#367d91';
-      if(part.role==='window') {
+      if(part.role==='sliding' || part.role==='pocket') {
+        ctx.save();
+        if(part.role==='pocket') ctx.setLineDash([5,3]);
+        ctx.strokeRect(left,-t/2,width,t);
+        line(point(left,0),point(right,0));
+        ctx.restore();
+      } else if(part.role==='window') {
         ctx.strokeRect(left,-t/2,width,t);
         const glass=Math.max(0,(t-2)/6);
         for(const y of glass>.6?[-glass,glass]:[0]) line(point(left,y),point(right,y));
@@ -1186,6 +1212,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
     stair2d(shown,tx,{active:chosen?.id===s.id});
   }
   if(structuresVisible()) {
+    for(const e of ceilingGridsOn(f)) drawCeilingGrid(e,f,tx,chosen?.id===e.id);
     for(const beam of beamsOn(f).filter(phaseVisible)) {
       const shown=beam===drag?.entity && drag.changes?{...beam,...drag.changes}:beam;
       drawBeamLayout(shown,f,tx,chosen?.id===beam.id);
@@ -1334,6 +1361,10 @@ function findSelection(p,scale) {
   if(wallEndAt(f,p,scale)) return selection;
   const room=workspaceMode==='networks'?null:hitRoomLabel(p,scale,f);
   if(room) return {type:'room',id:room.id};
+  if(workspaceMode!=='networks' && structuresVisible()) {
+    const grid=ceilingGridsOn(f).find(e=>distance(e.roomAnchor,p)<=12/scale);
+    if(grid) return {type:'ceilingGrid',id:grid.id};
+  }
   const installation=hitInstallation(p,scale,f);
   const prioritizeBuilding=workspaceMode==='building';
   if (installation && !prioritizeBuilding) return installation;
@@ -1397,7 +1428,15 @@ function planClick(relative,free) {
   if(tool==='beamRoom') {roomBeamDialog(f,p);return;}
   if(tool==='heatExclusion') {addHeatingExclusion(roomLabelPoint(p));return;}
   if(tool==='moveUnderlay' || tool==='calibrateUnderlay') {underlayClick(f,p);return;}
-  if(tool==='door' || tool==='window') {addOpening(p,tx.s);return;}
+  if(tool==='ceilingGrid') {addCeilingGrid(f,p);return;}
+  if(tool==='door') {
+    const hit=nearWall(p,tx.s);
+    if(!hit) {toast('Klikni na zeď, do které chceš vložit dveře.');return;}
+    if(hit.w.openings.length>=30) {toast('Zeď už má 30 otvorů.');return;}
+    doorSetup(f,hit.w,hit.offset,$('doorCategory').value);
+    return;
+  }
+  if(tool==='window') {addOpening(p,tx.s);return;}
   if(isGate(tool)) {addGate(p,tx.s,f);return;}
   if(tool==='lintel') {
     const hit=hitOpening(p,tx.s,f);
@@ -1459,7 +1498,9 @@ function planClick(relative,free) {
   }
   if(tool==='wall') {
     if(f.walls.length>=600) {toast('Podlaží už má 600 zdí.');return;}
-    const w=wall(draft.a,end);
+    const material=$('wallMaterial').value;
+    const w=wall(draft.a,end,wallMaterials[material].mm/1000);
+    if(material) w.material=material;
     if(phaseView!=='all') w.phase=phaseView==='after'?'new':phaseView==='before'?'existing':phaseView;
     commit(()=>{f.walls.push(w);cancelDraft();});
     return;
@@ -1650,7 +1691,7 @@ plan.onpointerdown=e=>{
     const hit=routeLabel?{type:'installation',id:routeLabel.id}:
       stairHandle || openingHandle || thicknessHandle || rotateFrom || activeRouteEdit || outdoorVertex>=0?selection:findSelection(world,tx.s);
     const current=selected(hit);
-    if(current) {
+    if(current && hit.type!=='ceilingGrid') {
       const routeEdit=!routeLabel && hit.type==='installation' && installationType(current.entity)[1]==='route'
         ?activeRouteEdit??routeEditTarget(current.entity,world,tx.s):null;
       interaction.drag={...current,selection:hit,scale:tx.s,end:wallEndAt(getFloor(),world,tx.s),
@@ -1733,11 +1774,6 @@ document.addEventListener('keydown',e=>{
     else {selection=null;setTool('select');renderProperties();}
   }
   if(view!=='2d' || e.altKey) return;
-  if(key==='r') {
-    if(rotateInstallationShortcut(e.shiftKey ? -90 : 90)) {e.preventDefault();return;}
-    const o=tool==='select' && (selection?.type==='window' || selection?.type==='door')?selected()?.entity:null;
-    if(o && openingHasDoor(o)) {e.preventDefault();cycleDoorSwing(o);return;}
-  }
   if(key==='enter' && draft?.outdoorPoints) {e.preventDefault();finishOutdoor();return;}
   if(key==='enter' && tool==='installation' && (draft?.points?.length??0)>=2) {
     e.preventDefault();
@@ -1745,7 +1781,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(key==='delete' && selection) {e.preventDefault();deleteSelection();}
-  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',s:'stair',i:'installation',c:'chimney',m:'room'};
+  const shortcuts={v:'select',z:'wall',o:'window',d:'door',k:'dimension',m:'room'};
   if(shortcuts[key]) setTool(shortcuts[key]);
 });
 new ResizeObserver(requestDraw).observe(viewport);
@@ -1858,6 +1894,12 @@ function wallOpeningMesh(faces,profile,f,parts) {
   };
   for(const {left:a,right:b,low,top:high,role,leaves,swing} of parts) {
     const bar=Math.min(.055,(b-a)/5,(high-low)/5);
+    if(role==='sliding' || role==='pocket') {
+      if(role==='pocket') {
+        for(const y of [-profile.half,profile.half-.0125]) box(faces,toWorld,a,b,y,y+.0125,0,high,colors.upper);
+      } else box(faces,toWorld,a+bar,b-bar,-.018,.018,.025,high-bar,colors.wood);
+      continue;
+    }
     if(role==='door') {
       const hingeAtEnd=doorHingeAtEnd({swing}),side=doorOpensRight({swing})?1:-1;
       const angle=hingeAtEnd?Math.PI-side*.58:side*.58;

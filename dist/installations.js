@@ -1205,20 +1205,6 @@ function drawInstallationHandle(e,tx) {
   ctx.stroke();
   ctx.restore();
 }
-function rotateInstallationShortcut(step) {
-  if (tool==='installation' && installationPoint(currentInstallationType())) {
-    const angle=$('installationAngle');
-    angle.value=String(normalAngle(Number(angle.value)+step));
-    requestDraw();
-    return true;
-  }
-  const e=selected()?.entity;
-  if (tool==='select' && installationPoint(e) && networkVisible(e.system)) {
-    commit(()=>{e.angle=normalAngle((e.angle??0)+step);});
-    return true;
-  }
-  return false;
-}
 function drawRouteLinks(f,tx,entities) {
   const shown=new Map(entities.map(e=>[e.id,e]));
   for(const {e,floor,end,target} of projectRouteLinks(project.floors)) {
