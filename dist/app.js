@@ -762,8 +762,6 @@ function setTool(name) {
   } else if (name!=='select') {
     workspaceMode='building';
   }
-  const category=$('buildingTools').querySelector('[data-tool="'+name+'"]')?.closest('details');
-  if(category) category.open=true;
   if((name==='beam' || name==='beamRoom' || name==='lintel') && !structuresVisible()) setDrawingLayer('structure',$('showStructure'),true);
   if(name==='ceilingGrid' && !ceilingGridsVisible()) setDrawingLayer('ceilingGrid',$('showCeilingGrid'),true);
   if (name!=='select' && name!=='heatExclusion') {selection=null;renderProperties();}
@@ -781,8 +779,6 @@ $('showAllFloors').onchange=()=>{resetModel();refreshControls();};
 $('showCeilings').onchange=$('showHiddenNetworks').onchange=requestDraw;
 for(const b of $('tools').querySelectorAll('[data-tool]')) b.onclick=()=>setTool(b.dataset.tool);
 $('ceilingAssemblyTool').onclick=()=>ceilingDialog(getFloor());
-$('wallMaterial').onchange=()=>setTool('wall');
-$('doorCategory').onchange=()=>setTool('door');
 
 function controlHint() {
   if (view==='3d') return 'Levým tlačítkem otáčej, pravým posouvej a kolečkem přibližuj.';
@@ -825,6 +821,8 @@ function refreshControls() {
   if(modelMode) routeLegend.open=false;
   else if(routeLegend.open) renderRouteLegend();
   $('buildingTools').hidden=workspaceMode!=='building';
+  $('wallToolOptions').hidden=modelMode || tool!=='wall';
+  $('doorToolOptions').hidden=modelMode || tool!=='door';
   $('overviewTools').hidden=workspaceMode!=='overview';
   $('roomNameTool').hidden=workspaceMode!=='building';
   $('dimensionTool').hidden=modelMode || workspaceMode==='overview';
