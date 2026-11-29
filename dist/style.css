@@ -185,6 +185,11 @@ dialog:has(.ceiling-rows){width:min(480px,calc(100% - 26px))}
 .dialog-actions{justify-content:flex-end;margin-top:14px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:90vw;background:#163930;color:white;padding:10px 15px;border-radius:8px;z-index:8;font-size:14px}
 #printSheet{display:none}
+dialog:has(.section-export-preview){width:min(670px,calc(100% - 26px))}
+.section-export-preview{position:static;display:block;width:100%;height:auto;margin-top:10px;border:1px solid var(--line);border-radius:7px;background:#f7faf8;cursor:crosshair}
+.section-export-content{min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;border:1px solid var(--line);border-radius:7px;padding:7px 10px 10px}
+.section-export-content .toolbar-check{white-space:normal}
+#dialogFields:has(.section-export-preview)>.field-grid{margin-top:8px}
 @page{size:A4 landscape;margin:0}
 @media print{
   html,body{margin:0;padding:0;background:#fff}

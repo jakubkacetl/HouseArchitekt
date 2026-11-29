@@ -29,9 +29,9 @@ function selectPaper(format,bounds,hasLegend,isModel,denominator,labelCount) {
 let printingModelCanvas, printingGl, printingProgram;
 const professionNames={building:'Stavba',electricity:'Elektroinstalace',water:'Voda',drain:'Kanalizace',gas:'Plyn',heating:'Vytápění'};
 const completeDrawingNames={floorPlan:'Půdorys',structure:'Trámy a překlady',networks:'Sítě'};
-function professionSheet(f,profession,denominator,format,section=null) {
+function professionSheet(f,profession,denominator,format,{complete=false,section=null}={}) {
   printProfession=profession;
-  completeDrawingPrint=!!section;
+  completeDrawingPrint=complete;
   try {return makePrintSheet(f,false,denominator,format,true,section);}
   finally {printProfession=null;completeDrawingPrint=false;}
 }
@@ -284,7 +284,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   const present=new Set(installations.map(e=>e.system+'.'+e.type));
   const symbols=installationLegendEntries().filter(e=>present.has(e.system+'.'+e.type));
   const routeReferences=compactRoutes && !isModel && networkLabelsVisible()?routeReferencesOn(f):new Map();
-  if(section && routeReferences.size) addPaperRouteConnections(f,routeReferences);
+  if(completeDrawingPrint && routeReferences.size) addPaperRouteConnections(f,routeReferences);
   const legend=[...routeReferences.values(),...symbols];
   const bounds=isModel?null:bounds2(f,{doorSwing:true});
   const layout=selectPaper(format,bounds,legend.length>0,isModel,denominator,networkLabelsVisible()?installations.length:0);
@@ -411,7 +411,8 @@ function pdfFromJpegs(pages) {
 }
 function initPrint() {
   const sheet=$('printSheet'),pdfButton=$('exportPdf'),floorsButton=$('exportFloorsPdf'),professionButton=$('exportProfessions');
-  const completeButton=$('exportProjectPdf');
+  const completeButton=$('exportProjectPdf'),sectionButton=$('exportSectionPdf');
+  const pdfButtons=[pdfButton,floorsButton,professionButton,completeButton,sectionButton].filter(Boolean);
   function preparePrint() {
     const {appendix,...paper}=makePrintSheet();
     const metadata={name:project.name,date:paperDate()};
@@ -435,26 +436,40 @@ function initPrint() {
       toast('Výkres se nepodařilo připravit pro tisk.');
     }
   };
-  async function exportPdf(allFloors,professions,denominator,format,section,metadata) {
+  async function exportPdf({allFloors,professions,denominator,format,complete,cut,metadata}) {
     setMenu(false);
-    pdfButton.disabled=floorsButton.disabled=professionButton.disabled=completeButton.disabled=true;
+    for(const button of pdfButtons) button.disabled=true;
     try {
       const viewName=view==='3d' && $('showAllFloors').checked?'všechna podlaží':getFloor().name;
-      const suffix=section?'kompletní výkresy a řez':professions?'výkresy profesí':allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
+      const suffix=cut?'řez A–A':complete?'kompletní výkresy':professions?'výkresy profesí':
+        allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
       const name=projectFilename(project.name+' - '+suffix)+'.pdf';
       const floors=allFloors?orderedFloors(project.floors):[getFloor()];
       const pages=[],source=project,revision=meshRevision;
       const renderState=()=>JSON.stringify([drawingLayers,phaseView,view]);
       const settings=renderState();
-      const sheets=section?[...completeDrawingSheets(floors),{f:null}]:
+      const sheets=complete?completeDrawingSheets(floors):
         floors.flatMap(f=>professions?professions.map(profession=>({f,profession})):[{f}]);
-      for(const {f,profession} of sheets) {
-        if(source!==project || revision!==meshRevision || settings!==renderState()) {
-          throw new Error('Výkres byl během exportu změněn.');
+      function* renderSheets() {
+        if(cut) {
+          const drawing=makeSectionSheet(cut,denominator,format);
+          yield drawing;
+          if(cut.options.locator) {
+            const locatorFloor=sectionLocatorFloor(cut);
+            const locator=professionSheet(locatorFloor,'floorPlan',0,drawing.layout.format,{section:cut.section});
+            yield {...locator,title:'Poloha řezu A–A · '+locatorFloor.name};
+          }
+          return;
         }
-        const {appendix,...paper}=!f?makeSectionSheet(section,denominator,format):
-          profession?professionSheet(f,profession,denominator,format,section):
+        for(const {f,profession} of sheets) {
+          if(source!==project || revision!==meshRevision || settings!==renderState()) {
+            throw new Error('Výkres byl během exportu změněn.');
+          }
+          yield profession?professionSheet(f,profession,denominator,format,{complete}):
             makePrintSheet(f,!allFloors && view==='3d',denominator,format,true);
+        }
+      }
+      for(const {appendix,...paper} of renderSheets()) {
         function* sheetPages() {
           yield paper;
           yield* appendix;
@@ -472,12 +487,12 @@ function initPrint() {
     } catch(error) {
       toast('PDF se nepodařilo uložit. '+error.message);
     } finally {
-      pdfButton.disabled=floorsButton.disabled=professionButton.disabled=completeButton.disabled=false;
+      for(const button of pdfButtons) button.disabled=false;
     }
   }
-  function exportOptions(allFloors,byProfession=false,complete=false) {
+  function exportOptions(allFloors,byProfession=false,complete=false,sectionOnly=false) {
     setMenu(false);
-    const scaleField=byProfession || allFloors || view==='2d'
+    const scaleField=sectionOnly || byProfession || allFloors || view==='2d'
       ?'<label class="field wide">Měřítko<select name="scale"><option value="0">Přizpůsobit listu</option>'+
         [25,50,75,100,150,200,250,500,1000].map(value=>'<option value="'+value+'">1 : '+value+'</option>').join('')+
         '</select></label>':'';
@@ -487,27 +502,27 @@ function initPrint() {
     const professionFields=byProfession?Object.entries(professionNames).map(([key,label])=>
       '<label class="toolbar-check"><input type="checkbox" name="profession" value="'+key+'" checked> '+label+'</label>').join('')+
       '<label class="toolbar-check"><input type="checkbox" name="allFloors" checked> Všechna podlaží</label>':'';
-    const sectionFields=complete?'<div class="field-grid"><label class="field">Směr řezu A–A<select name="sectionAxis">'+
-      '<option value="auto">Příčně přes kratší rozměr</option><option value="x">Podél osy X</option>'+
-      '<option value="y">Podél osy Y</option></select></label>'+
-      '<label class="field">Poloha řezu (%)<input type="number" name="sectionOffset" min="1" max="99" placeholder="Automaticky"></label></div>'+
-      '<p class="form-note">Prázdná poloha zvolí střed společné části podlaží, pokud se překrývají. Ruční poloha se měří od nejnižší souřadnice v půdorysu. Výkresy respektují fázi rekonstrukce.</p>':'';
+    const floors=sectionOnly?orderedFloors(project.floors):[];
+    const sectionFields=sectionOnly?sectionExportFields(floors):'';
     const titleFields='<div class="field-grid"><label class="field">Místo stavby<input name="site" maxlength="100"></label>'+
       '<label class="field">Zpracoval<input name="author" maxlength="80"></label></div>';
-    openDialog(complete?'Kompletní výkresy a řez':byProfession?'Výkresy po profesích':'Export výkresu do PDF',
+    openDialog(sectionOnly?'Export řezu budovy':complete?'Kompletní výkresy':byProfession?'Výkresy po profesích':'Export výkresu do PDF',
       formatField+scaleField+titleFields+professionFields+sectionFields+
       (scaleField?'<p class="form-note">Pro dodržení zvoleného měřítka tiskni ve skutečné velikosti.</p>':''),
       'Stáhnout PDF',data=>{
         const professions=byProfession?data.getAll('profession'):null;
         if(professions?.length===0) return 'Vyber alespoň jednu profesi.';
-        const offset=data.get('sectionOffset');
-        const section=complete?paperSectionLine(data.get('sectionAxis'),offset?Number(offset):null):null;
+        const cut=sectionOnly?readSectionExport(data,floors):null;
+        if(sectionOnly && !cut) return 'Spodní podlaží musí být na stejné nebo nižší úrovni než horní.';
         const metadata={name:project.name,site:data.get('site').trim(),author:data.get('author').trim(),date:paperDate()};
-        exportPdf(byProfession?data.has('allFloors'):allFloors,professions,Number(data.get('scale')),data.get('format'),section,metadata);
+        exportPdf({allFloors:byProfession?data.has('allFloors'):allFloors,professions,denominator:Number(data.get('scale')),
+          format:data.get('format'),complete,cut,metadata});
       });
+    if(sectionOnly) initSectionPreview(floors);
   }
   pdfButton.onclick=()=>exportOptions(false);
   floorsButton.onclick=()=>exportOptions(true);
   professionButton.onclick=()=>exportOptions(false,true);
   completeButton.onclick=()=>exportOptions(true,false,true);
+  if(sectionButton) sectionButton.onclick=()=>exportOptions(false,false,false,true);
 }
