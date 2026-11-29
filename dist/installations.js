@@ -1080,12 +1080,32 @@ function routeReferencesOn(f) {
   return references;
 }
 function renderRouteLegend() {
-  const floor=getFloor();
-  const entries=routeReferencesOn(floor);
-  const content=entries.size?'<ul class="route-legend">'+[...entries.values()].map(({code,label,color})=>
-    '<li><strong style="color:'+color+'">'+code+'</strong> '+escapeHtml(label)+'</li>').join('')+'</ul>':
-    '<p class="form-note">V tomto podlaží nejsou viditelné žádné trasy.</p>';
-  $('routeLegendContent').innerHTML='<h2>'+escapeHtml(floor.name)+'</h2>'+content;
+  const floors=orderedFloors(project.floors),active=getFloor();
+  const references=new Map(floors.map(floor=>[floor,routeReferencesOn(floor)]));
+  const connections=new Map();
+  function addConnection(from,to,floor) {
+    const labels=connections.get(from)??new Set();
+    labels.add(floor.name+' · '+to.code);
+    connections.set(from,labels);
+  }
+  for(const {e,floor,target} of projectRouteLinks(floors)) {
+    const lower=references.get(floor).get(e.id);
+    const upper=references.get(target.floor).get(target.e.id);
+    if(!lower || !upper) continue;
+    addConnection(lower,upper,target.floor);
+    addConnection(upper,lower,floor);
+  }
+  $('routeLegendContent').innerHTML=floors.map(floor=>{
+    const entries=references.get(floor);
+    const content=entries.size?'<ul class="route-legend">'+[...entries.values()].map(reference=>{
+      const {code,label,color}=reference;
+      const links=connections.get(reference);
+      const continuation=links?'<small>Propojeno s '+[...links].map(escapeHtml).join(', ')+'</small>':'';
+      return '<li><strong style="color:'+color+'">'+code+'</strong><div>'+escapeHtml(label)+continuation+'</div></li>';
+    }).join('')+'</ul>':'<p class="form-note">Žádné viditelné trasy.</p>';
+    const current=floor===active?' <small>Aktuální podlaží</small>':'';
+    return '<section class="route-legend-floor"><h2>'+escapeHtml(floor.name)+current+'</h2>'+content+'</section>';
+  }).join('');
 }
 function drawInstallationRoute(e,tx,active,preview=false) {
   const points=e.points.map(tx.p);
