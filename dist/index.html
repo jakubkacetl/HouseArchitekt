@@ -179,7 +179,12 @@
       <div id="properties"></div>
       <section id="installationTools" class="installation-controls" aria-labelledby="installationToolTitle" hidden>
         <h3 id="installationToolTitle" class="inspector-title">Elektro</h3>
-        <label class="field" id="electricalCategoryField">Kategorie<select id="electricalCategory"></select></label>
+        <label class="field" id="installationCategoryField">Kategorie<select id="installationCategory"></select></label>
+        <label class="field">Přichycení<select id="networkSnapMode">
+          <option value="">Běžné</option><option value="align">Zarovnat zásuvky</option>
+          <option value="wall">Odstup od líce stěny</option><option value="riser">Prostup sousedního podlaží</option>
+        </select></label>
+        <label id="networkWallOffsetField" class="field" hidden>Odstup (m)<input id="networkWallOffset" type="number" value="0.15" min="0" max="5" step="0.01"></label>
         <div id="installationPalette" class="installation-palette" aria-label="Prvky sítě"></div>
         <label id="electricalMountOptions" class="field" hidden>Montáž při vložení
           <select id="electricalMount">
@@ -199,11 +204,6 @@
             <option value="180">Dolů (180°)</option><option value="270">Doleva (270°)</option>
           </select>
         </label>
-        <label class="field">Přichycení<select id="networkSnapMode">
-          <option value="">Běžné</option><option value="align">Zarovnat zásuvky</option>
-          <option value="wall">Odstup od líce stěny</option><option value="riser">Prostup sousedního podlaží</option>
-        </select></label>
-        <label id="networkWallOffsetField" class="field" hidden>Odstup (m)<input id="networkWallOffset" type="number" value="0.15" min="0" max="5" step="0.01"></label>
         <button id="heatRoom" class="secondary" type="button" hidden>Podlahovka podle místnosti</button>
       </section>
     </section>

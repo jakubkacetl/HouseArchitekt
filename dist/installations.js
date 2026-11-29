@@ -53,6 +53,8 @@ const installationSystems={
   }}
 };
 const installationLayerInputs=new Map();
+const heatingCategories=['radiator','underfloor'];
+const installationToolGroup=system=>heatingCategories.includes(system)?'heating':system;
 const circuitPalette={
   '#b52a3a':'Červená','#a44d11':'Oranžová','#806200':'Okrová','#377526':'Zelená',
   '#007978':'Tyrkysová','#1466ae':'Modrá','#4d53b0':'Indigová','#893c91':'Fialová',
@@ -80,6 +82,7 @@ const installationRouteDashes={return:[8,3,2,3],circulation:[8,3,2,3],dataCable:
 const installationDash=e=>phaseOf(e)==='removed'?[5,4]:(installationRouteDashes[e.type]??[]);
 const installationLineLabel=e=>e.system==='water'?{cold:'SV',hot:'TV',circulation:'C'}[e.type]??'':'';
 let activeNetworkSystem='electricity',activeNetworkType='cable';
+let activeElectricalCategory=Object.keys(electricalGroups)[0],activeHeatingSystem='radiator';
 const networkVisible=system=>printProfession===null?installationLayerInputs.get(system).checked:
   system===printProfession || printProfession==='heating' && ['radiator','underfloor'].includes(system);
 function revealInstallationLayer(system) {
@@ -624,9 +627,15 @@ function renderInstallationProperties(e) {
 }
 
 function initInstallations() {
-  const category=$('electricalCategory');
-  for(const label of Object.keys(electricalGroups)) category.add(new Option(label,label));
-  for(const [key,item] of Object.entries(installationSystems)) {
+  const category=$('installationCategory');
+  function showPaletteAfterSelection() {
+    selection=null;
+    setTool('select');
+    renderProperties();
+  }
+  const toolGroups=Object.entries(installationSystems).filter(([key])=>installationToolGroup(key)===key);
+  toolGroups.push(['heating',{label:'Topení',color:installationSystems.radiator.color}]);
+  for(const [key,item] of toolGroups) {
     const button=document.createElement('button');
     button.type='button';
     button.dataset.system=key;
@@ -634,14 +643,15 @@ function initInstallations() {
     button.setAttribute('aria-controls','installationTools');
     button.textContent=item.label;
     button.onclick=()=>{
-      if(key===activeNetworkSystem && view==='2d' && (draft || !selection)) return;
-      setInstallationSystem(key);
-      revealInstallationLayer(key);
-      selection=null;
-      setTool('select');
-      renderProperties();
+      const system=key==='heating'?activeHeatingSystem:key;
+      if(system===activeNetworkSystem && view==='2d' && (draft || !selection)) return;
+      setInstallationSystem(system);
+      revealInstallationLayer(system);
+      showPaletteAfterSelection();
     };
     $('networkTools').append(button);
+  }
+  for(const [key,item] of Object.entries(installationSystems)) {
     const label=document.createElement('label');
     label.className='installation-layer';
     label.style.setProperty('--layer-color',item.color);
@@ -653,10 +663,14 @@ function initInstallations() {
     $('installationLayers').append(label);
   }
   category.onchange=()=>{
-    renderInstallationPalette();
-    selection=null;
-    setTool('select');
-    renderProperties();
+    if(activeNetworkSystem==='electricity') {
+      activeElectricalCategory=category.value;
+      renderInstallationPalette();
+    } else {
+      setInstallationSystem(category.value);
+      revealInstallationLayer(activeNetworkSystem);
+    }
+    showPaletteAfterSelection();
   };
   $('socketGroupCount').onchange=$('installationAngle').onchange=requestDraw;
   $('finishRoute').onclick=()=>finishInstallationRoute();
@@ -666,14 +680,23 @@ function initInstallations() {
 function setInstallationSystem(system) {
   if(system===activeNetworkSystem) return;
   activeNetworkSystem=system;
+  if(installationToolGroup(system)==='heating') activeHeatingSystem=system;
   renderInstallationPalette();
 }
 function renderInstallationPalette() {
   const system=activeNetworkSystem,{label:systemLabel,types:systemTypes}=installationSystems[system];
-  const electrical=system==='electricity';
-  const types=electrical?electricalGroups[$('electricalCategory').value]:systemTypes;
-  $('installationToolTitle').textContent=systemLabel;
-  $('electricalCategoryField').hidden=!electrical;
+  const group=installationToolGroup(system),electrical=group==='electricity',heating=group==='heating';
+  const category=$('installationCategory');
+  if(category.dataset.group!==group) {
+    const options=electrical?Object.keys(electricalGroups).map(label=>new Option(label,label)):
+      heating?heatingCategories.map(key=>new Option(installationSystems[key].label,key)):[];
+    category.replaceChildren(...options);
+    category.dataset.group=group;
+  }
+  category.value=electrical?activeElectricalCategory:system;
+  $('installationCategoryField').hidden=!electrical && !heating;
+  const types=electrical?electricalGroups[activeElectricalCategory]:systemTypes;
+  $('installationToolTitle').textContent=heating?'Topení':systemLabel;
   activeNetworkType=Object.keys(types)[0];
   $('installationPalette').replaceChildren(...Object.entries(types).map(([type,[label]])=>{
     const button=document.createElement('button');
@@ -698,7 +721,7 @@ function refreshInstallationPalette() {
   const visible=workspaceMode==='networks' && view==='2d';
   const drawing=visible && tool==='installation';
   for(const button of $('networkTools').children) {
-    const active=visible && button.dataset.system===activeNetworkSystem;
+    const active=visible && button.dataset.system===installationToolGroup(activeNetworkSystem);
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
   }
