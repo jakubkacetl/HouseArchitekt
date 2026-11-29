@@ -13,8 +13,7 @@ const buildingSources={
   japInstallation:'https://www.jap-pouzdro.cz/user/documents/upload/pouzdra/montazni_navody/montazni_navod-STAVEBNI_POUZDRO_NORMA_STD-3.pdf',
   rigipsPartition:'https://www.rigips.cz/clanky/pricky-a-delici-steny/',
   eclisse:'https://www.eclisse.cz/ke-stazeni/classic-collection/jednokridle',
-  exterior:'https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=524295',
-  rigips:'https://www.rigips.cz/jak-na-to/jak-na-montaz-zaveseneho-podhledu-na-krizovem-rostu/'
+  exterior:'https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=524295'
 };
 function buildingSelect(name,label,options,value) {
   return '<label class="field wide">'+label+'<select name="'+name+'">'+Object.entries(options)
@@ -149,8 +148,9 @@ function doorSetup(f,w,at,category,existing=null) {
 
 const ceilingGridsOn=f=>f.ceilingGrids??[];
 function validCeilingGrid(e) {
-  return !!e && validPoint(e.roomAnchor) && ['x','y'].includes(e.direction) &&
-    Number.isInteger(e.mount) && finite(e.mount,100,500) &&
+  if(!e || !validPoint(e.roomAnchor) || !['x','y'].includes(e.direction)) return false;
+  if(e.system!==undefined) return validCeilingDesign(e);
+  return Number.isInteger(e.mount) && finite(e.mount,100,500) &&
     Number.isInteger(e.main) && finite(e.main,100,1000) &&
     Number.isInteger(e.hanger) && finite(e.hanger,100,900);
 }
@@ -159,7 +159,12 @@ function ceilingGridLayout(e,f) {
   const room=roomAt(f,e.roomAnchor,false);
   if(!room) return {error:'Pro rastr vyber místnost s uzavřeným obvodem.'};
   const cached=ceilingGridCache.get(e);
-  if(cached?.room===room) return cached.layout;
+  if(cached?.room===room && cached.floorHeight===f.height) return cached.layout;
+  if(e.system==='d112') {
+    const layout=designedCeilingLayout(e,f,room);
+    ceilingGridCache.set(e,{room,layout,floorHeight:f.height});
+    return layout;
+  }
   const vertices=room.pieces.flat();
   if(['x','y'].some(key=>Math.max(...vertices.map(p=>p[key]))-Math.min(...vertices.map(p=>p[key]))>80)) {
     return {error:'Rastr podporuje místnosti do 80 m v každém směru.'};
@@ -181,39 +186,54 @@ function ceilingGridLayout(e,f) {
   }
   const layout={main:main.segments,mount:mount.segments,hangers,connectors,area:room.area,
     mainLength:length(main.segments),mountLength:length(mount.segments)};
-  ceilingGridCache.set(e,{room,layout});
+  ceilingGridCache.set(e,{room,layout,floorHeight:f.height});
   return layout;
 }
-function ceilingGridFields(e) {
-  return buildingSelect('direction','Směr nosných profilů',{x:'Podél osy X',y:'Podél osy Y'},e.direction)+
-    millimeterField('main','Rozteč nosných CD profilů',e.main,100,1000)+
-    millimeterField('mount','Rozteč montážních CD profilů',e.mount,100,500)+
-    millimeterField('hanger','Rozteč závěsů na nosném profilu',e.hanger,100,900);
-}
-function ceilingGridSummary(layout) {
+function ceilingGridSummary(layout,e) {
   if(layout.error) return '<p class="form-note">'+layout.error+'</p>';
-  return levelList([['Čistá plocha podhledu',roomAreaText(layout.area)],['Nosné CD profily',meters(layout.mainLength)],
-    ['Montážní CD profily',meters(layout.mountLength)],['Závěsy',layout.hangers.length+' ks'],
-    ['Křížové spojky',layout.connectors+' ks']]);
+  if(e.system==='d112') return ceilingDesignSummary(layout,e);
+  return '<p class="form-note">Starší ruční rastr. Otevři úpravu pro přepočet podle D112.cz.</p>'+
+    levelList([['Čistá plocha podhledu',roomAreaText(layout.area)],['Nosné CD profily',meters(layout.mainLength)],
+      ['Montážní CD profily',meters(layout.mountLength)],['Závěsy',layout.hangers.length+' ks'],
+      ['Křížové spojky',layout.connectors+' ks']]);
 }
 function editCeilingGrid(f,p,existing=null) {
-  const e=existing??{roomAnchor:p,direction:'x',main:1000,mount:500,hanger:900};
-  openDialog(existing?'Upravit rastr SDK podhledu':'Rastr SDK podhledu',grid(ceilingGridFields(e))+
-    '<p class="form-note">Dvouúrovňový křížový rošt Rigips. Výkaz vychází z zakreslených úseků bez prořezu. Rozteče závisejí na konkrétní skladbě a zatížení. '+
-    sourceLink(buildingSources.rigips,'Montážní podklad Rigips')+'</p>',existing?'Použít':'Zakreslit',data=>{
-      const next={...e,direction:data.get('direction'),main:Number(data.get('main')),mount:Number(data.get('mount')),hanger:Number(data.get('hanger'))};
-      if(!validCeilingGrid(next)) return 'Zkontroluj rozteč profilů a závěsů.';
-      const layout=ceilingGridLayout(next,f);
-      if(layout.error) return layout.error;
+  const e=existing?.system==='d112'?existing:{roomAnchor:p,direction:existing?.direction??'x',layers:1,
+    mass:null,drop:200,reserve:10,substrate:'other'};
+  const links=sourceLink(ceilingDesignSources.system,'Knauf D11.cz')+' · '+
+    sourceLink(ceilingDesignSources.standard,'ČSN EN 13964 ed. 2')+' · '+
+    sourceLink(ceilingDesignSources.profiles,'ČSN EN 14195 ed. 2');
+  const note='<p class="form-note">Knauf D112.cz, dvouúrovňový rošt CD/CD, běžný interiér bez požární odolnosti. '+
+    'Plošná hmotnost zahrnuje rošt, opláštění, izolaci a další rovnoměrné zatížení. Bodová břemena, dilatace nosného stropu, deskosklad a kotvení vyžadují ověření na stavbě. '+
+    'Při rozpisu materiálu vystřídej podélné spoje CD a vyber délku závěsu z katalogu podle vypočtené výšky zavěšení. '+links+'</p>';
+  const check=data=>{
+    const next=ceilingDesignInput(data,e);
+    const spec=ceilingDesignSpec(next);
+    if(spec.error) return spec;
+    if(!validCeilingGrid(next)) return {error:'Zkontroluj vstupy podhledu.'};
+    return {next,...ceilingGridLayout(next,f)};
+  };
+  openDialog(existing?'Upravit rastr SDK podhledu':'Rastr SDK podhledu',grid(ceilingDesignFields(e))+note+
+    '<div id="ceilingDesignPreview" aria-live="polite"></div>',existing?'Použít':'Zakreslit',data=>{
+      const {next,error}=check(data);
+      if(error) return error;
       commit(()=>{
-        if(existing) Object.assign(existing,next);
-        else (f.ceilingGrids??=[]).push(Object.assign(next,{id:uid()}));
-        if(existing) ceilingGridCache.delete(existing);
+        if(existing) {
+          Object.assign(existing,next);
+          ceilingGridCache.delete(existing);
+        } else (f.ceilingGrids??=[]).push(Object.assign(next,{id:uid()}));
         selection={type:'ceilingGrid',id:existing?.id??next.id};
         tool='select';
         cancelDraft();
       });
     });
+  const fields=$('dialogFields'),form=fields.closest('form');
+  const update=()=>{
+    const data=new FormData(form);
+    $('ceilingDesignPreview').innerHTML=data.get('mass')===''?'':ceilingGridSummary(check(data),ceilingDesignInput(data,e));
+  };
+  for(const field of fields.querySelectorAll('select,input')) field.oninput=update;
+  update();
 }
 function addCeilingGrid(f,p) {
   const room=roomAt(f,p,false);
@@ -223,18 +243,19 @@ function addCeilingGrid(f,p) {
   editCeilingGrid(f,p,existing);
 }
 function renderCeilingGridProperties(e,f) {
-  $('properties').innerHTML='<strong class="inspector-title">Rastr SDK podhledu</strong>'+ceilingGridSummary(ceilingGridLayout(e,f))+
+  $('properties').innerHTML='<strong class="inspector-title">Rastr SDK podhledu</strong>'+ceilingGridSummary(ceilingGridLayout(e,f),e)+
     '<div class="form-actions"><button class="secondary" id="editCeilingGrid">Upravit rastr</button>'+
     '<button class="danger" id="removeCeilingGrid">Smazat</button></div>';
   $('editCeilingGrid').onclick=()=>editCeilingGrid(f,e.roomAnchor,e);
   $('removeCeilingGrid').onclick=deleteSelection;
 }
 function drawCeilingGrid(e,f,tx,active) {
-  const {main=[],mount=[],hangers=[]}=ceilingGridLayout(e,f);
+  const {main=[],mount=[],ud=[],hangers=[]}=ceilingGridLayout(e,f);
   ctx.save();
   ctx.lineWidth=active?1.6:1;
   ctx.strokeStyle=active?'#087059':'#506992';
   for(const {a,b} of main) line(tx.p(a),tx.p(b));
+  for(const [i,p] of ud.entries()) line(tx.p(p),tx.p(ud[(i+1)%ud.length]));
   ctx.setLineDash([4,4]);
   for(const {a,b} of mount) line(tx.p(a),tx.p(b));
   ctx.setLineDash([]);
