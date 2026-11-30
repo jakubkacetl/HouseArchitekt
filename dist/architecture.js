@@ -69,9 +69,9 @@ function openingVariantFields(o) {
   const defaultWidth=clamp(round(o.width*.5,.001),.10,20);
   return '<label class="field wide">Typ otvoru<select name="variant">'+Object.entries(windowVariants).map(([id,label])=>
     '<option value="'+id+'"'+(kind===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
-    numberField('sill','Parapet od podlahy (m)',o.sill,0,30,true,.001)+
-    numberField('doorWidth','Šířka dveří v sestavě (m)',o.doorWidth??defaultWidth,.10,29.90,true,.001)+
-    numberField('windowSill','Parapet okna v sestavě (m)',o.windowSill??Math.min(.9,Math.max(0,o.height-.05)),0,29.95,true,.001);
+    lengthField('sill','Parapet od podlahy',o.sill,0,30,true)+
+    lengthField('doorWidth','Šířka dveří v sestavě',o.doorWidth??defaultWidth,.10,29.90,true)+
+    lengthField('windowSill','Parapet okna v sestavě',o.windowSill??Math.min(.9,Math.max(0,o.height-.05)),0,29.95,true);
 }
 function bindOpeningVariant(form) {
   const inputs=form.elements,select=inputs.namedItem('variant');
@@ -89,7 +89,7 @@ function bindOpeningVariant(form) {
   };
   const {sill,height,openingTop}=inputs;
   const sillHeight=()=>sill.disabled?0:sill.valueAsNumber;
-  const setMeasurement=(input,value)=>{input.value=Number.isFinite(value)?round(value,.001):'';};
+  const setMeasurement=(input,value)=>{input.value=Number.isFinite(value)?Number(value.toFixed(6)):'';};
   const updateTop=()=>setMeasurement(openingTop,sillHeight()+height.valueAsNumber);
   sill.addEventListener('input',updateTop);
   height.addEventListener('input',updateTop);
@@ -157,7 +157,7 @@ function drawOpeningHandles(o,w,tx,activeHandle,activeSize) {
     ctx.stroke();
   }
   if(activeHandle && activeHandle!=='swing') {
-    const label=meters(activeHandle==='height' || activeSize==='height'?o.height:o.width);
+    const label=lengthText(activeHandle==='height' || activeSize==='height'?o.height:o.width);
     const {at}=openingHandles(o,w,tx).find(h=>h.kind===activeHandle);
     ctx.font='600 12px system-ui';
     const width=ctx.measureText(label).width;
@@ -222,7 +222,7 @@ function resizeOpeningFromCenter(o,w,f,change) {
 function splitWall(f,w,offset) {
   const len=distance(w.a,w.b);
   if(f.walls.length>=600) return 'Podlaží už má 600 zdí.';
-  if(!finite(offset,.05-1e-9,len-.05+1e-9)) return 'Každý úsek musí mít délku alespoň 0,05 m.';
+  if(!finite(offset,.05-1e-9,len-.05+1e-9)) return 'Každý úsek musí mít délku alespoň 50 mm.';
   if(w.openings.some(o=>{
     const [start,end]=openingSpanWithLintels(o);
     return offset>start+1e-8 && offset<end-1e-8;
@@ -244,12 +244,12 @@ function splitWall(f,w,offset) {
 }
 function wallSplitDialog(f,w) {
   const length=distance(w.a,w.b);
-  if(length<.10) {toast('Pro rozdělení musí být stěna dlouhá alespoň 0,10 m.');return;}
+  if(length<.10) {toast('Pro rozdělení musí být stěna dlouhá alespoň 100 mm.');return;}
   const max=Math.floor((length-.05+1e-9)*1000)/1000;
-  openDialog('Rozdělit stěnu',grid(numberField('splitAt','Vzdálenost od začátku (m)',clamp(round(length/2,.001),.05,max),.05,max,true,.001))+
+  openDialog('Rozdělit stěnu',grid(lengthField('splitAt','Vzdálenost od začátku',clamp(round(length/2,.001),.05,max),.05,max,true))+
     '<p class="form-note">Místo rozdělení vyber mimo okno nebo dveře.</p>'+
     '<button type="button" class="secondary" id="pickSplit">Vybrat místo v půdorysu</button>',
-  'Rozdělit',data=>splitWall(f,w,Number(data.get('splitAt'))));
+  'Rozdělit',data=>splitWall(f,w,readLength(data,'splitAt')));
   $('pickSplit').onclick=()=>{
     $('dialog').close();
     if(view!=='2d') setView('2d');
@@ -369,7 +369,7 @@ function stairHandleDrag(stair,handle,start,p,scale,event) {
   }
   const end=changes.a??changes.b;
   if(end && !validPoint(end)) {
-    return {changes:{},moved:false,blocked:'Konec schodiště musí zůstat v rozsahu výkresu (−1 000 až 1 000 m).'};
+    return {changes:{},moved:false,blocked:'Konec schodiště musí zůstat v rozsahu výkresu (−1 000 000 až +1 000 000 mm).'};
   }
   return {changes,moved:end?distance(end,stair[changes.a?'a':'b'])>1e-8:changes.width!==stair.width,blocked:''};
 }
@@ -415,7 +415,7 @@ function drawWallHandles(w,tx,showThickness) {
   ctx.fill();
   ctx.stroke();
   if(showThickness) {
-    const label=meters(w.thickness),center=offsetPoint(at,normal,18);
+    const label=lengthText(w.thickness),center=offsetPoint(at,normal,18);
     ctx.font='600 12px system-ui';
     const width=ctx.measureText(label).width;
     const x=clamp(center.x,width/2+7,tx.w-width/2-7);
@@ -487,7 +487,7 @@ const roomLabelPoint=p=>point(round(p.x,.001),round(p.y,.001));
 const roomLabelFont='650 14px system-ui';
 function addRoomLabel(f,position) {
   const p=roomLabelPoint(position);
-  if(!validPoint(p)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
+  if(!validPoint(p)) {toast('Souřadnice musí být mezi −1 000 000 a +1 000 000 mm.');return;}
   if(roomLabelsOn(f).length>=roomLabelLimit) {toast('Podlaží už má 300 názvů místností.');return;}
   const room=roomAt(f,p),existing=room?roomLabelsOn(f).find(label=>roomAt(f,label.p)===room):null;
   if(existing) {
@@ -562,18 +562,18 @@ function drawRoomLabels(f,tx,drag,chosen) {
   ctx.restore();
 }
 function renderChimneyProperties(c,f) {
-  const fields=fieldPoint('a',c.a,.001)+fieldPoint('b',c.b,.001)+numberField('height','Výška (m)',c.height,.10,50,false,.001)+
+  const fields=fieldPoint('a',c.a)+fieldPoint('b',c.b)+lengthField('height','Výška',c.height,.10,50)+
     numberField('flues','Počet průduchů',c.flues,1,4,false,1);
   $('properties').innerHTML='<strong class="inspector-title">Komín</strong><form id="chimneyForm">'+grid(fields)+
-    '<p class="form-note">Prázdná výška převezme světlou výšku podlaží ('+meters(f.height)+').</p>'+
+    '<p class="form-note">Prázdná výška převezme světlou výšku podlaží ('+lengthText(f.height)+').</p>'+
     '<p id="chimneyError" class="form-error" role="alert"></p><div class="form-actions">'+
     '<button class="primary">Použít</button><button id="deleteChimney" type="button" class="danger">Smazat</button></div></form>';
   $('chimneyForm').onsubmit=event=>{
     event.preventDefault();
     const data=new FormData(event.currentTarget);
-    const next={a:readPoint(data,'a'),b:readPoint(data,'b'),height:data.get('height')===''?null:Number(data.get('height')),
+    const next={a:readPoint(data,'a'),b:readPoint(data,'b'),height:readLength(data,'height'),
       flues:Number(data.get('flues'))};
-    if(!validChimney(next)) {$('chimneyError').textContent='Strany komína musí být od 0,10 do 20 m.';return;}
+    if(!validChimney(next)) {$('chimneyError').textContent='Strany komína musí být od 100 do 20 000 mm.';return;}
     commit(()=>Object.assign(c,next));
   };
   $('deleteChimney').onclick=deleteSelection;
@@ -587,7 +587,7 @@ function chimneyClick(f,p) {
     return;
   }
   const next={id:uid(),a:draft.a,b:p,flues:1,height:null};
-  if(!validChimney(next)) {toast('Strany komína musí být od 0,10 do 20 m.');return;}
+  if(!validChimney(next)) {toast('Strany komína musí být od 100 do 20 000 mm.');return;}
   commit(()=>{
     (f.chimneys??=[]).push(next);
     selection={type:'chimney',id:next.id};

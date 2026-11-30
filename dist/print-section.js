@@ -106,7 +106,7 @@ function initSectionPreview(floors) {
     context.textBaseline='middle';
     const axis=unit(start,end);
     for(const p of [offsetPoint(start,axis,-15),offsetPoint(end,axis,15)]) context.fillText('A',p.x,p.y);
-    caption.textContent='Náhled · '+floor.name+' · '+section.across.toUpperCase()+' = '+meters(section.position)+
+    caption.textContent='Náhled · '+floor.name+' · '+section.across.toUpperCase()+' = '+lengthText(section.position)+
       '. Kliknutím do půdorysu změníš polohu řezu.';
   }
   for(const key of ['sectionAxis','sectionOffset','sectionFrom','sectionTo']) form.elements[key].oninput=render;
@@ -274,7 +274,7 @@ function drawSectionArtwork(context,layout,section,data,scale,options) {
       const available=(hi-lo)*scale-6;
       if(available<18 || f.height*scale<15) continue;
       const roomLabel=options.details?code:name;
-      const label=roomLabel+' · '+meters(f.height);
+      const label=roomLabel+' · '+lengthText(f.height);
       const lines=splitPaperText(context,label,available);
       const visible=lines.length<=2 && f.height*scale>=lines.length*13?lines:[roomLabel];
       visible.forEach((text,i)=>drawSectionLegendText(context,text,cx,cy+i*13,available));
@@ -293,7 +293,7 @@ function drawSectionArtwork(context,layout,section,data,scale,options) {
     context.translate(ax-10,(y1+y2)/2);
     context.rotate(-Math.PI/2);
     context.textAlign='center';
-    drawSectionLegendText(context,'Základy · '+levelFormat.format(foundation.top-foundation.bottom)+' m',0,0,Math.max(95,y2-y1));
+    drawSectionLegendText(context,'Základy · '+lengthText(foundation.top-foundation.bottom),0,0,Math.max(95,y2-y1));
     context.restore();
   }
   context.font='13px system-ui';
@@ -308,13 +308,13 @@ function* sectionDetails(layout,data,options) {
     ...(options.foundation && includesBase?[
       ['Úrovně základů',true],
       [foundation?'Spodní hrana '+elevation(foundation.bottom)+' · horní hrana '+elevation(foundation.top)+
-        ' · výška '+levelFormat.format(foundation.top-foundation.bottom)+' m':'Výška základů není zadána.']
+        ' · výška '+lengthText(foundation.top-foundation.bottom):'Výška základů není zadána.']
     ]:[]),
     ...(options.levels || rooms.length?[['Podlaží a místnosti',true],...floors.flatMap(f=>{
       const items=rooms.filter(room=>room.f===f);
       if(!options.levels && !items.length) return [];
-      const levels=' · hotová podlaha '+elevation(f.z)+' · spodní líc stropu '+elevation(ceilingLevel(f))+' · světlá výška '+meters(f.height);
-      return [[f.name+(options.levels?levels:'')],...items.map(room=>[room.code+' · '+room.name+' · světlá výška '+meters(f.height)])];
+      const levels=' · hotová podlaha '+elevation(f.z)+' · spodní líc stropu '+elevation(ceilingLevel(f))+' · světlá výška '+lengthText(f.height);
+      return [[f.name+(options.levels?levels:'')],...items.map(room=>[room.code+' · '+room.name+' · světlá výška '+lengthText(f.height)])];
     })]:[]),
     ...(options.layers?stacks.flatMap(({title,layers,note})=>[
       [title,true],
@@ -323,7 +323,7 @@ function* sectionDetails(layout,data,options) {
       ...(note?[[note]]:[])
     ]):[]),
     ...(lintels.length?[['Překlady v řezu',true],...lintels.map(({floor,type,lintel,length,location,couplingNote})=>
-      [floor+' · '+(type==='door'?'Dveře':'Okno')+' · '+meters(location)+' · '+lintelTitle(lintel)+
+      [floor+' · '+(type==='door'?'Dveře':'Okno')+' · '+lengthText(location)+' · '+lintelTitle(lintel)+
         ' · '+lintelSizing(lintel,length)+' · '+lintelCouplingLabel(lintel)+(couplingNote?' · '+couplingNote:'')])]:[])
   ];
   if(!lines.length) return;
@@ -359,7 +359,7 @@ function makeSectionSheet({section,floors,options},denominator,format) {
     (layout.artH-sectionPadding.top-sectionPadding.bottom)/Math.max(height,.01));
   const {canvas,context}=createPaperCanvas(layout);
   const title=options.axis==='transverse'?'Příčný řez A–A':options.axis==='longitudinal'?'Podélný řez A–A':'Řez A–A';
-  const scope='Podél osy '+section.along.toUpperCase()+' · '+section.across.toUpperCase()+' = '+meters(section.position);
+  const scope='Podél osy '+section.along.toUpperCase()+' · '+section.across.toUpperCase()+' = '+lengthText(section.position);
   drawSectionArtwork(context,layout,section,data,scale,options);
   drawPaperScale(context,margin,layout.artTop+layout.artH+14,scale);
   return {canvas,layout,title,scope,scale:paperScaleLabel(denominator),appendix:options.details?sectionDetails(layout,data,options):[]};

@@ -72,13 +72,13 @@ function drawPaperScale(context,x,y,scale) {
   context.font='12px system-ui';
   context.fillText('0',x,y+15);
   context.textAlign='right';
-  context.fillText(metersPerBar.toLocaleString('cs-CZ')+' m',x+size,y+15);
+  context.fillText(lengthText(metersPerBar),x+size,y+15);
   context.textAlign='left';
 }
 function splitPaperText(context,text,maxWidth) {
   const lines=[];
   let line='';
-  for(const word of text.split(/\s+/)) {
+  for(const word of text.split(/[ \t\r\n]+/)) {
     const next=line?line+' '+word:word;
     if(context.measureText(next).width<=maxWidth) {line=next;continue;}
     if(line) lines.push(line);

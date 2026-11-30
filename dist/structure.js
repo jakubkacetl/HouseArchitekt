@@ -466,7 +466,7 @@ function beamDialog(f,placement) {
   const room=!!beam.roomAnchor;
   openDialog(room?'Trámy v místnosti':'Stropní trám',grid(beamFields(beam,f))+
     (room?'<p class="form-note">0° vede podél osy X, 90° podél osy Y. Délky určí vnitřní líce stěn.</p>':
-      '<p class="form-note">Délka podle zakreslené osy '+meters(distance(beam.a,beam.b))+'.</p>'),'Přidat',data=>{
+      '<p class="form-note">Délka podle zakreslené osy '+lengthText(distance(beam.a,beam.b))+'.</p>'),'Přidat',data=>{
       const e={id:uid(),...beam,...readBeamFields(data,room)};
       if(!validBeam(e)) return beamInputProblem(room);
       const {error}=beamLayout(e,f);
@@ -485,18 +485,18 @@ function roomBeamDialog(f,p) {
 }
 function renderBeamProperties(e,f) {
   const room=!!e.roomAnchor;
-  const placement=room?installationCoordinates('room',e.roomAnchor,'bodu v místnosti'):fieldPoint('a',e.a,.001)+fieldPoint('b',e.b,.001);
+  const placement=room?installationCoordinates('room',e.roomAnchor,'bodu v místnosti'):fieldPoint('a',e.a)+fieldPoint('b',e.b);
   const layout=beamLayout(e,f);
   let summary;
   if(layout.error) summary='<p class="form-note">'+layout.error+'</p>';
   else if(room) {
     const lengths=layout.segments.map(s=>distance(s.a,s.b));
     const shortest=Math.min(...lengths),longest=Math.max(...lengths);
-    const lengthRange=longest-shortest<.001?meters(longest):meters(shortest)+' až '+meters(longest);
+    const lengthRange=longest-shortest<.001?lengthText(longest):lengthText(shortest)+' až '+lengthText(longest);
     summary=levelList([['Zakreslené trámy',String(lengths.length)],['Délka mezi líci stěn',lengthRange]]);
   } else {
     const angle=normalAngle(Math.atan2(e.b.y-e.a.y,e.b.x-e.a.x)*180/Math.PI);
-    summary=levelList([['Délka',meters(distance(e.a,e.b))],['Směr od osy X',digits.format(angle)+'°']]);
+    summary=levelList([['Délka',lengthText(distance(e.a,e.b))],['Směr od osy X',digits.format(angle)+'°']]);
   }
   const {bottom,top}=beamElevations(e,f);
   summary+=levelList([['Výška spodní hrany',elevation(bottom)],['Výška horní hrany',elevation(top)]]);

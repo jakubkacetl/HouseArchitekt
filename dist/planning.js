@@ -162,7 +162,7 @@ function addRoomHeating(f,p) {
   if(!room) {toast('Klikni do místnosti s uzavřeným obvodem.');return;}
   const xs=room.outline.map(p=>p.x),ys=room.outline.map(p=>p.y);
   const a=point(Math.min(...xs),Math.min(...ys)),b=point(Math.max(...xs),Math.max(...ys));
-  if(!validArea(a,b)) {toast('Rozměry topné plochy musí být mezi 0,10 m a 80 m.');return;}
+  if(!validArea(a,b)) {toast('Rozměry topné plochy musí být mezi 100 až 80 000 mm.');return;}
   const manifold=heatingManifolds(f)[0];
   addInstallation(f,{system:'underfloor',type:'zone',name:roomNameAt(f,p),roomAnchor:p,a,b,spacing:150,limit:90,
     leads:0,direction:b.x-a.x>=b.y-a.y?'x':'y',manifoldId:manifold?.id??null});

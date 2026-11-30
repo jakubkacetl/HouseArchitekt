@@ -59,7 +59,7 @@ function fenceDevicePlacement(e,p,f,scale,free) {
 }
 function fenceChange(f,fence,changes) {
   const next={...fence,...changes},len=distance(next.a,next.b);
-  if(!validPoint(next.a) || !validPoint(next.b) || len<.1-1e-8) return {blocked:'Plot musí mít délku alespoň 0,10 m.'};
+  if(!validPoint(next.a) || !validPoint(next.b) || len<.1-1e-8) return {blocked:'Plot musí mít délku alespoň 100 mm.'};
   if(!finite(next.thickness,.03,2) || !finite(next.height,.1,10)) return {blocked:'Zkontroluj výšku a tloušťku plotu.'};
   for(const gate of next.gates) {
     const blocked=gateProblem(gate,next,[]);
@@ -85,7 +85,7 @@ function fenceChange(f,fence,changes) {
       }
     }
     if(points===route.points) continue;
-    if(!validInstallation({...route,points})) return {blocked:'Posun by zkrátil úsek připojené trasy pod 0,02 m.'};
+    if(!validInstallation({...route,points})) return {blocked:'Posun by zkrátil úsek připojené trasy pod 20 mm.'};
     routes.push([route,points]);
   }
   return {changes,fenceDevices,routes};
@@ -140,19 +140,19 @@ function addGate(p,scale,f) {
 }
 function renderFenceProperties({entity,f,fence}) {
   const isFence=entity===fence;
-  const fields=isFence?fieldPoint('a',entity.a,.001)+fieldPoint('b',entity.b,.001)+
-    numberField('thickness','Tloušťka (m)',entity.thickness,.03,2,false,.001)+
-    numberField('height','Výška (m)',entity.height,.1,10,false,.001):
-    numberField('width','Šířka (m)',entity.width,.3,30,false,.001)+
-    numberField('height','Výška (m)',entity.height,.1,fence.height,false,.001)+
-    numberField('offset','Střed od začátku plotu (m)',entity.offset,0,distance(fence.a,fence.b),true,.001)+
+  const fields=isFence?fieldPoint('a',entity.a)+fieldPoint('b',entity.b)+
+    lengthField('thickness','Tloušťka',entity.thickness,.03,2)+
+    lengthField('height','Výška',entity.height,.1,10):
+    lengthField('width','Šířka',entity.width,.3,30)+
+    lengthField('height','Výška',entity.height,.1,fence.height)+
+    lengthField('offset','Střed od začátku plotu',entity.offset,0,distance(fence.a,fence.b),true)+
     '<label class="toolbar-check"><input name="outward" type="checkbox"'+(entity.outward?' checked':'')+'> Obrátit směr otevírání</label>';
   $('properties').innerHTML=installationMarkup(isFence?'Plot':gateKinds[entity.type],grid(fields),
-    isFence?'<p class="form-note">Délka úseku '+meters(distance(entity.a,entity.b))+'. Vložená zařízení a otvory se posouvají s plotem.</p>':'');
+    isFence?'<p class="form-note">Délka úseku '+lengthText(distance(entity.a,entity.b))+'. Vložená zařízení a otvory se posouvají s plotem.</p>':'');
   $('deleteInstallation').onclick=deleteSelection;
   $('installationForm').onsubmit=event=>{
     event.preventDefault();
-    const data=new FormData(event.currentTarget),n=key=>Number(data.get(key));
+    const data=new FormData(event.currentTarget),n=key=>readLength(data,key);
     const changes=isFence?{a:readPoint(data,'a'),b:readPoint(data,'b'),thickness:n('thickness'),height:n('height')}:
       {width:n('width'),height:n('height'),offset:n('offset'),outward:data.has('outward')};
     const result=isFence?fenceChange(f,fence,changes):

@@ -63,9 +63,9 @@ function outdoorProblem(e) {
   if(!Array.isArray(points) || points.length<(polygon?3:2) || points.length>outdoorPointsMax || !points.every(validPoint)) {
     return polygon?'Trávník potřebuje alespoň tři platné rohy.':'Trasa potřebuje alespoň dva platné body.';
   }
-  if(!polygon && !finite(e.width,.1,50)) return 'Zadej šířku od 0,10 do 50 m.';
+  if(!polygon && !finite(e.width,.1,50)) return 'Zadej šířku od 100 do 50 000 mm.';
   for(let i=polygon?0:1;i<points.length;i++) {
-    if(distance(points[i],points.at(i-1))<.05-1e-8) return 'Sousední body musí být vzdálené alespoň 0,05 m.';
+    if(distance(points[i],points.at(i-1))<.05-1e-8) return 'Sousední body musí být vzdálené alespoň 50 mm.';
   }
   if(!polygon) return '';
   const edges=points.map((a,i)=>[a,points[(i+1)%points.length]]);
@@ -123,7 +123,7 @@ function outdoorSnap(p,f,scale,free) {
 }
 function outdoorClick(p,scale,f,free) {
   const next=outdoorSnap(p,f,scale,free);
-  if(!validPoint(next)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
+  if(!validPoint(next)) {toast('Souřadnice musí být mezi −1 000 000 a +1 000 000 mm.');return;}
   if(!draft) {
     freezePlan();
     draft={outdoorPoints:[next]};
@@ -174,8 +174,8 @@ function outdoorDrag(e,index,dx,dy,f,scale,free) {
 function renderOutdoorProperties(e) {
   const polygon=e.kind==='lawn',kind=outdoorKinds[e.kind];
   const summary=polygon?levelList([['Plocha',digits.format(Math.abs(polygonArea(e.points)))+' m²']]):
-    levelList([['Délka osy',meters(routeLength(e.points))]]);
-  const fields=(polygon?'':grid(numberField('width','Šířka (m)',e.width,.1,50,true,.001)))+
+    levelList([['Délka osy',lengthText(routeLength(e.points))]]);
+  const fields=(polygon?'':grid(lengthField('width','Šířka',e.width,.1,50,true)))+
     '<details class="route-points"><summary>Souřadnice bodů</summary>'+
     e.points.map((p,i)=>grid(installationCoordinates('p'+i,p,'bodu '+(i+1)))).join('')+'</details>';
   $('properties').innerHTML=installationMarkup(kind.label,fields,summary);
@@ -185,9 +185,9 @@ function renderOutdoorProperties(e) {
     const data=new FormData(event.currentTarget);
     const points=e.points.map((p,i)=>{
       const q=readPoint(data,'p'+i);
-      return q.x===round(p.x,.001) && q.y===round(p.y,.001)?p:q;
+      return q.x===fromMillimeters(toMillimeters(p.x)) && q.y===fromMillimeters(toMillimeters(p.y))?p:q;
     });
-    const changes=polygon?{points}:{points,width:Number(data.get('width'))};
+    const changes=polygon?{points}:{points,width:readLength(data,'width')};
     const error=outdoorProblem({...e,...changes});
     if(error) {$('installationError').textContent=error;return;}
     commit(()=>Object.assign(e,changes));

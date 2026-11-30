@@ -134,7 +134,7 @@ function designedCeilingLayout(e,f,room) {
   const xs=vertices.map(p=>p.x),ys=vertices.map(p=>p.y);
   const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys);
   if(Math.max(dx,dy)>15+1e-8) {
-    return {error:'Místnost přesahuje 15 m v jednom směru. Výpočet potřebuje samostatná dilatační pole.'};
+    return {error:'Místnost přesahuje 15 000 mm v jednom směru. Výpočet potřebuje samostatná dilatační pole.'};
   }
   if(Math.min(dx,dy)<.12) return {error:'Rozměr pole je příliš malý pro dvouúrovňový rošt CD 60/27.'};
   const boundary=ceilingBoundary(pieces);
@@ -218,22 +218,22 @@ function ceilingDesignSummary(layout,e) {
     ['Samotné opláštění',digits.format(layout.boardMass)+' kg/m² · '+sourceLink(ceilingBoardFor(e).source,ceilingBoardFor(e).name+' 12,5')],
     ['Desky a profily bez příslušenství',digits.format(layout.basicMass)+' kg/m² · orientačně'],
     ['Max. rozteče nosné / montážní / závěsy',spec.main+' / '+spec.mount+' / '+spec.hanger+' mm'],
-    ['Nosný CD 60/27',main.length+' úseků · '+meters(layout.mainLength)],
-    ['Montážní CD 60/27',mount.length+' úseků · '+meters(layout.mountLength)],
-    ['Obvodový UD 28/27',meters(perimeter)+' · '+udPieces+' ks po 3 m'],
-    ['CD 60/27 celkem',cdPieces+' ks po 3 m · bez využití odřezků mezi řadami'],
+    ['Nosný CD 60/27',main.length+' úseků · '+lengthText(layout.mainLength)],
+    ['Montážní CD 60/27',mount.length+' úseků · '+lengthText(layout.mountLength)],
+    ['Obvodový UD 28/27',lengthText(perimeter)+' · '+udPieces+' ks po 3 000 mm'],
+    ['CD 60/27 celkem',cdPieces+' ks po 3 000 mm · bez využití odřezků mezi řadami'],
     ['Podélné spojky CD',cdPieces-main.length-mount.length+' ks · minimální odhad před rozpisem spojů'],
     ['Křížové spojky CD/CD',connectors+' ks'],
     ['Závěsy 0,40 kN',hangers.length+' ks · '+(spec.direct?'přímý závěs CD':'Nonius pro CD')],
-    ['Výška zavěšení nad roštem',levelFormat.format(spec.suspension)+' mm'],
+    ['Výška zavěšení nad roštem',millimeterFormat.format(spec.suspension)+' mm'],
     ['Snížení hotového podhledu',e.drop+' mm'],
     ['Kotvení závěsů',hangers.length+' bodů · '+(e.substrate==='concrete'?'stropní hřeb Knauf DN 6 po ověření podkladu a kotevních podmínek':'kotvu a polohu ověř podle nosného podkladu')],
     ['Kotvení UD podle podkladu',udFix+' bodů při rozteči do 625 mm'],
     ['Desky '+ceilingBoardFor(e).name+' 1250 × 2000 × 12,5 mm',boards+' ks · odhad podle plochy a rezervy '+e.reserve+' %'],
     ['Šrouby TN 3,5 × 25 mm',screws+' ks · odhad pro první vrstvu'],
     ['Tmel Knauf Uniflott',digits.format(area*(e.layers===2?.5:.3))+' kg · orientačně'],
-    ['Výztužná páska na čelní spáry',meters(area*.45)+' · orientačně'],
-    ['Separační páska Trenn-Fix po obvodu',meters(perimeter)]
+    ['Výztužná páska na čelní spáry',lengthText(area*.45)+' · orientačně'],
+    ['Separační páska Trenn-Fix po obvodu',lengthText(perimeter)]
   ];
   if(e.layers===2) items.push(['Šrouby TN 3,5 × 35 mm',screws+' ks · odhad pro druhou vrstvu']);
   if(spec.direct || layout.total>=40) items.push(['Šrouby LN 3,5 × 11 mm (závěs–CD)',2*hangers.length+' ks']);

@@ -6,20 +6,20 @@
 <meta name="theme-color" content="#102b28">
 <title>HouseArchitekt | 2D a 3D návrhář</title>
 <link rel="stylesheet" href="style.css?v=79">
-<script defer src="installations.js?v=70"></script>
+<script defer src="installations.js?v=80"></script>
 <script defer src="installation-model.js"></script>
-<script defer src="architecture.js"></script>
-<script defer src="print.js?v=79"></script>
-<script defer src="print-section.js?v=78"></script>
-<script defer src="planning.js"></script>
-<script defer src="project-tools.js"></script>
-<script defer src="network-review.js"></script>
-<script defer src="fences.js"></script>
-<script defer src="outdoor.js"></script>
-<script defer src="structure.js?v=79"></script>
-<script defer src="building-options.js"></script>
-<script defer src="ceiling-design.js"></script>
-<script defer src="app.js?v=79"></script>
+<script defer src="architecture.js?v=80"></script>
+<script defer src="print.js?v=80"></script>
+<script defer src="print-section.js?v=80"></script>
+<script defer src="planning.js?v=80"></script>
+<script defer src="project-tools.js?v=80"></script>
+<script defer src="network-review.js?v=80"></script>
+<script defer src="fences.js?v=80"></script>
+<script defer src="outdoor.js?v=80"></script>
+<script defer src="structure.js?v=80"></script>
+<script defer src="building-options.js?v=80"></script>
+<script defer src="ceiling-design.js?v=80"></script>
+<script defer src="app.js?v=80"></script>
 </head>
 <body>
 <header class="top">
@@ -125,7 +125,7 @@
       <canvas id="modelAnnotations" aria-hidden="true" hidden></canvas>
       <div class="view-label"><span id="viewIcon" data-icon="layers"></span><strong id="viewTitle"></strong><span id="viewElevation"></span></div>
       <div id="modelEmpty" class="model-empty" hidden>Ve vybraných podlažích nejsou žádné viditelné prvky.</div>
-      <div class="scale" id="scale"><span>0</span><i></i><span>1 m</span></div>
+      <div class="scale" id="scale"><span>0</span><i></i><span>1 000 mm</span></div>
       <div class="zoom">
         <button id="zoomOut" class="icon-button" data-icon="minus" aria-label="Oddálit" title="Oddálit"></button>
         <span id="zoomValue">100 %</span>
@@ -185,7 +185,7 @@
           <option value="">Běžné</option><option value="align">Zarovnat zásuvky</option>
           <option value="wall">Odstup od líce stěny</option><option value="riser">Prostup sousedního podlaží</option>
         </select></label>
-        <label id="networkWallOffsetField" class="field" hidden>Odstup (m)<input id="networkWallOffset" type="number" value="0.15" min="0" max="5" step="0.01"></label>
+        <label id="networkWallOffsetField" class="field" hidden>Odstup (mm)<input id="networkWallOffset" type="number" value="150" min="0" max="5000" step="1"></label>
         <div id="installationPalette" class="installation-palette" aria-label="Prvky sítě"></div>
         <label id="electricalMountOptions" class="field" hidden>Montáž při vložení
           <select id="electricalMount">

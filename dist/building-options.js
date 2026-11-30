@@ -167,7 +167,7 @@ function ceilingGridLayout(e,f) {
   }
   const vertices=room.pieces.flat();
   if(['x','y'].some(key=>Math.max(...vertices.map(p=>p[key]))-Math.min(...vertices.map(p=>p[key]))>80)) {
-    return {error:'Rastr podporuje místnosti do 80 m v každém směru.'};
+    return {error:'Rastr podporuje místnosti do 80 000 mm v každém směru.'};
   }
   const cross=e.direction==='x'?'y':'x';
   const stripe=(direction,spacing)=>layoutRoomBeams({angle:direction==='x'?0:90,width:.001,spacing:spacing/1000},room.pieces);
@@ -193,8 +193,8 @@ function ceilingGridSummary(layout,e) {
   if(layout.error) return '<p class="form-note">'+layout.error+'</p>';
   if(e.system==='d112') return ceilingDesignSummary(layout,e);
   return '<p class="form-note">Starší ruční rastr. Otevři úpravu pro přepočet podle D112.cz.</p>'+
-    levelList([['Čistá plocha podhledu',roomAreaText(layout.area)],['Nosné CD profily',meters(layout.mainLength)],
-      ['Montážní CD profily',meters(layout.mountLength)],['Závěsy',layout.hangers.length+' ks'],
+    levelList([['Čistá plocha podhledu',roomAreaText(layout.area)],['Nosné CD profily',lengthText(layout.mainLength)],
+      ['Montážní CD profily',lengthText(layout.mountLength)],['Závěsy',layout.hangers.length+' ks'],
       ['Křížové spojky',layout.connectors+' ks']]);
 }
 function editCeilingGrid(f,p,existing=null) {
@@ -341,10 +341,10 @@ function wallGridSummary(layout) {
   const {vertical,horizontal,length,height}=layout;
   const studs=kind=>{
     const items=vertical.filter(s=>s.kind===kind);
-    return items.length+' ks · '+meters(items.reduce((sum,s)=>sum+s.top-s.low,0));
+    return items.length+' ks · '+lengthText(items.reduce((sum,s)=>sum+s.top-s.low,0));
   };
-  return levelList([['Délka × výška',meters(length)+' × '+meters(height)],['Stojiny CW',studs('cw')],
-    ['Stojiny UA',studs('ua')],['Vodorovné profily UW',meters(horizontal.reduce((sum,s)=>sum+s.right-s.left,0))]]);
+  return levelList([['Délka × výška',lengthText(length)+' × '+lengthText(height)],['Stojiny CW',studs('cw')],
+    ['Stojiny UA',studs('ua')],['Vodorovné profily UW',lengthText(horizontal.reduce((sum,s)=>sum+s.right-s.left,0))]]);
 }
 
 function wallGridDialog(w,f) {

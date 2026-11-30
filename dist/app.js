@@ -33,9 +33,12 @@ function hydrateIcons(root = document) {
   for (const el of root.querySelectorAll('[data-icon-after]')) el.insertAdjacentHTML('beforeend',icon(el.dataset.iconAfter));
 }
 const digits = new Intl.NumberFormat('cs-CZ', {minimumFractionDigits:2,maximumFractionDigits:2});
-const meters = n => digits.format(n) + ' m';
-const levelFormat = new Intl.NumberFormat('cs-CZ', {minimumFractionDigits:2,maximumFractionDigits:3});
-const elevation = n => (n > 0 ? '+' : '') + levelFormat.format(n) + ' m';
+const millimetersPerMeter=1000;
+const toMillimeters=n=>Number((n*millimetersPerMeter).toFixed(6));
+const fromMillimeters=value=>Number(value)/millimetersPerMeter;
+const millimeterFormat=new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:1});
+const lengthText=n=>millimeterFormat.format(toMillimeters(n))+'\u00a0mm';
+const elevation=n=>(n>=.00005?'+':'')+lengthText(n);
 const escapeHtml = s => String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const uid = () => crypto.randomUUID();
 const point = (x,y) => ({x,y});
@@ -276,19 +279,28 @@ function chooseFloor(f) {
   save();
   refresh();
 }
-function numberField(name,label,value,min,max,wide=false,step=.01) {
-  return '<label class="field'+(wide?' wide':'')+'">'+label+'<input '+(value==null?'placeholder="Dle podlaží"':'required')+
+function numberField(name,label,value,min,max,wide=false,step=.01,{optional=false}={}) {
+  return '<label class="field'+(wide?' wide':'')+'">'+label+'<input '+(optional?'':value==null?'placeholder="Dle podlaží"':'required')+
     ' type="number" step="'+step+'" name="'+name+'" value="'+(value==null?'':step==='any'?value:round(value,step))+'" min="'+min+'" max="'+max+'"></label>';
+}
+// Dimensions in forms use millimeters. Geometry and version 1 project files use meters.
+function lengthField(name,label,value,min,max,wide=false,{optional=false}={}) {
+  return numberField(name,label+' (mm)',value==null?null:toMillimeters(value),
+    toMillimeters(min),toMillimeters(max),wide,'any',{optional});
+}
+function readLength(data,key) {
+  const value=data.get(key);
+  return value===null || value===''?null:fromMillimeters(value);
 }
 function textField(name,label,value) {
   return '<label class="field wide">'+label+'<input required maxlength="80" name="'+name+'" value="'+escapeHtml(value)+'"></label>';
 }
 function grid(fields) {return '<div class="field-grid">'+fields+'</div>';}
-function fieldPoint(prefix,p,step=.01) {
+function fieldPoint(prefix,p) {
   const end=prefix==='a'?'začátku':'konce';
-  return numberField(prefix+'x','X '+end+' (m)',p.x,-1000,1000,false,step)+numberField(prefix+'y','Y '+end+' (m)',p.y,-1000,1000,false,step);
+  return lengthField(prefix+'x','X '+end,p.x,-1000,1000)+lengthField(prefix+'y','Y '+end,p.y,-1000,1000);
 }
-const readPoint = (values,key) => point(Number(values.get(key+'x')),Number(values.get(key+'y')));
+const readPoint=(values,key)=>point(readLength(values,key+'x'),readLength(values,key+'y'));
 function renderProperties() {
   refreshPropertyVisibility();
   const f=getFloor(), current=selected();
@@ -317,41 +329,39 @@ function renderProperties() {
   if (type==='beam') {renderBeamProperties(entity,f);return;}
   if (type==='ceilingGrid') {renderCeilingGridProperties(entity,f);return;}
   const networkDimension=type==='dimension' && entity.system;
-  const geometryStep=type==='dimension' && !networkDimension ? .01 : .001;
   const minimumLength=type==='stair' ? .1 : networkDimension ? .01 : .05;
   let fields, note='';
   if (type==='wall' || type==='dimension' || type==='stair') {
     const length=distance(entity.a,entity.b);
-    fields=fieldPoint('a',entity.a,geometryStep)+fieldPoint('b',entity.b,geometryStep);
-    fields+=numberField('length',type==='stair'?'Délka ramene (m)':'Délka (m)',length,minimumLength,2829,true,geometryStep);
+    fields=fieldPoint('a',entity.a)+fieldPoint('b',entity.b);
+    fields+=lengthField('length',type==='stair'?'Délka ramene':'Délka',length,minimumLength,2829,true);
     if (type==='wall') {
-      fields+=wallMaterialField(entity)+numberField('thickness','Tloušťka (m)',entity.thickness,.03,5,false,.001)+numberField('wallHeight','Výška stěny (m)',entity.height,.05,30,false,.001);
+      fields+=wallMaterialField(entity)+lengthField('thickness','Tloušťka',entity.thickness,.03,5)+lengthField('wallHeight','Výška stěny',entity.height,.05,30);
       note='Čtvercové úchyty mění délku, kosočtverec na boku mění tloušťku. Prázdná výška převezme výšku podlaží.';
     } else if (type==='dimension') {
-      fields+=numberField('offset','Odsazení (m)',entity.offset,-50,50);
+      fields+=lengthField('offset','Odsazení',entity.offset,-50,50);
       note=networkDimension
         ?'Kóta zaznamenává polohu při vložení. Po přesunu prvku můžeš upravit měřené body.'
         :'Záporné odsazení přesune kótu na druhou stranu.';
     } else {
-      fields+=numberField('width','Šířka (m)',entity.width,.1,20,false,.001)+numberField('rises','Počet výšek',entity.rises,2,200,false,1);
+      fields+=lengthField('width','Šířka',entity.width,.1,20)+numberField('rises','Počet výšek',entity.rises,2,200,false,1);
       note='Čtverce mění délku, kosočtverec šířku a kruhová šipka natočení kolem dolního konce. Při otáčení drž Shift pro kroky po 90° nebo Ctrl či ⌘ pro volný úhel.';
     }
   } else {
-    const topLabel='Horní hrana od podlahy (m)';
-    fields=numberField('width','Šířka (m)',entity.width,.05,30,type==='door',.001)+
-      numberField('height',type==='door'?topLabel:'Výška (m)',entity.height,.05,30,type==='door',.001);
+    const topLabel='Horní hrana od podlahy';
+    fields=lengthField('width','Šířka',entity.width,.05,30,type==='door')+
+      lengthField('height',type==='door'?topLabel:'Výška',entity.height,.05,30,type==='door');
     if (type==='window') fields=openingVariantFields(entity)+fields+
-      numberField('openingTop',topLabel,entity.sill+entity.height,.05,wallHeight(w,f),true,.001);
+      lengthField('openingTop',topLabel,entity.sill+entity.height,.05,wallHeight(w,f),true);
     if(entity.pocket) {
       const {system,clearWidth,clearHeight}=entity.pocket;
       const {width,height,caseWidth,caseHeight}=doorDimensions('pocket',system,clearWidth,clearHeight);
-      fields='<input type="hidden" name="width" value="'+entity.width+'"><input type="hidden" name="height" value="'+entity.height+'">'+
-        levelList([['Systém',pocketSystems[system]],['Čistý průchod',mmSize(clearWidth,clearHeight)],
+      fields=levelList([['Systém',pocketSystems[system]],['Čistý průchod',mmSize(clearWidth,clearHeight)],
           ['Celkový rozměr pouzdra',mmSize(caseWidth,caseHeight)],
           ...(system!=='sdk'?[['Stavební otvor',mmSize(width,height)]]:[]),
           ...(isJapPocket(system)?[['Dokončená příčka',entity.pocket.wallThickness+' mm']]:[])]);
     }
-    fields+=numberField('offset','Střed od začátku zdi (m)',entity.offset,0,3000,true,.001);
+    fields+=lengthField('offset','Střed od začátku zdi',entity.offset,0,3000,true);
     if(!entity.pocket) fields+=doorSwingField(entity);
     note=openingHasDoor(entity)
       ?'Krajní čtverce mění šířku. Středový úchyt mění tažením do stran šířku a tažením nahoru či dolů výšku. Kruhovou šipkou změníš směr otevírání po 90°.'
@@ -377,14 +387,14 @@ function renderProperties() {
     const form=$('propertyForm');
     for (const key of ['ax','ay','bx','by']) form.elements[key].addEventListener('input',()=>{
       const values=new FormData(form);
-      form.elements.namedItem('length').value=round(distance(readPoint(values,'a'),readPoint(values,'b')),geometryStep);
+      form.elements.namedItem('length').value=toMillimeters(distance(readPoint(values,'a'),readPoint(values,'b')));
     });
     form.elements.namedItem('length').addEventListener('change',()=>{
       const values=new FormData(form);
-      const a=readPoint(values,'a'),b=readPoint(values,'b'),old=distance(a,b),len=Number(values.get('length'));
+      const a=readPoint(values,'a'),b=readPoint(values,'b'),old=distance(a,b),len=readLength(values,'length');
       if (len<minimumLength) return;
-      form.elements.bx.value=round(a.x+(old ? (b.x-a.x)/old : 1)*len,geometryStep);
-      form.elements.by.value=round(a.y+(old ? (b.y-a.y)/old : 0)*len,geometryStep);
+      form.elements.bx.value=toMillimeters(a.x+(old ? (b.x-a.x)/old : 1)*len);
+      form.elements.by.value=toMillimeters(a.y+(old ? (b.y-a.y)/old : 0)*len);
       if(type==='stair') showStairMetrics();
     });
   }
@@ -392,9 +402,9 @@ function renderProperties() {
   if (type==='stair') {
     const form=$('propertyForm');
     showStairMetrics=()=>{
-      const data=new FormData(form), rises=Number(data.get('rises')), length=Number(data.get('length'));
+      const data=new FormData(form), rises=Number(data.get('rises')), length=readLength(data,'length');
       const metrics=stairMetrics(entity,f);
-      const lines=[['Cílové podlaží',escapeHtml(metrics.upstairs.name)],['Převýšení',levelFormat.format(metrics.rise)+' m']];
+      const lines=[['Cílové podlaží',escapeHtml(metrics.upstairs.name)],['Převýšení',lengthText(metrics.rise)]];
       if (Number.isInteger(rises) && finite(rises,2,200) && finite(length,.1,2829)) {
         const {riser,tread,angle}=stairMetrics({...entity,rises},f,length);
         lines.push(['Výška stupně',round(riser*1000,1)+' mm'],['Nášlap',round(tread*1000,1)+' mm'],
@@ -408,26 +418,27 @@ function renderProperties() {
   $('propertyForm').onsubmit=e=>{
     e.preventDefault();
     const values=new FormData(e.currentTarget);
-    const n=key=>Number(values.get(key));
+    const size=key=>readLength(values,key);
     let changes, error='';
     if (type==='wall' || type==='dimension' || type==='stair') {
       changes={a:readPoint(values,'a'),b:readPoint(values,'b')};
-      if (!validPoint(changes.a) || !validPoint(changes.b) || distance(changes.a,changes.b)<minimumLength-.00001) error='Minimální délka je '+meters(minimumLength)+'.';
+      if (!validPoint(changes.a) || !validPoint(changes.b) || distance(changes.a,changes.b)<minimumLength-.00001) error='Minimální délka je '+lengthText(minimumLength)+'.';
       if (type==='wall') {
         changes.material=values.get('material');
-        changes.thickness=n('thickness');
-        changes.height=values.get('wallHeight')===''?null:n('wallHeight');
+        changes.thickness=size('thickness');
+        changes.height=size('wallHeight');
         for(const o of w.openings) error ||= openingProblem(o,{...w,...changes},f);
       } else if (type==='stair') {
-        changes.width=n('width');
-        changes.rises=n('rises');
-      } else changes.offset=n('offset');
+        changes.width=size('width');
+        changes.rises=Number(values.get('rises'));
+      } else changes.offset=size('offset');
     } else {
-      changes={offset:n('offset'),width:n('width'),height:n('height'),sill:0};
+      changes={offset:size('offset'),width:entity.pocket?entity.width:size('width'),
+        height:entity.pocket?entity.height:size('height'),sill:0};
       if(type==='window') {
         const variant=values.get('variant');
-        Object.assign(changes,{variant,sill:isBalcony(variant)?0:n('sill'),doorWidth:isAssembly(variant)?n('doorWidth'):null,
-          windowSill:isAssembly(variant)?n('windowSill'):null});
+        Object.assign(changes,{variant,sill:isBalcony(variant)?0:size('sill'),doorWidth:isAssembly(variant)?size('doorWidth'):null,
+          windowSill:isAssembly(variant)?size('windowSill'):null});
       }
       changes.swing=openingHasDoor({...entity,...changes})?values.get('swing'):undefined;
       error=openingProblem({...entity,...changes},w,f);
@@ -466,7 +477,7 @@ function levelList(rows) {
 }
 function floorLevelsMarkup(f) {
   const above=nextFloor(f);
-  const rows=[['Hotová podlaha',elevation(f.z)],['Světlá výška',levelFormat.format(f.height)+' m'],
+  const rows=[['Hotová podlaha',elevation(f.z)],['Světlá výška',lengthText(f.height)],
     ['Spodní líc stropu',elevation(ceilingLevel(f))],['Tloušťka skladby',Math.round(ceilingThickness(f)*1000)+' mm'],
     ['Horní líc skladby',elevation(assemblyTop(f))]];
   if (above) rows.push(['Podlaha o patro výš',elevation(above.z)]);
@@ -476,13 +487,13 @@ function foundationDialog() {
   const {bottom,top}=project.foundation??{};
   openDialog('Úrovně základů',
     '<p class="form-note">Zadej výškové úrovně vůči stejné nule jako podlaží. V řezu se zobrazí kóta, poloha základových pásů se nezakresluje.</p>'+
-    grid(numberField('bottom','Spodní hrana (m)',bottom,-500,500,false,.001)+
-      numberField('top','Horní hrana (m)',top,-500,500,false,.001)),
+    grid(lengthField('bottom','Spodní hrana',bottom,-500,500)+
+      lengthField('top','Horní hrana',top,-500,500)),
     'Uložit',data=>{
       const low=data.get('bottom'),high=data.get('top');
       if(!low && !high) {if(project.foundation) commit(()=>delete project.foundation);return;}
       if(!low || !high || Number(high)<=Number(low)) return 'Zadej obě úrovně. Horní hrana musí být výš než spodní.';
-      commit(()=>project.foundation={bottom:Number(low),top:Number(high)});
+      commit(()=>project.foundation={bottom:fromMillimeters(low),top:fromMillimeters(high)});
     });
 }
 function ceilingDialog(f,base=false) {
@@ -544,13 +555,13 @@ function routeLevelsValid(levels) {
 function levelsDialog(anchor) {
   const levels=calculatedLevels(anchor);
   const rows=orderedFloors(project.floors).map(f=>'<tr><th scope="row">'+escapeHtml(f.name)+'</th><td>'+elevation(f.z)+
-    '</td><td>'+levelFormat.format(f.height)+' m</td><td>'+Math.round(ceilingThickness(f)*1000)+' mm</td><td>'+
+    '</td><td>'+lengthText(f.height)+'</td><td>'+lengthText(ceilingThickness(f))+'</td><td>'+
     elevation(levels.get(f.id))+'</td></tr>').join('');
   openDialog('Výšky hotových podlah','<p class="form-note">Výchozí úroveň zůstane '+escapeHtml(anchor.name)+
     ' ('+elevation(anchor.z)+'). Rozdíl sousedních úrovní je světlá výška spodního podlaží plus jeho skladba stropu.</p>'+
     '<div class="table-scroll"><table class="levels-table"><thead><tr><th>Podlaží</th><th>Aktuální</th><th>Světlá výška</th>'+
     '<th>Skladba nad</th><th>Vypočtená</th></tr></thead><tbody>'+rows+'</tbody></table></div>','Použít vypočtené úrovně',()=>{
-      if ([...levels.values()].some(z=>!finite(z,-500,500))) return 'Vypočtená úroveň musí být v rozsahu −500 až +500 m.';
+      if ([...levels.values()].some(z=>!finite(z,-500,500))) return 'Vypočtená úroveň musí být v rozsahu −500 000 až +500 000 mm.';
       if (!stairLevelsValid(levels)) return 'Přepočet by umístil cílové podlaží některého schodiště příliš nízko.';
       if (!routeLevelsValid(levels)) return 'Přepočet by změnil pořadí podlaží propojených trasou sítě.';
       if (project.floors.some(f=>f.z!==levels.get(f.id))) commit(()=>{
@@ -562,10 +573,10 @@ function floorDialog(f) {
   if (!f && project.floors.length>=50) {toast("Projekt už má 50 podlaží.");return;}
   const top=project.floors.reduce((highest,item)=>item.z>highest.z?item:highest,getFloor());
   openDialog(f?'Upravit podlaží':'Přidat podlaží',grid(textField('name','Název',f?.name??'')+
-    numberField('z','Úroveň hotové podlahy (m)',f?.z??clamp(assemblyTop(top),-500,500),-500,500,false,.001)+
-    numberField('height','Světlá výška (m)',f?.height??2.7,.2,30,false,.001)),
+    lengthField('z','Úroveň hotové podlahy',f?.z??clamp(assemblyTop(top),-500,500),-500,500)+
+    lengthField('height','Světlá výška',f?.height??2.7,.2,30)),
   'Uložit',data=>{
-    const name=data.get('name').trim(),z=Number(data.get('z')),height=Number(data.get('height'));
+    const name=data.get('name').trim(),z=readLength(data,'z'),height=readLength(data,'height');
     if (!name) return 'Zadej název podlaží.';
     if (f?.walls.some(w=>w.openings.some(o=>o.sill+o.height>wallHeight(w,{height})+.00001))) return 'Některý otvor je vyšší než zadaná výška stěny.';
     if(f) {
@@ -1071,7 +1082,7 @@ function dimension2d(d,tx,active=false,preview=false) {
   const mark=point((u.x+n.x)*.72,(u.y+n.y)*.72);
   for (const p of [a,b]) line(offsetPoint(p,mark,-4),offsetPoint(p,mark,4));
   const length=distance(d.a,d.b);
-  const label=inkColor?levelFormat.format(length)+' m':meters(length);
+  const label=lengthText(length);
   const middle=point((a.x+b.x)/2,(a.y+b.y)/2);
   const angle=Math.atan2(u.y,u.x);
   ctx.translate(middle.x,middle.y);
@@ -1241,7 +1252,7 @@ function drawPlan() {
     planAnnotations=null;
   }
   $('scale').children[1].style.width=Math.round(bar*tx.s)+'px';
-  $('scale').children[2].textContent=bar.toLocaleString('cs-CZ')+' m';
+  $('scale').children[2].textContent=lengthText(bar);
 }
 function drawPlanArtwork(w,h,tx,f,interactive=false) {
   const bar=drawGrid(w,h,tx,interactive?'#f7faf8':'#fff');
@@ -1364,7 +1375,7 @@ function drawPlanDraft(tx) {
     line(tx.p(draft.a),end);
     ctx.setLineDash([]);
     ctx.font='600 13px system-ui';
-    ctx.fillText(meters(distance(draft.a,hover.point)),end.x+12,end.y-10);
+    ctx.fillText(lengthText(distance(draft.a,hover.point)),end.x+12,end.y-10);
   }
   if (draft && tool==='stair') stair2d({a:draft.a,b:hover.point,width:.95},tx,{preview:true});
   if(draft && tool==='heatExclusion') {
@@ -1555,14 +1566,14 @@ function planClick(relative,free) {
   }
   const system=tool==='dimension'?dimensionSystem():null;
   const end=system?networkDimensionPoint(p,f,tx.s,free,system):snapped(p,tx.s,free);
-  if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 m a 1 000 m.');return;}
+  if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 000 a +1 000 000 mm.');return;}
   if(tool==='chimney') {chimneyClick(f,end);return;}
   if(tool==='stair') {
     const upper=nextFloor(f);
     if(!upper) {toast('Nejdřív přidej vyšší podlaží, ke kterému schodiště povede.');return;}
     if(stairsOn(f).length>=100) {toast('Podlaží už má 100 schodišť.');return;}
     if(draft) {
-      if(distance(draft.a,end)<.09999) {toast('Rameno musí být dlouhé alespoň 0,10 m.');return;}
+      if(distance(draft.a,end)<.09999) {toast('Rameno musí být dlouhé alespoň 100 mm.');return;}
       const s={id:uid(),a:draft.a,b:end,toFloorId:upper.id,width:.95,rises:clamp(Math.ceil((upper.z-f.z)/.18-1e-9),2,200)};
       commit(()=>{
         (f.stairs??=[]).push(s);
@@ -1582,12 +1593,12 @@ function planClick(relative,free) {
   }
   if(!draft.b && distance(draft.a,end)<(system ? .00999 : .04999)) return;
   if(tool==='beam') {
-    if(distance(draft.a,end)<.09999) {toast('Trám musí mít délku alespoň 0,10 m.');return;}
+    if(distance(draft.a,end)<.09999) {toast('Trám musí mít délku alespoň 100 mm.');return;}
     beamDialog(f,{a:draft.a,b:end});
     return;
   }
   if(tool==='fence') {
-    if(distance(draft.a,end)<.1) {toast('Úsek plotu musí mít alespoň 0,10 m.');return;}
+    if(distance(draft.a,end)<.1) {toast('Úsek plotu musí mít alespoň 100 mm.');return;}
     if(fencesOn(f).length>=fenceLimit) {toast('Podlaží už má 300 úseků plotu.');return;}
     const fence={id:uid(),a:draft.a,b:end,thickness:.15,height:1.6,gates:[]};
     commit(()=>{(f.fences??=[]).push(fence);cancelDraft();});
@@ -1614,7 +1625,7 @@ function planClick(relative,free) {
 }
 function updateCursor(p,free) {
   const tx=planTransform(), world=tx.inverse(p);
-  $('coordinates').textContent='X '+digits.format(world.x)+' · Y '+digits.format(world.y)+' m';
+  $('coordinates').textContent='X '+lengthText(world.x)+' · Y '+lengthText(world.y);
   if(isToolGroup(tool)) return;
   if(tool==='door' || tool==='window') hover={placement:candidate(world,tx.s)};
   else if(isGate(tool)) hover={gate:gateCandidate(world,tx.s,getFloor(),tool)};

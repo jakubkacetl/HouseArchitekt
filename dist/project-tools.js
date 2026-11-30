@@ -178,8 +178,8 @@ function underlayClick(f,p) {
     commit(()=>{u.origin=origin;tool='select';cancelDraft();});
     return;
   }
-  openDialog('Skutečná vzdálenost',grid(numberField('length','Vzdálenost mezi body (m)',round(span,.001),.001,2000,true,.001)),'Nastavit',data=>{
-    const factor=Number(data.get('length'))/span;
+  openDialog('Skutečná vzdálenost',grid(lengthField('length','Vzdálenost mezi body',span,.001,2000,true)),'Nastavit',data=>{
+    const factor=readLength(data,'length')/span;
     const origin=point(a.x+(u.origin.x-a.x)*factor,a.y+(u.origin.y-a.y)*factor),ratio=u.ratio*factor;
     if(!finite(ratio,.000001,100) || !validPoint(origin)) return 'Výsledné měřítko nebo poloha jsou mimo rozsah.';
     commit(()=>{Object.assign(u,{origin,ratio});tool='select';cancelDraft();});
@@ -206,14 +206,13 @@ function routeRecordDialog(route,f) {
   const record=route.record??{};
   openDialog('Skutečné provedení',grid(
     '<label class="field wide">Poznámka nebo označení rohu<textarea name="note" maxlength="1000" rows="3">'+escapeHtml(record.note??'')+'</textarea></label>'+
-    installationOptional('cornerDistance','Skutečná vzdálenost od rohu (m)',record.cornerDistance,0,2000,.001)+
-    installationOptional('floorHeight','Skutečná výška od hotové podlahy (m)',record.floorHeight,-500,500,.001)+
+    lengthField('cornerDistance','Skutečná vzdálenost od rohu',record.cornerDistance,0,2000,false,{optional:true})+
+    lengthField('floorHeight','Skutečná výška od hotové podlahy',record.floorHeight,-500,500,false,{optional:true})+
     '<label class="field wide">Fotka před zakrytím<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>'+
     (record.photo?'<figure><img class="route-photo" src="'+escapeHtml(record.photo)+'" alt="Fotka skutečného provedení"></figure>'+
       '<label class="toolbar-check"><input type="checkbox" name="removePhoto"> Odebrat fotografii</label>':'')),'Uložit',data=>{
     const next={note:data.get('note').trim(),photo:data.has('removePhoto')?null:record.photo??null,
-      cornerDistance:data.get('cornerDistance')===''?null:Number(data.get('cornerDistance')),
-      floorHeight:data.get('floorHeight')===''?null:Number(data.get('floorHeight'))};
+      cornerDistance:readLength(data,'cornerDistance'),floorHeight:readLength(data,'floorHeight')};
     if(!validRouteRecord(next)) return 'Zkontroluj zadané kóty.';
     const photo=data.get('photo'),source=project;
     if(!photo.size) {commit(()=>{route.record=next;});return;}

@@ -200,10 +200,10 @@ function materialRows() {
     if(shape==='route') {
       const length=spatialLength(routeWithDeviceDrops(e,f))+links.filter(link=>link.e===e)
         .reduce((sum,{end,target})=>sum+spatialLength(linkedRoutePath(e,f,end,target)),0);
-      add(system,(e.materialType?.trim()||type)+(e.size?' · '+e.size+' mm':''),'m',length);
+      add(system,(e.materialType?.trim()||type)+(e.size?' · '+e.size+' mm':''),'mm',length*millimetersPerMeter);
     } else if(shape==='area') {
       const layout=heatingLoops(e,heatingManifold(e,f),f),length=layout.loops?.reduce((sum,loop)=>sum+loop.total,0);
-      if(length>0) add(system,'Potrubí smyček'+(e.size?' · '+e.size+' mm':''),'m',length);
+      if(length>0) add(system,'Potrubí smyček'+(e.size?' · '+e.size+' mm':''),'mm',length*millimetersPerMeter);
     } else add(system,e.type==='socketGroup'?installationSystems.electricity.types.socket[0]:type,'ks',e.type==='socketGroup'?e.count:1);
   }
   return [...counts.values()].sort((a,b)=>a.system.localeCompare(b.system,'cs') || a.type.localeCompare(b.type,'cs'));
@@ -227,7 +227,7 @@ function materialDialog() {
   const render=()=>{
     $('materialRows').innerHTML='<table class="levels-table"><thead><tr><th>Síť</th><th>Položka</th><th>Základ</th><th>S rezervou</th></tr></thead><tbody>'+
       values(Number(input.value)).map(([system,type,unit,original,total])=>'<tr><td>'+escapeHtml(system)+'</td><td>'+escapeHtml(type)+'</td><td>'+
-        digits.format(original)+' '+unit+'</td><td>'+digits.format(total)+' '+unit+'</td></tr>').join('')+'</tbody></table>';
+        millimeterFormat.format(original)+' '+unit+'</td><td>'+millimeterFormat.format(total)+' '+unit+'</td></tr>').join('')+'</tbody></table>';
   };
   input.oninput=render;
   render();
@@ -243,7 +243,7 @@ function nearbyNetworkSnap(p,f,scale,system,shape,type) {
     return targets.reduce((best,q)=>distance(p,q)<(best?distance(p,best):range)?q:best,null);
   }
   if(mode==='wall' && shape==='route') {
-    const offset=clamp(Number($('networkWallOffset').value)||0,0,5);
+    const offset=clamp(fromMillimeters($('networkWallOffset').value)||0,0,5);
     let best=null,bestDistance=range;
     for(const w of f.walls.filter(phaseVisible)) {
       const axis=unit(w.a,w.b),u=point(-axis.y,axis.x);
