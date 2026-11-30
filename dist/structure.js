@@ -2,6 +2,8 @@
 
 const beamLimit=300,lintelLimit=12;
 const lintelCouplingGroups=Array.from({length:lintelLimit/2},(_,i)=>i+1);
+const lintelCouplingColors=['#61418b','#945426','#00675d','#9e3e57','#39598d','#536420'];
+const lintelCouplingNoteLimit=240;
 const lintelPositionTolerance=.00001;
 const preferredLintelGap=.01;
 const beamsOn=f=>f.beams??[];
@@ -31,6 +33,19 @@ function lintelCouplingProblem(groups) {
 function lintelCouplingLabel(e) {
   if(e.coupling===0) return 'Nespřažený';
   return e.coupling?'Spřažený · S'+e.coupling:'Spřažení nezaznamenáno';
+}
+function validLintelCouplingNotes(o) {
+  const notes=o.lintelCouplingNotes;
+  return notes===undefined || notes!==null && typeof notes==='object' && !Array.isArray(notes) &&
+    Object.entries(notes).every(([key,note])=>lintelCouplingGroups.some(group=>String(group)===key &&
+      lintelsOn(o).some(e=>e.coupling===group)) && typeof note==='string' && note.length<=lintelCouplingNoteLimit);
+}
+function lintelCouplingNote(o,group) {
+  return group?o.lintelCouplingNotes?.[group]??'':'';
+}
+function lintelGroupsWithMembers(entries) {
+  return lintelCouplingGroups.map(group=>({group,members:entries.filter(e=>e.coupling===group)}))
+    .filter(({members})=>members.length>=2);
 }
 function lintelSpan(o,e) {
   return [o.offset-o.width/2-e.bearingStart,o.offset+o.width/2+e.bearingEnd];
@@ -90,10 +105,21 @@ function duplicateLintel(o,w,f,source) {
   });
   if(positions) toast('Kopie je vložená. Překlady byly rozloženy vedle sebe v tloušťce zdi.');
 }
-function lintelCrossSection(entries,w,selected=-1) {
+function lintelCrossSection(entries,w,selected=-1,notes={}) {
   const half=w.thickness/2;
   const scale=240/w.thickness;
   const x=value=>120+Math.round(value*scale*100)/100;
+  const connections=lintelGroupsWithMembers(entries).map(({group,members},i)=>{
+    const centers=members.filter(e=>Math.abs(e.transverse)-e.width/2<half).map(e=>x(clamp(e.transverse,-half,half)));
+    if(centers.length<2) return '';
+    const color=lintelCouplingColors[group-1],y=42+i*15;
+    const left=Math.min(...centers),right=Math.max(...centers);
+    return '<g class="lintel-coupling-mark" color="'+color+'"><title>'+escapeHtml('Spřažení S'+group+
+      (notes[group]?' · '+notes[group]:''))+'</title><path d="M'+left+' '+y+'H'+right+' '+
+      centers.map(center=>'M'+center+' 31V'+y).join(' ')+'"/>'+
+      centers.map(center=>'<circle cx="'+center+'" cy="31" r="2.7"/>').join('')+
+      '<text x="'+clamp((left+right)/2,9,231)+'" y="'+(y+4)+'">S'+group+'</text></g>';
+  });
   const memberShapes=entries.map((e,i)=>{
     const start=Math.max(-half,e.transverse-e.width/2),end=Math.min(half,e.transverse+e.width/2);
     if(end<=start || !Number.isFinite(start+end)) return '';
@@ -103,9 +129,11 @@ function lintelCrossSection(entries,w,selected=-1) {
       lintelPositionMillimeters(e.transverse)+' mm</title><rect x="'+x(start)+'" y="7" width="'+(x(end)-x(start))+
       '" height="26" rx="1"/><text x="'+x((start+end)/2)+'" y="24">'+(i+1)+'</text></g>';
   }).join('');
-  return '<svg class="lintel-cross-section" viewBox="-1 0 242 42" role="img" aria-label="Rozmístění překladů v tloušťce zdi">'+
+  const height=connections.length?52+(connections.length-1)*15:42;
+  return '<svg class="lintel-cross-section" viewBox="-1 0 242 '+height+'" role="img" aria-label="Rozmístění překladů v tloušťce zdi">'+
     '<rect class="lintel-wall-strip" x="0" y="4" width="240" height="32" rx="2"/>'+memberShapes+
-    '<path d="M120 0v41"/></svg><div class="lintel-cross-scale"><span>−'+lintelPositionMillimeters(half)+
+    '<path class="lintel-wall-axis" d="M120 0v40"/>'+connections.join('')+
+    '</svg><div class="lintel-cross-scale"><span>−'+lintelPositionMillimeters(half)+
     ' mm</span><span>Osa zdi</span><span>+'+lintelPositionMillimeters(half)+' mm</span></div>';
 }
 function lintelFaceLimit(entry,thickness) {
@@ -141,7 +169,7 @@ function lintelLayoutDialog(o,w,f) {
   const leftFace=$('lintelAtLeftFace'),rightFace=$('lintelAtRightFace');
   let selected=0,drag=null;
   const preview=()=>{
-    previewElement.innerHTML=lintelCrossSection(shown,w,selected);
+    previewElement.innerHTML=lintelCrossSection(shown,w,selected,o.lintelCouplingNotes);
     if(positionPicker) positionPicker.value=selected;
     leftFace.disabled=rightFace.disabled=entries[selected].width>w.thickness+lintelPositionTolerance;
   };
@@ -275,26 +303,55 @@ function lintelDialog(o,w,f,existing=null) {
       if(!existing.coupling) return;
       const remaining=o.lintels.filter(e=>e.coupling===existing.coupling);
       if(remaining.length===1) delete remaining[0].coupling;
+      if(remaining.length<2 && o.lintelCouplingNotes) {
+        delete o.lintelCouplingNotes[existing.coupling];
+        if(!Object.keys(o.lintelCouplingNotes).length) delete o.lintelCouplingNotes;
+      }
     });
   };
 }
-function lintelCouplingDialog(o) {
+function lintelCouplingDialog(o,w) {
   const entries=lintelsOn(o);
   const options=[['','Nezaznamenáno'],['0','Nespřažený'],...lintelCouplingGroups.map(group=>[String(group),'Skupina S'+group])];
   const fields=entries.map((e,i)=>
     '<label class="field">Překlad '+(i+1)+' · '+escapeHtml(lintelTitle(e))+
     '<select name="coupling">'+options.map(([value,label])=>'<option value="'+value+'"'+
       (String(e.coupling??'')===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label>').join('');
-  openDialog('Spřažení překladů','<p class="form-note">Překladům, které jsou spolu spřažené, nastav stejnou skupinu.</p>'+grid(fields),
+  const notes=lintelCouplingGroups.map(group=>'<label class="field lintel-coupling-note" data-coupling-note="'+group+
+    '" hidden>Popis provedení · S'+group+'<textarea name="note'+group+'" rows="2" maxlength="'+lintelCouplingNoteLimit+'">'+
+    escapeHtml(lintelCouplingNote(o,group))+'</textarea></label>').join('');
+  openDialog('Spřažení překladů','<p class="form-note">Překladům, které jsou spolu spřažené, nastav stejnou skupinu.</p>'+
+    '<div id="lintelCouplingPreview"></div>'+grid(fields)+notes,
     'Uložit',data=>{
       const groups=data.getAll('coupling').map(value=>value===''?undefined:Number(value));
       const error=lintelCouplingProblem(groups);
       if(error) return error;
-      commit(()=>entries.forEach((e,i)=>{
-        if(groups[i]===undefined) delete e.coupling;
-        else e.coupling=groups[i];
-      }));
+      const savedNotes=Object.fromEntries(lintelCouplingGroups.filter(group=>groups.includes(group))
+        .map(group=>[group,String(data.get('note'+group)??'').trim()]).filter(([,note])=>note));
+      commit(()=>{
+        entries.forEach((e,i)=>{
+          if(groups[i]===undefined) delete e.coupling;
+          else e.coupling=groups[i];
+        });
+        if(Object.keys(savedNotes).length) o.lintelCouplingNotes=savedNotes;
+        else delete o.lintelCouplingNotes;
+      });
     });
+  const selects=[...$('dialogFields').querySelectorAll('[name="coupling"]')];
+  const noteFields=[...$('dialogFields').querySelectorAll('[data-coupling-note]')];
+  const update=()=>{
+    const shown=entries.map((e,i)=>({...e,coupling:Number(selects[i].value)}));
+    const activeNotes={};
+    for(const field of noteFields) {
+      const group=Number(field.dataset.couplingNote),input=field.querySelector('textarea');
+      field.hidden=!shown.some(e=>e.coupling===group);
+      activeNotes[group]=input.value.trim();
+    }
+    $('lintelCouplingPreview').innerHTML=lintelCrossSection(shown,w,-1,activeNotes);
+  };
+  selects.forEach(select=>{select.onchange=update;});
+  noteFields.forEach(field=>{field.querySelector('textarea').oninput=update;});
+  update();
 }
 function renderLintelControls(o,w,f) {
   const entries=lintelsOn(o);
@@ -302,7 +359,9 @@ function renderLintelControls(o,w,f) {
   const properties=$('properties');
   properties.insertAdjacentHTML('beforeend','<div class="opening-lintels"><h3>Překlady nad otvorem'+
     (entries.length?' ('+entries.length+')':'')+'</h3>'+
-    (entries.length?lintelCrossSection(entries,w):'')+
+    (entries.length?lintelCrossSection(entries,w,-1,o.lintelCouplingNotes):'')+
+    Object.entries(o.lintelCouplingNotes??{}).map(([group,note])=>
+      '<p class="lintel-coupling-summary"><strong>S'+group+'</strong> '+escapeHtml(note)+'</p>').join('')+
     entries.map((e,i)=>'<div class="lintel-row">'+(canChooseSource?
       '<input type="radio" name="lintel-copy-source" value="'+i+'" aria-label="Vybrat překlad '+(i+1)+
       ' ke zkopírování"'+(i===0?' checked':'')+'>':'')+
@@ -318,7 +377,7 @@ function renderLintelControls(o,w,f) {
   $('addLintel').onclick=()=>lintelDialog(o,w,f);
   if(entries.length) {
     $('editLintelLayout').onclick=()=>lintelLayoutDialog(o,w,f);
-    $('editLintelCoupling').onclick=()=>lintelCouplingDialog(o);
+    $('editLintelCoupling').onclick=()=>lintelCouplingDialog(o,w);
     $('duplicateLintel').onclick=()=>{
       const index=Number(properties.querySelector('[name="lintel-copy-source"]:checked')?.value??0);
       duplicateLintel(o,w,f,entries[index]);
@@ -468,6 +527,29 @@ function drawBeamLayout(e,f,tx,active) {
 function lintelEnds(o,e,w) {
   const axis=unit(w.a,w.b),origin=offsetPoint(w.a,point(-axis.y,axis.x),e.transverse);
   return lintelSpan(o,e).map(at=>offsetPoint(origin,axis,at));
+}
+function drawLintelCouplings(o,w,entries,tx,isPrint) {
+  const groups=lintelGroupsWithMembers(entries),axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
+  for(const [index,{group,members}] of groups.entries()) {
+    // Positions of these marks only separate the group symbols on the drawing.
+    const offset=o.offset+o.width*((index+.5)/groups.length-.5)*.75;
+    const base=offsetPoint(w.a,axis,offset),color=lintelCouplingColors[group-1];
+    const ends=members.map(e=>e.transverse).sort((a,b)=>a-b).map(value=>tx.p(offsetPoint(base,normal,value)));
+    ctx.save();
+    ctx.lineWidth=1.5;
+    ctx.strokeStyle=ctx.fillStyle=color;
+    ctx.setLineDash([3,2]);
+    line(ends[0],ends.at(-1));
+    ctx.setLineDash([]);
+    for(const end of ends) {
+      ctx.beginPath();
+      ctx.arc(end.x,end.y,2.4,0,2*Math.PI);
+      ctx.fill();
+    }
+    ctx.restore();
+    const note=lintelCouplingNote(o,group);
+    if(isPrint && note) queuePlanLabel('Spřažení S'+group+' · '+note,tx.p(base),color);
+  }
 }
 function lintelRecesses(w) {
   return w.openings.flatMap(o=>lintelsOn(o).filter(phaseVisible).map(e=>{

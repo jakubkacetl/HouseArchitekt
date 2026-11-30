@@ -187,7 +187,8 @@ function collectSection(section,floors,options) {
       const [a,b]=lintelEnds(opening,lintel,w),bottom=f.z+opening.sill+opening.height;
       const spans=cut([stairCorners({a,b,width:lintel.width})]);
       addSpans(spans,bottom,bottom+lintel.height,'lintel');
-      if(spans.length) lintels.push({floor:f.name,type:opening.type,lintel,length:distance(a,b),location:spans[0][0]});
+      if(spans.length) lintels.push({floor:f.name,type:opening.type,lintel,length:distance(a,b),location:spans[0][0],
+        couplingNote:lintelCouplingNote(opening,lintel.coupling)});
     }
     const roomLabels=roomLabelsOn(f);
     for(const room of (options.rooms?detectedRooms(f):[])) {
@@ -321,9 +322,9 @@ function* sectionDetails(layout,data,options) {
         ['Skladba není zadána.'],
       ...(note?[[note]]:[])
     ]):[]),
-    ...(lintels.length?[['Překlady v řezu',true],...lintels.map(({floor,type,lintel,length,location})=>
+    ...(lintels.length?[['Překlady v řezu',true],...lintels.map(({floor,type,lintel,length,location,couplingNote})=>
       [floor+' · '+(type==='door'?'Dveře':'Okno')+' · '+meters(location)+' · '+lintelTitle(lintel)+
-        ' · '+lintelSizing(lintel,length)+' · '+lintelCouplingLabel(lintel)])]:[])
+        ' · '+lintelSizing(lintel,length)+' · '+lintelCouplingLabel(lintel)+(couplingNote?' · '+couplingNote:'')])]:[])
   ];
   if(!lines.length) return;
   const paper={layout,title:'Řez A–A · Přehled údajů',scale:'—'};

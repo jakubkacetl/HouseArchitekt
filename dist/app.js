@@ -153,7 +153,8 @@ function validProject(p) {
       && w.openings.every(o=>o && validPhase(o) && unique(o.id) && ['window','door'].includes(o.type) && finite(o.offset,0,3000)
         && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o) &&
         (o.lintels===undefined || Array.isArray(o.lintels) && o.lintels.length<=lintelLimit &&
-          o.lintels.every(e=>validLintel(e) && unique(e.id)) && !lintelCouplingProblem(o.lintels.map(e=>e.coupling))))
+          o.lintels.every(e=>validLintel(e) && unique(e.id)) && !lintelCouplingProblem(o.lintels.map(e=>e.coupling))) &&
+        validLintelCouplingNotes(o))
       && w.openings.every(o=>!openingProblem(o,w,f))));
 }
 function readProject() {
@@ -1296,6 +1297,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
         const [a,b]=lintelEnds(o,e,w);
         drawStructure(e,a,b,tx,e.material,chosen?.id===o.id,false,entries.length>1?index+1:null);
       }
+      drawLintelCouplings(o,w,entries.filter(phaseVisible),tx,!interactive);
     }
   }
   for(const w of walls) if(w.material==='drywall' && w.sdkGrid) drawWallGrid(w,f,tx);

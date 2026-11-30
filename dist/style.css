@@ -105,12 +105,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:absolute;
 .opening-lintels [data-lintel]{display:grid;gap:3px;padding:4px 5px;border-color:transparent;background:transparent;text-align:left;overflow-wrap:anywhere}
 .opening-lintels [data-lintel]:hover{background:var(--mint)}
 .opening-lintels small{color:var(--muted);font-weight:400}
-.lintel-cross-section{display:block;width:100%;max-height:58px}
+.lintel-cross-section{display:block;width:100%;height:auto}
 .lintel-cross-section .lintel-wall-strip{fill:#edf1ec;stroke:#82978a}
 .lintel-cross-section g rect{fill:#547993;stroke:#f7faf8;stroke-width:.8}
 .lintel-cross-section .lintel-overlap rect{fill:#a4534a}
 .lintel-cross-section text{fill:white;font-size:11px;text-anchor:middle;font-weight:650}
-.lintel-cross-section path{fill:none;stroke:#203b33;stroke-dasharray:2 3;pointer-events:none}
+.lintel-cross-section .lintel-wall-axis{fill:none;stroke:#203b33;stroke-dasharray:2 3;pointer-events:none}
+.lintel-coupling-mark path{fill:none;stroke:currentColor;stroke-width:1.3}
+.lintel-coupling-mark circle,.lintel-coupling-mark text{fill:currentColor}
+.lintel-coupling-mark text{stroke:#fff;stroke-width:3;paint-order:stroke}
+.lintel-coupling-note{margin-top:10px}
+.lintel-coupling-note[hidden]{display:none}
+.lintel-coupling-note textarea{padding:7px 8px;border:1px solid #ccddd5;border-radius:6px;background:#fafcfb;resize:vertical}
+.lintel-coupling-summary{margin:0;padding:5px 7px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#lintelCouplingPreview{margin-bottom:12px}
 .lintel-cross-scale{display:flex;justify-content:space-between;gap:4px;color:var(--muted);font-size:12px}
 #lintelLayoutPreview{margin:8px 0 15px}
 #lintelLayoutPreview svg{touch-action:none;user-select:none}
