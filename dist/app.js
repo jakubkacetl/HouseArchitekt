@@ -153,7 +153,7 @@ function validProject(p) {
       && w.openings.every(o=>o && validPhase(o) && unique(o.id) && ['window','door'].includes(o.type) && finite(o.offset,0,3000)
         && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o) &&
         (o.lintels===undefined || Array.isArray(o.lintels) && o.lintels.length<=lintelLimit &&
-          o.lintels.every(e=>validLintel(e) && unique(e.id))))
+          o.lintels.every(e=>validLintel(e) && unique(e.id)) && !lintelCouplingProblem(o.lintels.map(e=>e.coupling))))
       && w.openings.every(o=>!openingProblem(o,w,f))));
 }
 function readProject() {

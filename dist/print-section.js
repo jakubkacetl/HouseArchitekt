@@ -153,7 +153,7 @@ function collectSection(section,floors,options) {
   const foundation=includesBase && options.foundation?project.foundation:null;
   const cut=pieces=>lineInPieces(section.at(section.min),section.at(section.max),pieces)
     .map(span=>span.map(t=>section.min+t*(section.max-section.min)));
-  const solids=[],rooms=[],stacks=[];
+  const solids=[],rooms=[],stacks=[],lintels=[];
   const add=(pieces,bottom,top,kind)=>addSpans(cut(pieces),bottom,top,kind);
   function addSpans(spans,bottom,top,kind) {
     if(top<=bottom) return;
@@ -185,7 +185,9 @@ function collectSection(section,floors,options) {
     }
     if(options.structure) for(const w of walls) for(const opening of w.openings) for(const lintel of lintelsOn(opening).filter(phaseVisible)) {
       const [a,b]=lintelEnds(opening,lintel,w),bottom=f.z+opening.sill+opening.height;
-      add([stairCorners({a,b,width:lintel.width})],bottom,bottom+lintel.height,'lintel');
+      const spans=cut([stairCorners({a,b,width:lintel.width})]);
+      addSpans(spans,bottom,bottom+lintel.height,'lintel');
+      if(spans.length) lintels.push({floor:f.name,type:opening.type,lintel,length:distance(a,b),location:spans[0][0]});
     }
     const roomLabels=roomLabelsOn(f);
     for(const room of (options.rooms?detectedRooms(f):[])) {
@@ -209,7 +211,7 @@ function collectSection(section,floors,options) {
   const bottom=solids.reduce((min,s)=>Math.min(min,s.bottom),
     Math.min(floors[0].z,foundation?.bottom??Infinity));
   const top=solids.reduce((max,s)=>Math.max(max,s.top),Math.max(...floors.map(ceilingLevel),foundation?.top??-Infinity));
-  return {floors,foundation,includesBase,solids,rooms,stacks,bottom,top};
+  return {floors,foundation,includesBase,solids,rooms,stacks,lintels,bottom,top};
 }
 const sectionPadding={left:55,right:190,top:40,bottom:62};
 function sectionPaperFits(layout,width,height,scale) {
@@ -300,7 +302,7 @@ function drawSectionArtwork(context,layout,section,data,scale,options) {
   context.restore();
 }
 function* sectionDetails(layout,data,options) {
-  const {foundation,includesBase,floors,rooms,stacks}=data;
+  const {foundation,includesBase,floors,rooms,stacks,lintels}=data;
   const lines=[
     ...(options.foundation && includesBase?[
       ['Úrovně základů',true],
@@ -318,7 +320,10 @@ function* sectionDetails(layout,data,options) {
       layers.length?[layers.map(({name,mm})=>name+' · '+mm+' mm').join('  /  ')+'  |  Celkem '+Math.round(layerThickness(layers)*1000)+' mm']:
         ['Skladba není zadána.'],
       ...(note?[[note]]:[])
-    ]):[])
+    ]):[]),
+    ...(lintels.length?[['Překlady v řezu',true],...lintels.map(({floor,type,lintel,length,location})=>
+      [floor+' · '+(type==='door'?'Dveře':'Okno')+' · '+meters(location)+' · '+lintelTitle(lintel)+
+        ' · '+lintelSizing(lintel,length)+' · '+lintelCouplingLabel(lintel)])]:[])
   ];
   if(!lines.length) return;
   const paper={layout,title:'Řez A–A · Přehled údajů',scale:'—'};

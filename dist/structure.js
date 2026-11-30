@@ -1,6 +1,7 @@
 'use strict';
 
 const beamLimit=300,lintelLimit=12;
+const lintelCouplingGroups=Array.from({length:lintelLimit/2},(_,i)=>i+1);
 const beamsOn=f=>f.beams??[];
 const lintelsOn=o=>o.lintels??[];
 const lintelMaterials={steel:'Ocelový I nosník',concrete:'Betonový překlad'};
@@ -16,7 +17,18 @@ function validLintel(e) {
   return e && validPhase(e) && Object.hasOwn(lintelMaterials,e.material) &&
     finite(e.width,.01,5) && finite(e.height,.01,5) &&
     finite(e.bearingStart,0,10) && finite(e.bearingEnd,0,10) && finite(e.transverse,-5,5) &&
-    (e.material==='concrete' || typeof e.profile==='string' && !!e.profile.trim() && e.profile.length<=40);
+    (e.material==='concrete' || typeof e.profile==='string' && !!e.profile.trim() && e.profile.length<=40) &&
+    (e.coupling===undefined || e.coupling===0 || lintelCouplingGroups.includes(e.coupling));
+}
+function lintelCouplingProblem(groups) {
+  for(const group of lintelCouplingGroups) {
+    if(groups.filter(value=>value===group).length===1) return 'Skupina S'+group+' musí mít alespoň dva překlady.';
+  }
+  return '';
+}
+function lintelCouplingLabel(e) {
+  if(e.coupling===0) return 'Nespřažený';
+  return e.coupling?'Spřažený · S'+e.coupling:'Spřažení nezaznamenáno';
 }
 function lintelSpan(o,e) {
   return [o.offset-o.width/2-e.bearingStart,o.offset+o.width/2+e.bearingEnd];
@@ -96,15 +108,44 @@ function lintelDialog(o,w,f,existing=null) {
   update();
   if(existing) $('removeLintel').onclick=()=>{
     $('dialog').close();
-    commit(()=>{o.lintels=o.lintels.filter(e=>e!==existing);});
+    commit(()=>{
+      o.lintels=o.lintels.filter(e=>e!==existing);
+      if(!existing.coupling) return;
+      const remaining=o.lintels.filter(e=>e.coupling===existing.coupling);
+      if(remaining.length===1) delete remaining[0].coupling;
+    });
   };
+}
+function lintelCouplingDialog(o) {
+  const entries=lintelsOn(o);
+  const options=[['','Nezaznamenáno'],['0','Nespřažený'],...lintelCouplingGroups.map(group=>[String(group),'Skupina S'+group])];
+  const fields=entries.map((e,i)=>
+    '<label class="field">Překlad '+(i+1)+' · '+escapeHtml(lintelTitle(e))+
+    '<select name="coupling">'+options.map(([value,label])=>'<option value="'+value+'"'+
+      (String(e.coupling??'')===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label>').join('');
+  openDialog('Spřažení překladů','<p class="form-note">Překladům, které jsou spolu spřažené, nastav stejnou skupinu.</p>'+grid(fields),
+    'Uložit',data=>{
+      const groups=data.getAll('coupling').map(value=>value===''?undefined:Number(value));
+      const error=lintelCouplingProblem(groups);
+      if(error) return error;
+      commit(()=>entries.forEach((e,i)=>{
+        if(groups[i]===undefined) delete e.coupling;
+        else e.coupling=groups[i];
+      }));
+    });
 }
 function renderLintelControls(o,w,f) {
   const entries=lintelsOn(o);
-  $('properties').insertAdjacentHTML('beforeend','<div class="form-actions"><button class="secondary" type="button" id="addLintel">Přidat překlad nad otvor</button>'+
-    entries.map((e,i)=>'<button class="secondary" type="button" data-lintel="'+i+'">'+escapeHtml(lintelTitle(e))+' · '+
-      lintelSizing(e,o.width+e.bearingStart+e.bearingEnd)+'</button>').join('')+'</div>');
+  $('properties').insertAdjacentHTML('beforeend','<div class="opening-lintels"><h3>Překlady nad otvorem'+
+    (entries.length?' ('+entries.length+')':'')+'</h3>'+
+    entries.map((e,i)=>'<button class="secondary" type="button" data-lintel="'+i+'"><strong>'+ (i+1)+'. '+
+      escapeHtml(lintelTitle(e))+'</strong><small>'+lintelSizing(e,o.width+e.bearingStart+e.bearingEnd)+
+      ' · odsazení '+structureMillimeters(e.transverse)+' mm</small><small>'+lintelCouplingLabel(e)+'</small></button>').join('')+
+    '<button class="secondary" type="button" id="addLintel"'+(entries.length>=lintelLimit?' disabled':'')+'>'+
+    (entries.length?'Přidat další překlad':'Přidat překlad nad otvor')+'</button>'+
+    (entries.length?'<button class="secondary" type="button" id="editLintelCoupling">Upravit spřažení</button>':'')+'</div>');
   $('addLintel').onclick=()=>lintelDialog(o,w,f);
+  if(entries.length) $('editLintelCoupling').onclick=()=>lintelCouplingDialog(o);
   for(const button of $('properties').querySelectorAll('[data-lintel]')) {
     button.onclick=()=>lintelDialog(o,w,f,entries[Number(button.dataset.lintel)]);
   }
@@ -271,7 +312,8 @@ function drawStructure(e,a,b,tx,kind,active=false,preview=false) {
   }
   const middle=offsetPoint(start,axis,length/2);
   if(!preview && !e.roomAnchor) {
-    const label=isBeam?'Trám · '+beamSection(e):lintelTitle(e)+' · '+lintelSizing(e,distance(a,b));
+    const label=isBeam?'Trám · '+beamSection(e):lintelTitle(e)+' · '+lintelSizing(e,distance(a,b))+
+      (e.coupling===undefined?'':' · '+lintelCouplingLabel(e));
     queuePlanLabel(label,middle,color);
   }
   ctx.restore();
