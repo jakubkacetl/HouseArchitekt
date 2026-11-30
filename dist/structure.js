@@ -118,17 +118,17 @@ function lintelPointerPosition(entry,thickness,target,snapDistance) {
 }
 function lintelLayoutDialog(o,w,f) {
   const entries=lintelsOn(o);
-  const fields=entries.map((e,i)=>numberField('position'+i,'Překlad '+(i+1)+' · odsazení (mm)',
-    lintelPositionMillimeters(e.transverse),-5000,5000,false,'any')).join('');
+  const shown=entries.map(e=>({...e}));
+  const picker=entries.length>1?'<label class="field lintel-layout-picker">Vybraný překlad'+
+    '<select id="lintelPositionSelected">'+entries.map((e,i)=>'<option value="'+i+'">'+(i+1)+'. '+
+    escapeHtml(lintelTitle(e))+'</option>').join('')+'</select></label>':'';
   openDialog('Rozmístění překladů',
-    '<p class="form-note">Přetáhni překlad v náhledu. U kraje se přichytí k líci zdi. Přesnou polohu můžeš zadat jako odsazení od osy zdi.</p>'+
-    '<div id="lintelLayoutPreview"></div>'+
-    '<div class="lintel-face-actions"><strong id="lintelPositionSelected"></strong>'+
+    '<p class="form-note">Přetáhni překlad v náhledu. U kraje se přichytí k líci zdi.</p>'+
+    '<div id="lintelLayoutPreview"></div>'+picker+'<div class="lintel-face-actions">'+
     '<button class="secondary" type="button" id="lintelAtLeftFace">K levému líci</button>'+
-    '<button class="secondary" type="button" id="lintelAtRightFace">K pravému líci</button></div>'+grid(fields)+
+    '<button class="secondary" type="button" id="lintelAtRightFace">K pravému líci</button></div>'+
     (entries.length>1?'<div class="form-actions"><button class="secondary" type="button" id="packLintels">Rozložit vedle sebe</button></div>':''),
-    'Uložit',data=>{
-      const shown=entries.map((e,i)=>({...e,transverse:Number(data.get('position'+i))/1000}));
+    'Uložit',()=>{
       for(const [i,e] of shown.entries()) {
         const error=lintelGeometryProblem(o,e,w,f);
         if(error) return 'Překlad '+(i+1)+'. '+error;
@@ -136,25 +136,21 @@ function lintelLayoutDialog(o,w,f) {
       }
       commit(()=>entries.forEach((e,i)=>{e.transverse=shown[i].transverse;}));
     });
-  const fieldsByEntry=[...$('dialogFields').querySelectorAll('[name^="position"]')];
-  const current=()=>entries.map((e,i)=>({...e,transverse:fieldsByEntry[i].valueAsNumber/1000}));
   const previewElement=$('lintelLayoutPreview');
+  const positionPicker=$('lintelPositionSelected');
   const leftFace=$('lintelAtLeftFace'),rightFace=$('lintelAtRightFace');
   let selected=0,drag=null;
   const preview=()=>{
-    previewElement.innerHTML=lintelCrossSection(current(),w,selected);
-    $('lintelPositionSelected').textContent='Překlad '+(selected+1);
+    previewElement.innerHTML=lintelCrossSection(shown,w,selected);
+    if(positionPicker) positionPicker.value=selected;
     leftFace.disabled=rightFace.disabled=entries[selected].width>w.thickness+lintelPositionTolerance;
   };
   const setPosition=(index,position)=>{
-    fieldsByEntry[index].value=lintelPositionMillimeters(position);
+    shown[index].transverse=position;
     $('dialogError').textContent='';
     preview();
   };
-  fieldsByEntry.forEach((field,i)=>{
-    field.onfocus=()=>{selected=i;preview();};
-    field.oninput=()=>{$('dialogError').textContent='';preview();};
-  });
+  if(positionPicker) positionPicker.onchange=()=>{selected=Number(positionPicker.value);preview();};
   leftFace.onclick=()=>setPosition(selected,-lintelFaceLimit(entries[selected],w.thickness));
   rightFace.onclick=()=>setPosition(selected,lintelFaceLimit(entries[selected],w.thickness));
   const wallCoordinate=event=>{
@@ -169,7 +165,7 @@ function lintelLayoutDialog(o,w,f) {
     const coordinate=wallCoordinate(event);
     if(!coordinate) return;
     selected=Number(member.dataset.lintelPosition);
-    const initial=current()[selected].transverse;
+    const initial=shown[selected].transverse;
     if(entries[selected].width>w.thickness+lintelPositionTolerance) {preview();return;}
     event.preventDefault();
     previewElement.setPointerCapture(event.pointerId);
@@ -192,11 +188,10 @@ function lintelLayoutDialog(o,w,f) {
   previewElement.onpointercancel=cancelDrag;
   previewElement.onlostpointercapture=cancelDrag;
   if(entries.length>1) $('packLintels').onclick=()=>{
-    const shown=current().map((e,i)=>({...e,transverse:Number.isFinite(e.transverse)?e.transverse:entries[i].transverse}));
     const positions=packedLintelPositions(shown,w.thickness);
     $('dialogError').textContent=positions?'':'Vedle sebe se do tloušťky zdi nevejdou.';
     if(!positions) return;
-    positions.forEach((value,i)=>{fieldsByEntry[i].value=lintelPositionMillimeters(value);});
+    positions.forEach((value,i)=>{shown[i].transverse=value;});
     preview();
   };
   preview();
@@ -303,26 +298,34 @@ function lintelCouplingDialog(o) {
 }
 function renderLintelControls(o,w,f) {
   const entries=lintelsOn(o);
-  $('properties').insertAdjacentHTML('beforeend','<div class="opening-lintels"><h3>Překlady nad otvorem'+
+  const canChooseSource=entries.length>1 && entries.length<lintelLimit;
+  const properties=$('properties');
+  properties.insertAdjacentHTML('beforeend','<div class="opening-lintels"><h3>Překlady nad otvorem'+
     (entries.length?' ('+entries.length+')':'')+'</h3>'+
     (entries.length?lintelCrossSection(entries,w):'')+
-    entries.map((e,i)=>'<div class="lintel-row"><button class="secondary" type="button" data-lintel="'+i+'"><strong>'+ (i+1)+'. '+
+    entries.map((e,i)=>'<div class="lintel-row">'+(canChooseSource?
+      '<input type="radio" name="lintel-copy-source" value="'+i+'" aria-label="Vybrat překlad '+(i+1)+
+      ' ke zkopírování"'+(i===0?' checked':'')+'>':'')+
+      '<button class="secondary" type="button" data-lintel="'+i+'"><strong>'+ (i+1)+'. '+
       escapeHtml(lintelTitle(e))+'</strong><small>'+lintelSizing(e,o.width+e.bearingStart+e.bearingEnd)+
-      ' · odsazení '+lintelPositionMillimeters(e.transverse)+' mm</small><small>'+lintelCouplingLabel(e)+'</small></button>'+
-      '<button class="secondary" type="button" data-duplicate-lintel="'+i+'" aria-label="Duplikovat překlad '+(i+1)+'"'+
-      (entries.length>=lintelLimit?' disabled':'')+'>Duplikovat</button></div>').join('')+
+      ' · odsazení '+lintelPositionMillimeters(e.transverse)+' mm</small><small>'+lintelCouplingLabel(e)+'</small></button></div>').join('')+
+    (entries.length?'<button class="secondary" type="button" id="duplicateLintel"'+
+      (entries.length>=lintelLimit?' disabled':'')+'>Duplikovat</button>':'')+
     (entries.length?'<button class="secondary" type="button" id="editLintelLayout">Rozmístění ve zdi</button>':'')+
     '<button class="secondary" type="button" id="addLintel"'+(entries.length>=lintelLimit?' disabled':'')+'>'+
     (entries.length?'Přidat další překlad':'Přidat překlad nad otvor')+'</button>'+
     (entries.length?'<button class="secondary" type="button" id="editLintelCoupling">Upravit spřažení</button>':'')+'</div>');
   $('addLintel').onclick=()=>lintelDialog(o,w,f);
-  if(entries.length) $('editLintelLayout').onclick=()=>lintelLayoutDialog(o,w,f);
-  if(entries.length) $('editLintelCoupling').onclick=()=>lintelCouplingDialog(o);
-  for(const button of $('properties').querySelectorAll('[data-lintel]')) {
-    button.onclick=()=>lintelDialog(o,w,f,entries[Number(button.dataset.lintel)]);
+  if(entries.length) {
+    $('editLintelLayout').onclick=()=>lintelLayoutDialog(o,w,f);
+    $('editLintelCoupling').onclick=()=>lintelCouplingDialog(o);
+    $('duplicateLintel').onclick=()=>{
+      const index=Number(properties.querySelector('[name="lintel-copy-source"]:checked')?.value??0);
+      duplicateLintel(o,w,f,entries[index]);
+    };
   }
-  for(const button of $('properties').querySelectorAll('[data-duplicate-lintel]')) {
-    button.onclick=()=>duplicateLintel(o,w,f,entries[Number(button.dataset.duplicateLintel)]);
+  for(const button of properties.querySelectorAll('[data-lintel]')) {
+    button.onclick=()=>lintelDialog(o,w,f,entries[Number(button.dataset.lintel)]);
   }
 }
 const beamLayoutCache=new WeakMap();
