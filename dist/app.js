@@ -702,7 +702,7 @@ const toolHints={
   heatExclusion:'Klikni na první roh výluky.',
   calibrateUnderlay:'Klikni na první bod známé vzdálenosti na podkladu.',
   moveUnderlay:'Klikni na výchozí bod podkladu.',
-  dimension:'Klikni na první bod kóty nebo na líc stěny. Shift vypne přichycení, pravý klik ukončí kótování.'
+  dimension:'Klikni na první bod kóty. U hran a rohů se bod přichytí. Shift vypne přichycení, pravý klik ukončí kótování.'
 };
 function cancelDraft() {
   cancelElementDrag();
@@ -845,8 +845,8 @@ function controlHint() {
     'Přidej další bod osy. Trasu dokončíš pravým kliknutím nebo klávesou Enter.';
   if (tool==='stair' && draft) return 'Klikni na horní konec schodiště. Cíl je nejbližší vyšší podlaží.';
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty. Pravý klik ukončí kótování.';
-  if (tool==='dimension' && draft) return 'Klikni na druhý bod, u tloušťky stěny na protější líc. Pravý klik kótování ukončí.';
-  if (tool==='dimension' && dimensionSystem()) return 'Klikni na značku, trasu, roh plochy nebo líc stěny. Shift vypne přichycení, pravý klik ukončí kótování.';
+  if (tool==='dimension' && draft) return 'Klikni na druhý bod, u tloušťky stěny na protější líc. Shift vypne přichycení, pravý klik ukončí kótování.';
+  if (tool==='dimension' && dimensionSystem()) return 'Klikni na první bod kóty. Bod se přichytí ke značce, trase nebo stavebnímu prvku v blízkosti. Shift vypne přichycení, pravý klik ukončí kótování.';
   if(tool==='select' && workspaceMode==='networks' && networkLabelsVisible()) return 'Přetažením kódu trasy posuneš její značku. Kliknutím vybereš prvek.';
   return toolHints[tool];
 }
@@ -1161,20 +1161,25 @@ function drawWalls2d(walls,tx,chosen) {
   ctx.lineWidth=1.5;
   ctx.lineCap='round';
   ctx.beginPath();
+  for(const {a,b} of exposedWallEdges(regions)) {
+    const p=tx.p(a),q=tx.p(b);
+    ctx.moveTo(p.x,p.y);
+    ctx.lineTo(q.x,q.y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+function* exposedWallEdges(regions) {
   for(const region of regions) {
     const neighbors=regions.filter(other=>wallRegionsMeet(region,other));
     for(let i=0;i<region.polygon.length;i++) {
       const a=region.polygon[i],b=region.polygon[(i+1)%region.polygon.length],d=delta2(a,b);
       const covered=neighbors.map(other=>wallEdgeOverlap(a,b,region,other)).filter(Boolean);
       for(const [start,end] of wallExposedIntervals(0,1,covered)) {
-        const p=tx.p(offsetPoint(a,d,start)),q=tx.p(offsetPoint(a,d,end));
-        ctx.moveTo(p.x,p.y);
-        ctx.lineTo(q.x,q.y);
+        yield {a:offsetPoint(a,d,start),b:offsetPoint(a,d,end),index:region.index};
       }
     }
   }
-  ctx.stroke();
-  ctx.restore();
 }
 function drawOpenings2d(w,tx,chosen) {
   const a=tx.p(w.a),b=tx.p(w.b);
@@ -1416,6 +1421,10 @@ function drawPlanDraft(tx,walls) {
     if (draft.b) dimension2d({...draft,offset:signedOffset(draft.a,draft.b,hover.point)},tx,true,true,walls);
     else dimension2d({...draft,b:hover.point,offset:0},tx,true,true,walls);
   }
+  if(hover.snapped) {
+    ctx.strokeRect(end.x-5,end.y-5,10,10);
+    return;
+  }
   ctx.beginPath();
   ctx.arc(end.x,end.y,4,0,Math.PI*2);
   ctx.fill();
@@ -1449,27 +1458,67 @@ function snapped(p,scale,free) {
   }
   return point(round(p.x,.05),round(p.y,.05));
 }
-function dimensionPoint(p,f,scale,free,system) {
-  if(!free && !draft?.b) {
-    const target=system?networkDimensionSnap(p,f,scale,system):null;
-    if(target) return target;
-    let snap=null,best=10/scale;
-    const supports=system?f.walls.concat(fencesOn(f)):f.walls;
-    for(const w of supports.filter(phaseVisible)) {
-      const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
-      for(const side of [-1,1]) {
-        const a=offsetPoint(w.a,normal,side*w.thickness/2),b=offsetPoint(w.b,normal,side*w.thickness/2);
-        const projection=nearest(p,a,b);
-        if(projection.d>=best) continue;
-        const aligned=draft?.a?nearest(draft.a,a,b).offset:projection.offset;
-        const at=Math.abs(aligned-projection.offset)<10/scale?aligned:projection.offset;
-        best=projection.d;
-        snap=offsetPoint(a,axis,at);
-      }
-    }
-    if(snap) return snap;
+const dimensionEdgesCache=new WeakMap();
+function dimensionEdges(f) {
+  const cache=dimensionEdgesCache.get(f);
+  if(cache?.revision===meshRevision && cache.phase===phaseView) return cache.edges;
+  const {profiles,joints}=wallProfiles(visibleWalls(f));
+  const polygons=profiles.map(profile=>wallRectangle(profile)).concat(joints.map(joint=>joint.polygon));
+  const regions=polygons.map((polygon,index)=>wallRegion(polygon,index));
+  const edges=Array.from(exposedWallEdges(regions),({a,b,index})=>({a,b,wall:profiles[index]?.w}));
+  const addOutline=polygon=>polygon.forEach((a,index)=>edges.push({a,b:polygon[(index+1)%polygon.length]}));
+  for(const profile of profiles) for(const opening of profile.w.openings) {
+    for(const {left,right} of openingParts(opening)) addOutline(wallRectangle(profile,left,right));
   }
-  return point(round(p.x,.001),round(p.y,.001));
+  for(const fence of fencesOn(f)) {
+    const axis=unit(fence.a,fence.b),normal=point(-axis.y,axis.x),half=fence.thickness/2;
+    const at=(x,y)=>offsetPoint(offsetPoint(fence.a,axis,x),normal,y);
+    for(const [left,right] of fenceSections(fence)) {
+      addOutline([at(left,-half),at(right,-half),at(right,half),at(left,half)]);
+    }
+    for(const gate of fence.gates) {
+      for(const offset of gateEdges(gate)) edges.push({a:at(offset,-half),b:at(offset,half)});
+    }
+  }
+  for(const stair of [...stairsOn(f),...incomingStairs(f)]) addOutline(stairCorners(stair));
+  for(const chimney of chimneysOn(f)) addOutline(chimneyOutline(chimney));
+  for(const element of orderedOutdoor(f)) for(const polygon of outdoorParts(element)) addOutline(polygon);
+  dimensionEdgesCache.set(f,{revision:meshRevision,phase:phaseView,edges});
+  return edges;
+}
+function buildingDimensionSnap(p,f,scale,start) {
+  const radius=10/scale;
+  let bestEdge=null,bestProjection=radius,corner=null,bestCorner=5/scale;
+  for(const edge of dimensionEdges(f)) {
+    const {a,b}=edge;
+    const projection=nearest(p,a,b);
+    if(projection.d<bestProjection) {
+      bestProjection=projection.d;
+      bestEdge={...edge,offset:projection.offset};
+    }
+    for(const endpoint of [a,b]) {
+      const d=distance(p,endpoint);
+      if(d<bestCorner) {corner=endpoint;bestCorner=d;}
+    }
+  }
+  if(!bestEdge) return null;
+  const {a,b,wall,offset}=bestEdge,axis=unit(a,b);
+  if(corner && bestCorner<=bestProjection+3/scale) return corner;
+  if(start && wall) {
+    const wallAxis=unit(wall.a,wall.b);
+    const span=Math.abs(cross2(axis,delta2(a,start)));
+    if(Math.abs(cross2(axis,wallAxis))<1e-7 && Math.abs(span-wall.thickness)<.001) {
+      const aligned=offsetPoint(a,axis,nearest(start,a,b).offset);
+      const shift=delta2(start,aligned);
+      if(Math.abs(shift.x*axis.x+shift.y*axis.y)<1e-7 && distance(p,aligned)<radius) return aligned;
+    }
+  }
+  return offsetPoint(a,axis,offset);
+}
+function dimensionCursor(p,f,scale,free,system) {
+  const target=free || draft?.b?null:
+    (system?networkDimensionSnap(p,f,scale,system):null)??buildingDimensionSnap(p,f,scale,draft?.a);
+  return target?{point:target,snapped:true}:{point:point(round(p.x,.001),round(p.y,.001))};
 }
 function signedOffset(a,b,p) {
   const u=unit(a,b);
@@ -1591,7 +1640,7 @@ function planClick(relative,free) {
     return;
   }
   const system=tool==='dimension'?dimensionSystem():null;
-  const end=tool==='dimension'?dimensionPoint(p,f,tx.s,free,system):snapped(p,tx.s,free);
+  const end=tool==='dimension'?dimensionCursor(p,f,tx.s,free,system).point:snapped(p,tx.s,free);
   if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 000 a +1 000 000 mm.');return;}
   if(tool==='chimney') {chimneyClick(f,end);return;}
   if(tool==='stair') {
@@ -1674,7 +1723,8 @@ function updateCursor(p,free) {
           findSelection(world,tx.s))?'grab':'default';
     }
   }
-  else hover={point:tool==='dimension'?dimensionPoint(world,getFloor(),tx.s,free,dimensionSystem()):snapped(world,tx.s,free)};
+  else if(tool==='dimension') hover=dimensionCursor(world,getFloor(),tx.s,free,dimensionSystem());
+  else hover={point:snapped(world,tx.s,free)};
   requestDraw();
 }
 
