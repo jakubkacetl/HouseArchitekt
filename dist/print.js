@@ -91,20 +91,20 @@ function splitPaperText(context,text,maxWidth) {
   if(line) lines.push(line);
   return lines;
 }
-function queuePlanLabel(text,anchor,color,kind='network',route=null) {
+function queuePlanLabel(text,anchor,color,kind='network',placement=null) {
   if(!planAnnotations) return false;
-  planAnnotations.labels.push({text,anchor,color,kind,...route});
+  planAnnotations.labels.push({text,anchor,color,kind,...placement});
   return true;
 }
-function drawPlanLabels(context,w,h,{labels,occupied,routeBoxes}) {
+function drawPlanLabels(context,w,h,{labels,occupied,labelBoxes}) {
   const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w+3,b.x+b.w+3)-Math.max(a.x,b.x))*
     Math.max(0,Math.min(a.y+a.h+3,b.y+b.h+3)-Math.max(a.y,b.y));
   context.save();
   context.textAlign='left';
   context.textBaseline='middle';
   const priority=label=>label.position?0:label.kind==='route'?1:2;
-  for(const {text,anchor,color,kind,id,position,active} of labels.sort((a,b)=>priority(a)-priority(b))) {
-    if(routeBoxes && !position && (anchor.x<-24 || anchor.y<-24 || anchor.x>w+24 || anchor.y>h+24)) continue;
+  for(const {text,anchor,color,kind,id,position,active,lintelOpening,worldAnchor} of labels.sort((a,b)=>priority(a)-priority(b))) {
+    if(labelBoxes && !position && (anchor.x<-24 || anchor.y<-24 || anchor.x>w+24 || anchor.y>h+24)) continue;
     const font=kind==='room'?'600 15px system-ui':'600 13px system-ui';
     context.font=font;
     const lines=splitPaperText(context,text,Math.min(w*.30,285));
@@ -125,7 +125,7 @@ function drawPlanLabels(context,w,h,{labels,occupied,routeBoxes}) {
       }
     }
     occupied.push(box);
-    if(id) routeBoxes?.push({...box,id});
+    if(id) labelBoxes?.push({...box,id,lintelOpening,worldAnchor});
     const end=point(clamp(anchor.x,box.x,box.x+bw),clamp(anchor.y,box.y,box.y+bh));
     if(distance(anchor,end)>4) {
       context.strokeStyle=color;
