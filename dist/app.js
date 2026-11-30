@@ -45,6 +45,7 @@ const point = (x,y) => ({x,y});
 const distance = (a,b) => Math.hypot(b.x-a.x,b.y-a.y);
 const clamp = (v,min,max) => Math.min(max,Math.max(min,v));
 const round = (v,step=.01) => Number((Math.round(v/step)*step).toFixed(4));
+const minimumDimensionLength=.01,dimensionLengthTolerance=.00001;
 const labels = {wall:'Zeď',window:'Okno',door:'Dveře',dimension:'Kóta',stair:'Schodiště'};
 const storageKey = 'skica-domu-project-v1';
 
@@ -147,7 +148,8 @@ function validProject(p) {
     && (f.roomLabels===undefined || (Array.isArray(f.roomLabels) && f.roomLabels.length<=roomLabelLimit &&
       f.roomLabels.every(label=>label && unique(label.id) && validName(label.name) && validPoint(label.p))))
     && Array.isArray(f.walls) && f.walls.length<=600 && Array.isArray(f.dimensions) && f.dimensions.length<=600
-    && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) && distance(d.a,d.b)>=(d.system ? .00999 : .05) && finite(d.offset,-50,50) &&
+    && f.dimensions.every(d=>d && unique(d.id) && validPoint(d.a) && validPoint(d.b) &&
+      distance(d.a,d.b)>=minimumDimensionLength-dimensionLengthTolerance && finite(d.offset,-50,50) &&
       (d.system===undefined || Object.hasOwn(installationSystems,d.system)))
     && f.walls.every(w=>w && validPhase(w) && unique(w.id) && validPoint(w.a) && validPoint(w.b) && distance(w.a,w.b)>=.04999
       && (w.material===undefined || Object.hasOwn(wallMaterials,w.material)) &&
@@ -329,7 +331,7 @@ function renderProperties() {
   if (type==='beam') {renderBeamProperties(entity,f);return;}
   if (type==='ceilingGrid') {renderCeilingGridProperties(entity,f);return;}
   const networkDimension=type==='dimension' && entity.system;
-  const minimumLength=type==='stair' ? .1 : networkDimension ? .01 : .05;
+  const minimumLength=type==='stair'?.1:type==='dimension'?minimumDimensionLength:.05;
   let fields, note='';
   if (type==='wall' || type==='dimension' || type==='stair') {
     const length=distance(entity.a,entity.b);
@@ -700,7 +702,7 @@ const toolHints={
   heatExclusion:'Klikni na první roh výluky.',
   calibrateUnderlay:'Klikni na první bod známé vzdálenosti na podkladu.',
   moveUnderlay:'Klikni na výchozí bod podkladu.',
-  dimension:'Klikni na první bod kóty.'
+  dimension:'Klikni na první bod kóty nebo na líc stěny. Shift vypne přichycení, pravý klik ukončí kótování.'
 };
 function cancelDraft() {
   cancelElementDrag();
@@ -842,9 +844,9 @@ function controlHint() {
     'Přidej další roh. Trávník uzavřeš kliknutím na první roh, pravým kliknutím nebo klávesou Enter.':
     'Přidej další bod osy. Trasu dokončíš pravým kliknutím nebo klávesou Enter.';
   if (tool==='stair' && draft) return 'Klikni na horní konec schodiště. Cíl je nejbližší vyšší podlaží.';
-  if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty od měřených bodů.';
-  if (tool==='dimension' && draft) return 'Klikni na druhý měřený bod.';
-  if (tool==='dimension' && dimensionSystem()) return 'Klikni na značku, trasu, roh plochy nebo líc stěny. Shift vypne přichycení.';
+  if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty. Pravý klik ukončí kótování.';
+  if (tool==='dimension' && draft) return 'Klikni na druhý bod, u tloušťky stěny na protější líc. Pravý klik kótování ukončí.';
+  if (tool==='dimension' && dimensionSystem()) return 'Klikni na značku, trasu, roh plochy nebo líc stěny. Shift vypne přichycení, pravý klik ukončí kótování.';
   if(tool==='select' && workspaceMode==='networks' && networkLabelsVisible()) return 'Přetažením kódu trasy posuneš její značku. Kliknutím vybereš prvek.';
   return toolHints[tool];
 }
@@ -1424,19 +1426,20 @@ function snapped(p,scale,free) {
   }
   return point(round(p.x,.05),round(p.y,.05));
 }
-function networkDimensionPoint(p,f,scale,free,system) {
-  if(!free) {
-    const target=networkDimensionSnap(p,f,scale,system);
+function dimensionPoint(p,f,scale,free,system) {
+  if(!free && !draft?.b) {
+    const target=system?networkDimensionSnap(p,f,scale,system):null;
     if(target) return target;
     let snap=null,best=10/scale;
-    for(const w of [...f.walls,...fencesOn(f)]) {
+    const supports=system?f.walls.concat(fencesOn(f)):f.walls;
+    for(const w of supports.filter(phaseVisible)) {
       const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
       for(const side of [-1,1]) {
         const a=offsetPoint(w.a,normal,side*w.thickness/2),b=offsetPoint(w.b,normal,side*w.thickness/2);
         const projection=nearest(p,a,b);
         if(projection.d>=best) continue;
         const aligned=draft?.a?nearest(draft.a,a,b).offset:projection.offset;
-        const at=Math.abs(aligned-projection.offset)<best?aligned:projection.offset;
+        const at=Math.abs(aligned-projection.offset)<10/scale?aligned:projection.offset;
         best=projection.d;
         snap=offsetPoint(a,axis,at);
       }
@@ -1447,7 +1450,7 @@ function networkDimensionPoint(p,f,scale,free,system) {
 }
 function signedOffset(a,b,p) {
   const u=unit(a,b);
-  return clamp(round((p.y-a.y)*u.x-(p.x-a.x)*u.y,.05),-50,50);
+  return clamp(round((p.y-a.y)*u.x-(p.x-a.x)*u.y,.001),-50,50);
 }
 function candidate(p,scale) {
   const result=nearWall(p,scale);
@@ -1565,7 +1568,7 @@ function planClick(relative,free) {
     return;
   }
   const system=tool==='dimension'?dimensionSystem():null;
-  const end=system?networkDimensionPoint(p,f,tx.s,free,system):snapped(p,tx.s,free);
+  const end=tool==='dimension'?dimensionPoint(p,f,tx.s,free,system):snapped(p,tx.s,free);
   if(!validPoint(end)) {toast('Souřadnice musí být mezi −1 000 000 a +1 000 000 mm.');return;}
   if(tool==='chimney') {chimneyClick(f,end);return;}
   if(tool==='stair') {
@@ -1591,7 +1594,8 @@ function planClick(relative,free) {
     requestDraw();
     return;
   }
-  if(!draft.b && distance(draft.a,end)<(system ? .00999 : .04999)) return;
+  if(!draft.b && distance(draft.a,end)<
+    (tool==='dimension'?minimumDimensionLength-dimensionLengthTolerance:.04999)) return;
   if(tool==='beam') {
     if(distance(draft.a,end)<.09999) {toast('Trám musí mít délku alespoň 100 mm.');return;}
     beamDialog(f,{a:draft.a,b:end});
@@ -1647,7 +1651,7 @@ function updateCursor(p,free) {
           findSelection(world,tx.s))?'grab':'default';
     }
   }
-  else hover={point:tool==='dimension' && dimensionSystem()?networkDimensionPoint(world,getFloor(),tx.s,free,dimensionSystem()):snapped(world,tx.s,free)};
+  else hover={point:tool==='dimension'?dimensionPoint(world,getFloor(),tx.s,free,dimensionSystem()):snapped(world,tx.s,free)};
   requestDraw();
 }
 
@@ -1788,6 +1792,7 @@ plan.onpointerdown=e=>{
   if(e.button===2 && !e.altKey) {
     if(tool==='installation' && (draft?.points?.length??0)>=2) rightAction={kind:'finish'};
     else if(draft?.outdoorPoints) rightAction={kind:'finishOutdoor'};
+    else if(tool==='dimension') rightAction={kind:'cancelDimension'};
     else if(tool==='select') {
       const tx=planTransform(),world=tx.inverse(p);
       const visible=installationOn(getFloor()).filter(item=>networkVisible(item.system) && phaseVisible(item)).reverse();
@@ -1841,6 +1846,7 @@ function releasePlan(e,canceled=false) {
   if(!canceled && rightAction && e.button===2 && distance(p,start)<routeRightClickTolerance) {
     if(rightAction.kind==='finish') finishInstallationRoute();
     else if(rightAction.kind==='finishOutdoor') finishOutdoor();
+    else if(rightAction.kind==='cancelDimension') setTool('select');
     else insertRouteVertex(rightAction.route,rightAction.segment);
   } else if(!canceled && drag?.openingHandle?.kind==='swing' && !drag.changes && distance(p,start)<5) {
     cycleDoorSwing(drag.entity);
