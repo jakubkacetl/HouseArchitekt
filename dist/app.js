@@ -1066,7 +1066,20 @@ function line(a,b) {
   ctx.lineTo(b.x,b.y);
   ctx.stroke();
 }
-function dimension2d(d,tx,active=false,preview=false) {
+function measuredWallThickness(d,walls) {
+  // A wall thickness spans opposite faces at the same station along the wall.
+  const tolerance=.0015;
+  return walls.find(w=>{
+    const axis=unit(w.a,w.b),length=distance(w.a,w.b);
+    const a=delta2(w.a,d.a),b=delta2(w.a,d.b);
+    const alongA=a.x*axis.x+a.y*axis.y,alongB=b.x*axis.x+b.y*axis.y;
+    if(Math.abs(alongA-alongB)>tolerance || Math.min(alongA,alongB)<-tolerance ||
+      Math.max(alongA,alongB)>length+tolerance) return false;
+    const acrossA=axis.x*a.y-axis.y*a.x,acrossB=axis.x*b.y-axis.y*b.x,half=w.thickness/2;
+    return Math.abs(Math.min(acrossA,acrossB)+half)<=tolerance && Math.abs(Math.max(acrossA,acrossB)-half)<=tolerance;
+  });
+}
+function dimension2d(d,tx,active=false,preview=false,walls=[]) {
   const [a,b]=dimensionEnds(d).map(tx.p);
   if (distance(a,b)<.01) return;
   const u=unit(a,b), n=point(-u.y,u.x);
@@ -1085,20 +1098,30 @@ function dimension2d(d,tx,active=false,preview=false) {
   for (const p of [a,b]) line(offsetPoint(p,mark,-4),offsetPoint(p,mark,4));
   const length=distance(d.a,d.b);
   const label=lengthText(length);
-  const middle=point((a.x+b.x)/2,(a.y+b.y)/2);
-  const angle=Math.atan2(u.y,u.x);
+  let middle=point((a.x+b.x)/2,(a.y+b.y)/2),axis=u;
+  const wall=measuredWallThickness(d,walls);
+  const fontSize=wall?clamp(Math.floor(distance(a,b))-5,9,13):13;
+  const halfHeight=fontSize/2+2.5;
+  ctx.font='600 '+fontSize+'px system-ui';
+  const width=ctx.measureText(label).width;
+  if(wall) {
+    const start=tx.p(wall.a),end=tx.p(wall.b);
+    axis=unit(start,end);
+    const wallLength=distance(start,end),padding=Math.min(width/2+4,wallLength/2);
+    const offset=clamp(nearest(middle,start,end).offset,padding,wallLength-padding);
+    middle=offsetPoint(start,axis,offset);
+  }
+  const angle=Math.atan2(axis.y,axis.x);
   ctx.translate(middle.x,middle.y);
   ctx.rotate(angle>Math.PI/2?angle-Math.PI:angle< -Math.PI/2?angle+Math.PI:angle);
-  ctx.font='600 13px system-ui';
-  const width=ctx.measureText(label).width;
   if(planAnnotations) {
-    const halfX=Math.abs(Math.cos(angle))*(width/2+4)+Math.abs(Math.sin(angle))*9;
-    const halfY=Math.abs(Math.sin(angle))*(width/2+4)+Math.abs(Math.cos(angle))*9;
+    const halfX=Math.abs(Math.cos(angle))*(width/2+4)+Math.abs(Math.sin(angle))*halfHeight;
+    const halfY=Math.abs(Math.sin(angle))*(width/2+4)+Math.abs(Math.cos(angle))*halfHeight;
     planAnnotations.occupied.push({x:middle.x-halfX,y:middle.y-halfY,w:2*halfX,h:2*halfY});
   }
   const ink=ctx.fillStyle;
   ctx.fillStyle='#f8fbf9';
-  ctx.fillRect(-width/2-4,-9,width+8,18);
+  ctx.fillRect(-width/2-4,-halfHeight,width+8,2*halfHeight);
   ctx.fillStyle=ink;
   ctx.textAlign='center';
   ctx.textBaseline='middle';
@@ -1329,7 +1352,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   drawInstallations(f,tx,drag,chosen,interactive);
   for(const d of visibleDimensions(f)) {
     const shown=d===drag?.entity?{...d,...drag.changes}:d;
-    dimension2d(shown,tx,chosen?.id===d.id);
+    dimension2d(shown,tx,chosen?.id===d.id,false,walls);
   }
   if (chosen?.type==='wall') {
     const chosenWall=walls.find(w=>w.id===chosen.id);
@@ -1342,11 +1365,11 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   if (interactive) {
     if(activeOutdoor && tool==='select') drawOutdoorHandles(activeOutdoor,tx);
     drawReviewMarker(f,tx);
-    drawPlanDraft(tx);
+    drawPlanDraft(tx,walls);
   }
   return bar;
 }
-function drawPlanDraft(tx) {
+function drawPlanDraft(tx,walls) {
   if (!hover || tool==='select') return;
   if(isOutdoorTool(tool)) {drawOutdoorDraft(tx);return;}
   if (tool==='installation' && installationPoint(currentInstallationType())) return;
@@ -1390,8 +1413,8 @@ function drawPlanDraft(tx) {
   if(draft && ['moveUnderlay','calibrateUnderlay'].includes(tool)) line(tx.p(draft.a),end);
   if (draft && tool==='chimney') drawChimney({a:draft.a,b:hover.point,flues:1},tx,false,true);
   if (draft && tool==='dimension') {
-    if (draft.b) dimension2d({...draft,offset:signedOffset(draft.a,draft.b,hover.point)},tx,true,true);
-    else dimension2d({...draft,b:hover.point,offset:0},tx,true,true);
+    if (draft.b) dimension2d({...draft,offset:signedOffset(draft.a,draft.b,hover.point)},tx,true,true,walls);
+    else dimension2d({...draft,b:hover.point,offset:0},tx,true,true,walls);
   }
   ctx.beginPath();
   ctx.arc(end.x,end.y,4,0,Math.PI*2);
