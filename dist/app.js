@@ -277,7 +277,7 @@ function chooseFloor(f) {
 }
 function numberField(name,label,value,min,max,wide=false,step=.01) {
   return '<label class="field'+(wide?' wide':'')+'">'+label+'<input '+(value==null?'placeholder="Dle podlaží"':'required')+
-    ' type="number" step="'+step+'" name="'+name+'" value="'+(value==null?'':round(value,step))+'" min="'+min+'" max="'+max+'"></label>';
+    ' type="number" step="'+step+'" name="'+name+'" value="'+(value==null?'':step==='any'?value:round(value,step))+'" min="'+min+'" max="'+max+'"></label>';
 }
 function textField(name,label,value) {
   return '<label class="field wide">'+label+'<input required maxlength="80" name="'+name+'" value="'+escapeHtml(value)+'"></label>';
@@ -1289,9 +1289,13 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
       const shown=beam===drag?.entity && drag.changes?{...beam,...drag.changes}:beam;
       drawBeamLayout(shown,f,tx,chosen?.id===beam.id);
     }
-    for(const w of walls) for(const o of w.openings) for(const e of lintelsOn(o).filter(phaseVisible)) {
-      const [a,b]=lintelEnds(o,e,w);
-      drawStructure(e,a,b,tx,e.material,chosen?.id===o.id);
+    for(const w of walls) for(const o of w.openings) {
+      const entries=lintelsOn(o);
+      for(const [index,e] of entries.entries()) {
+        if(!phaseVisible(e)) continue;
+        const [a,b]=lintelEnds(o,e,w);
+        drawStructure(e,a,b,tx,e.material,chosen?.id===o.id,false,entries.length>1?index+1:null);
+      }
     }
   }
   for(const w of walls) if(w.material==='drywall' && w.sdkGrid) drawWallGrid(w,f,tx);
@@ -1913,7 +1917,9 @@ function floorWallMesh(faces,f) {
   for(const profile of profiles) {
     const {w}=profile;
     const parts=w.openings.flatMap(openingParts);
-    wallProfileSolids(profile,parts,wallHeight(w,f),addRegion);
+    const recesses=structuresVisible()?lintelRecesses(w):[];
+    wallProfileSolids(profile,parts,wallHeight(w,f),
+      (polygon,bottom,top)=>addWallAroundLintels(polygon,bottom,top,recesses,addRegion));
     wallOpeningMesh(faces,profile,f,parts);
   }
   for(const joint of joints) addRegion(joint.polygon,0,Math.min(...joint.walls.map(w=>wallHeight(w,f))));
@@ -1922,6 +1928,16 @@ function floorWallMesh(faces,f) {
     wallOuterFaces(faces,region,neighbors,material);
   }
   return joints;
+}
+function addWallAroundLintels(polygon,bottom,top,recesses,addRegion) {
+  const intersecting=recesses.filter(e=>e.bottom<top && e.top>bottom);
+  if(!intersecting.length) {addRegion(polygon,bottom,top);return;}
+  const levels=[...new Set([bottom,top,...intersecting.flatMap(e=>[Math.max(e.bottom,bottom),Math.min(e.top,top)])])].sort((a,b)=>a-b);
+  for(let i=1;i<levels.length;i++) {
+    const low=levels[i-1],high=levels[i],middle=(low+high)/2;
+    const holes=intersecting.filter(e=>e.bottom<middle && e.top>middle).map(e=>e.polygon);
+    for(const piece of cutSlab([polygon],holes)) addRegion(piece,low,high);
+  }
 }
 function wallOuterFaces(faces,region,neighbors,material) {
   const {polygon,bottom,top,index}=region,e=wallJoinTolerance;
