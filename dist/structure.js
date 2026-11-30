@@ -23,7 +23,7 @@ function validLintel(e) {
     (e.position===undefined?finite(e.bearingStart,0,10) && finite(e.bearingEnd,0,10):
       !!e.position && finite(e.position.start,-lintelPositionTolerance,3000) &&
       finite(e.position.length,.05,50+lintelPositionTolerance) && finite(e.position.bottom,0,30)) &&
-    finite(e.transverse,-5,5) &&
+    (e.bottomOffset===undefined || finite(e.bottomOffset,-30,0)) && finite(e.transverse,-5,5) &&
     (e.material==='concrete' || typeof e.profile==='string' && !!e.profile.trim() && e.profile.length<=40) &&
     (e.labelOffset===undefined || validPoint(e.labelOffset)) &&
     (e.labelHidden===undefined || typeof e.labelHidden==='boolean') &&
@@ -60,24 +60,21 @@ function lintelGroupsWithMembers(entries) {
 }
 function lintelPosition(o,e) {
   return e.position??{start:o.offset-o.width/2-e.bearingStart,
-    length:o.width+e.bearingStart+e.bearingEnd,bottom:o.sill+o.height};
+    length:o.width+e.bearingStart+e.bearingEnd,bottom:o.sill+o.height+(e.bottomOffset??0)};
 }
-function migrateLintelPositions(project) {
+function linkStoredLintels(project) {
   for(const f of project.floors) for(const w of f.walls) for(const o of w.openings) {
     for(const e of lintelsOn(o)) {
-      if(e.position) continue;
-      e.position=lintelPosition(o,e);
-      delete e.bearingStart;
-      delete e.bearingEnd;
+      if(!e.position) continue;
+      const {start,length,bottom}=e.position,openingTop=o.sill+o.height;
+      e.bearingStart=Math.round(clamp(o.offset-o.width/2-start,0,10)*1e9)/1e9;
+      e.bearingEnd=Math.round(clamp(start+length-o.offset-o.width/2,0,10)*1e9)/1e9;
+      // Older independently placed lintels can sit under a wall top with no space above the current opening.
+      if(openingTop+e.height>wallHeight(w,f)+lintelPositionTolerance) e.bottomOffset=bottom-openingTop;
+      delete e.position;
     }
   }
   return project;
-}
-function shiftOpeningAlongWall(o,delta) {
-  return {...o,offset:o.offset+delta,...(o.lintels?{lintels:o.lintels.map(e=>{
-    const position=lintelPosition(o,e);
-    return {...e,position:{...position,start:position.start+delta}};
-  })}:{})};
 }
 function lintelSpan(o,e) {
   const {start,length}=lintelPosition(o,e);
@@ -96,20 +93,19 @@ function lintelGeometryProblem(o,e,w,f) {
   const [start,end]=lintelSpan(o,e),eps=lintelPositionTolerance;
   if(start<-eps || end>distance(w.a,w.b)+eps) return 'Překlad přesahuje konec zdi.';
   if(Math.abs(e.transverse)+e.width/2>w.thickness/2+eps) return 'Překlad přesahuje líc zdi. Uprav šířku nebo příčné odsazení.';
-  if(lintelPosition(o,e).bottom+e.height>wallHeight(w,f)+eps) return 'Překlad přesahuje horní hranu zdi.';
+  const {bottom}=lintelPosition(o,e);
+  if(bottom<-eps || bottom+e.height>wallHeight(w,f)+eps) return 'Překlad přesahuje výšku zdi.';
   return '';
 }
 function lintelsShareWallSpace(a,b) {
   const first=phaseOf(a),second=phaseOf(b);
   return first===second || first==='existing' || second==='existing';
 }
-function lintelsOverlap(a,b) {
+function lintelsOverlap(o,a,b) {
   if(!lintelsShareWallSpace(a,b) || Math.abs(a.transverse-b.transverse)>=(a.width+b.width)/2-lintelPositionTolerance) return false;
-  if(!a.position || !b.position) return true;
-  return Math.min(a.position.start+a.position.length,b.position.start+b.position.length)>
-    Math.max(a.position.start,b.position.start)+lintelPositionTolerance &&
-    Math.min(a.position.bottom+a.height,b.position.bottom+b.height)>
-    Math.max(a.position.bottom,b.position.bottom)+lintelPositionTolerance;
+  const first=lintelPosition(o,a),second=lintelPosition(o,b);
+  return Math.min(first.bottom+a.height,second.bottom+b.height)>
+    Math.max(first.bottom,second.bottom)+lintelPositionTolerance;
 }
 function lintelSidePosition(source,entries,thickness) {
   const half=source.width/2,limit=thickness/2;
@@ -151,7 +147,7 @@ function duplicateLintel(o,w,f,source) {
   });
   if(positions) toast('Kopie je vložená. Překlady byly rozloženy vedle sebe v tloušťce zdi.');
 }
-function lintelCrossSection(entries,w,selected=-1,notes={}) {
+function lintelCrossSection(o,entries,w,selected=-1,notes={}) {
   const half=w.thickness/2;
   const scale=240/w.thickness;
   const x=value=>120+Math.round(value*scale*100)/100;
@@ -169,7 +165,7 @@ function lintelCrossSection(entries,w,selected=-1,notes={}) {
   const memberShapes=entries.map((e,i)=>{
     const start=Math.max(-half,e.transverse-e.width/2),end=Math.min(half,e.transverse+e.width/2);
     if(end<=start || !Number.isFinite(start+end)) return '';
-    const overlap=entries.some(other=>other!==e && lintelsOverlap(e,other));
+    const overlap=entries.some(other=>other!==e && lintelsOverlap(o,e,other));
     const classes=[overlap?'lintel-overlap':'',selected===i?'lintel-selected':''].join(' ');
     return '<g class="'+classes+'" data-lintel-position="'+i+'"><title>Překlad '+(i+1)+' · odsazení '+
       lintelPositionMillimeters(e.transverse)+' mm</title><rect x="'+x(start)+'" y="7" width="'+(x(end)-x(start))+
@@ -206,7 +202,7 @@ function lintelLayoutDialog(o,w,f) {
       for(const [i,e] of shown.entries()) {
         const error=lintelGeometryProblem(o,e,w,f);
         if(error) return 'Překlad '+(i+1)+'. '+error;
-        if(shown.slice(0,i).some(other=>lintelsOverlap(e,other))) return 'Překlad '+(i+1)+' se překrývá s jiným překladem.';
+        if(shown.slice(0,i).some(other=>lintelsOverlap(o,e,other))) return 'Překlad '+(i+1)+' se překrývá s jiným překladem.';
       }
       commit(()=>entries.forEach((e,i)=>{e.transverse=shown[i].transverse;}));
     });
@@ -215,7 +211,7 @@ function lintelLayoutDialog(o,w,f) {
   const leftFace=$('lintelAtLeftFace'),rightFace=$('lintelAtRightFace');
   let selected=0,drag=null;
   const preview=()=>{
-    previewElement.innerHTML=lintelCrossSection(shown,w,selected,o.lintelCouplingNotes);
+    previewElement.innerHTML=lintelCrossSection(o,shown,w,selected,o.lintelCouplingNotes);
     if(positionPicker) positionPicker.value=selected;
     leftFace.disabled=rightFace.disabled=entries[selected].width>w.thickness+lintelPositionTolerance;
   };
@@ -294,8 +290,7 @@ function lintelBearingSides(w) {
 }
 function lintelDialog(o,w,f,existing=null) {
   if(!existing && lintelsOn(o).length>=lintelLimit) {toast('Otvor už má 12 překladů.');return;}
-  const original=existing??{material:'steel',width:null,height:null,transverse:0,phase:phaseOf(o)};
-  const position=existing?lintelPosition(o,existing):null;
+  const original=existing??{material:'steel',width:null,height:null,bearingStart:0,bearingEnd:0,transverse:0,phase:phaseOf(o)};
   const material='<label class="field wide">Materiál<select name="material">'+
     Object.entries(lintelMaterials).map(([key,label])=>'<option value="'+key+'"'+(key===original.material?' selected':'')+'>'+label+'</option>').join('')+
     '</select></label>';
@@ -303,19 +298,8 @@ function lintelDialog(o,w,f,existing=null) {
   const mmField=(key,label,min,max,wide=false)=>numberField(key,label+' (mm)',
     original[key]==null?null:structureMillimeters(original[key]),min,max,wide,1).replace('placeholder="Dle podlaží"','required');
   const bearingSides=lintelBearingSides(w);
-  const bearings=position?{
-    bearingStart:clamp(o.offset-o.width/2-position.start,0,10),
-    bearingEnd:clamp(position.start+position.length-o.offset-o.width/2,0,10)
-  }:{bearingStart:0,bearingEnd:0};
-  const bearingFields=bearingSides.map(({key,label})=>lengthField(key,label,bearings[key],0,10)).join('');
-  const positionFields=position?
-    lengthField('start','Začátek překladu od začátku zdi',Math.max(0,position.start),0,distance(w.a,w.b),true)+
-    lengthField('length','Délka překladu',position.length,.05,50,true)+
-    lengthField('bottom','Spodní hrana překladu od podlahy',position.bottom,0,30,true)+
-    '<label class="toolbar-check wide"><input type="checkbox" name="fromOpening">Nastavit polohu podle přesahů od otvoru</label>'+
-    '<div class="field-grid wide" id="lintelBearingFields" hidden>'+bearingFields+'</div>':bearingFields;
   const fields=material+profile+mmField('width','Šířka překladu',10,5000)+mmField('height','Výška překladu',10,5000)+
-    positionFields+
+    bearingSides.map(({key,label})=>mmField(key,label,0,10000)).join('')+
     numberField('transverse','Příčné odsazení od osy zdi (mm)',lintelPositionMillimeters(original.transverse),-5000,5000,true,'any')+
     phaseFields(original);
   const remove=existing?'<div class="form-actions"><button class="danger" type="button" id="removeLintel">Smazat překlad</button></div>':'';
@@ -323,24 +307,18 @@ function lintelDialog(o,w,f,existing=null) {
     (existing.labelHidden?'':' checked')+'>Zobrazit popisek překladu</label>'+
     (existing.labelOffset?'<label class="toolbar-check"><input type="checkbox" name="resetLabel">Obnovit automatickou polohu popisku</label>':''):'';
   openDialog(existing?'Upravit překlad':'Přidat překlad nad otvor',grid(fields)+
-    (existing?'<p class="form-note">Začátek a výška překladu jsou nezávislé na poloze otvoru. Příčné odsazení 0 mm umístí překlad na osu zdi.</p>':
-      '<p class="form-note" id="lintelLength"></p><p class="form-note">Při vložení se přesahy měří od krajů otvoru. Příčné odsazení 0 mm umístí překlad na osu zdi.</p>')+
+    '<p class="form-note" id="lintelLength"></p><p class="form-note">Přesahy se měří od krajů stavebního otvoru podle stran v půdorysu. Příčné odsazení mění polohu překladu v tloušťce zdi. Při 0 mm je překlad uprostřed zdi.</p>'+
     labelSettings+remove,'Uložit',data=>{
       const n=key=>Number(data.get(key))/1000;
-      const placed=!existing || data.has('fromOpening')?
-        lintelPosition(o,{bearingStart:n('bearingStart'),bearingEnd:n('bearingEnd')}):
-        {start:n('start'),length:n('length')};
-      if(existing) placed.bottom=n('bottom');
       const e={material:data.get('material'),width:n('width'),height:n('height'),
-        position:placed,transverse:n('transverse'),phase:data.get('phase')};
+        bearingStart:n('bearingStart'),bearingEnd:n('bearingEnd'),transverse:n('transverse'),phase:data.get('phase')};
+      if(existing?.bottomOffset!==undefined) e.bottomOffset=existing.bottomOffset;
       if(e.material==='steel') e.profile=data.get('profile')?.trim()??'';
       if(!validLintel(e)) return 'Zkontroluj rozměry a typ ocelového profilu.';
       const error=lintelGeometryProblem(o,e,w,f);
       if(error) return error;
-      const changed=!existing || existing.width!==e.width || existing.height!==e.height ||
-        existing.transverse!==e.transverse || phaseOf(existing)!==e.phase ||
-        Object.keys(e.position).some(key=>e.position[key]!==position[key]);
-      if(changed && lintelsOn(o).some(other=>other!==existing && lintelsOverlap(e,other))) {
+      const changed=!existing || existing.width!==e.width || existing.transverse!==e.transverse || phaseOf(existing)!==e.phase;
+      if(changed && lintelsOn(o).some(other=>other!==existing && lintelsOverlap(o,e,other))) {
         return 'Překlady se překrývají. Uprav příčné odsazení.';
       }
       commit(()=>{
@@ -359,24 +337,12 @@ function lintelDialog(o,w,f,existing=null) {
     const steel=materialField.value==='steel';
     profileField.closest('label').hidden=!steel;
     profileField.required=steel;
-    if(existing) {
-      const byOpening=$('dialogForm').elements.namedItem('fromOpening').checked;
-      const bearings=$('lintelBearingFields');
-      bearings.hidden=!byOpening;
-      for(const field of bearings.querySelectorAll('input')) field.disabled=!byOpening;
-      for(const key of ['start','length']) {
-        const field=$('dialogForm').elements.namedItem(key);
-        field.disabled=field.closest('label').hidden=byOpening;
-      }
-      return;
-    }
     const openingWidth=structureMillimeters(o.width);
     const [first,second]=bearingSides.map(({key})=>Number($('dialogFields').querySelector('[name="'+key+'"]').value));
     $('lintelLength').textContent='Celková délka '+(first+openingWidth+second)+' mm ('+
       first+' + '+openingWidth+' + '+second+' mm).';
   };
   materialField.onchange=update;
-  if(existing) $('dialogForm').elements.namedItem('fromOpening').onchange=update;
   for(const field of $('dialogFields').querySelectorAll('[name^="bearing"]')) field.oninput=update;
   update();
   if(existing) $('removeLintel').onclick=()=>{
@@ -442,7 +408,7 @@ function lintelCouplingDialog(o,w) {
       for(const control of field.querySelectorAll('input,textarea')) control.disabled=field.hidden;
       activeNotes[group]=input.value.trim();
     }
-    $('lintelCouplingPreview').innerHTML=lintelCrossSection(shown,w,-1,activeNotes);
+    $('lintelCouplingPreview').innerHTML=lintelCrossSection(o,shown,w,-1,activeNotes);
   };
   selects.forEach(select=>{select.onchange=update;});
   noteFields.forEach(field=>{field.querySelector('textarea').oninput=update;});
@@ -454,8 +420,8 @@ function renderLintelControls(o,w,f) {
   const properties=$('properties');
   properties.insertAdjacentHTML('beforeend','<div class="opening-lintels"><h3>Překlady nad otvorem'+
     (entries.length?' ('+entries.length+')':'')+'</h3>'+
-    (entries.length?lintelCrossSection(entries,w,-1,o.lintelCouplingNotes):'')+
-    (entries.length?'<p class="lintel-label-help">Modrý čtverec u zdi posouvá příslušný překlad podél zdi. Popisek můžeš přetáhnout zvlášť.</p>':'')+
+    (entries.length?lintelCrossSection(o,entries,w,-1,o.lintelCouplingNotes):'')+
+    (entries.length?'<p class="lintel-label-help">Překlady se posouvají s otvorem. Popisek přetáhneš v půdorysu nástrojem Výběr.</p>':'')+
     lintelGroupsWithMembers(entries).map(({group,members})=>{
       const note=lintelCouplingNote(o,group),count=o.lintelRodCounts?.[group];
       const details=count?[count+'× závitová tyč',note]:[note];
@@ -663,46 +629,6 @@ function drawLintelCouplings(o,w,entries,tx,isPrint) {
     const details=[count?count+'× závitová tyč':'',lintelCouplingNote(o,group)].filter(Boolean);
     if(isPrint && details.length) queuePlanLabel('Spřažení S'+group+' · '+details.join(' · '),tx.p(offsetPoint(w.a,axis,middle)),color);
   }
-}
-function lintelPlanHandles(o,w,tx) {
-  const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
-  let negative=0,positive=0;
-  return lintelsOn(o).flatMap(e=>{
-    if(!phaseVisible(e)) return [];
-    const {start,length}=lintelPosition(o,e);
-    const base=offsetPoint(w.a,axis,start+length/2),side=e.transverse<0?-1:1;
-    const index=side<0?negative++:positive++;
-    const anchor=tx.p(offsetPoint(base,normal,e.transverse)),face=tx.p(offsetPoint(base,normal,side*w.thickness/2));
-    return [{e,anchor,center:offsetPoint(face,normal,side*(15+index*14))}];
-  });
-}
-function lintelHandleAt(p,tx) {
-  if(!structuresVisible() || !['window','door'].includes(selection?.type)) return null;
-  const current=selected();
-  if(!current) return null;
-  return lintelPlanHandles(current.entity,current.w,tx).find(({center})=>distance(p,center)<=8)?.e??null;
-}
-function drawLintelHandles(o,w,tx,active) {
-  ctx.save();
-  ctx.lineWidth=1;
-  for(const {e,anchor,center} of lintelPlanHandles(o,w,tx)) {
-    const {x,y}=center;
-    ctx.strokeStyle='#315874';
-    line(anchor,center);
-    ctx.fillStyle=active===e.id?'#163c57':'#315874';
-    ctx.fillRect(x-5,y-5,10,10);
-    ctx.strokeStyle='#fff';
-    ctx.strokeRect(x-5,y-5,10,10);
-  }
-  ctx.restore();
-}
-function moveLintelAlongWall(e,o,w,delta) {
-  const position=lintelPosition(o,e);
-  const start=clamp(round(position.start+delta,.001),0,Math.max(0,distance(w.a,w.b)-position.length));
-  const changes={position:{...position,start}};
-  const blocked=lintelsOn(o).some(other=>other!==e && lintelsOverlap({...e,...changes},other))?
-    'Překlad se na této pozici překrývá s jiným překladem.':'';
-  return {changes:blocked?{}:changes,moved:!blocked && Math.abs(start-position.start)>1e-8,blocked};
 }
 function lintelRecesses(w) {
   return w.openings.flatMap(o=>lintelsOn(o).filter(phaseVisible).map(e=>{

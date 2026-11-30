@@ -189,8 +189,9 @@ function resizeOpening(o,w,f,kind,dx,dy) {
   const edge=o.offset+side*o.width/2,opposite=o.offset-side*o.width/2;
   const min=isAssembly(windowVariant(o))?o.doorWidth+.10:.05;
   const length=distance(w.a,w.b);
-  const lower=side<0?Math.max(0,opposite-30):opposite+min;
-  const upper=side<0?opposite-min:Math.min(length,opposite+30);
+  const [start,end]=openingSpanWithLintels(o);
+  const lower=side<0?Math.max(edge-start,opposite-30):opposite+min;
+  const upper=side<0?opposite-min:Math.min(length-(end-edge),opposite+30);
   const desired=clamp(edge+round(dx*axis.x+dy*axis.y,.001),Math.min(lower,edge),Math.max(upper,edge));
   const changesAt=at=>({width:Math.abs(at-opposite),offset:(at+opposite)/2});
   const parts=openingParts(o),shifted=openingParts({...o,...changesAt(edge+side)});
@@ -231,7 +232,7 @@ function splitWall(f,w,offset) {
   }
   const junction=offsetPoint(w.a,unit(w.a,w.b),offset);
   const first=w.openings.filter(o=>o.offset<offset);
-  const second=w.openings.filter(o=>o.offset>=offset).map(o=>shiftOpeningAlongWall(o,-offset));
+  const second=w.openings.filter(o=>o.offset>=offset).map(o=>({...o,offset:o.offset-offset}));
   commit(()=>{
     const next={...w,id:uid(),a:junction,openings:second};
     const index=f.walls.indexOf(w);
@@ -293,7 +294,7 @@ function wallLengthDrag(w,end,dx,dy) {
   }
   const delta=clamp(shift,min,max);
   const changes={[end]:offsetPoint(p,axis,delta)};
-  if(end==='a') changes.openings=w.openings.map(o=>shiftOpeningAlongWall(o,-delta));
+  if(end==='a') changes.openings=w.openings.map(o=>({...o,offset:o.offset-delta}));
   return {changes,moved:Math.abs(delta)>1e-8};
 }
 function stairHandles(stair,tx) {
