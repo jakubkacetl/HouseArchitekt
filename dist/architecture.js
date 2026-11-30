@@ -231,7 +231,7 @@ function splitWall(f,w,offset) {
   }
   const junction=offsetPoint(w.a,unit(w.a,w.b),offset);
   const first=w.openings.filter(o=>o.offset<offset);
-  const second=w.openings.filter(o=>o.offset>=offset).map(o=>({...o,offset:o.offset-offset}));
+  const second=w.openings.filter(o=>o.offset>=offset).map(o=>shiftOpeningAlongWall(o,-offset));
   commit(()=>{
     const next={...w,id:uid(),a:junction,openings:second};
     const index=f.walls.indexOf(w);
@@ -293,7 +293,7 @@ function wallLengthDrag(w,end,dx,dy) {
   }
   const delta=clamp(shift,min,max);
   const changes={[end]:offsetPoint(p,axis,delta)};
-  if(end==='a') changes.openings=w.openings.map(o=>({...o,offset:o.offset-delta}));
+  if(end==='a') changes.openings=w.openings.map(o=>shiftOpeningAlongWall(o,-delta));
   return {changes,moved:Math.abs(delta)>1e-8};
 }
 function stairHandles(stair,tx) {

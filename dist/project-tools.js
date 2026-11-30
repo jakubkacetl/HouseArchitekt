@@ -34,7 +34,7 @@ async function initWorkspaceStorage() {
     });
     const id=localStorage.getItem(activeProjectKey),saved=id?await projectRecords('readonly',store=>store.get(id)):null;
     projectSlot=saved?.id??uid();
-    if(saved && validProject(saved.project)) project=saved.project;
+    if(saved && validProject(saved.project)) project=migrateLintelPositions(saved.project);
     localStorage.setItem(activeProjectKey,projectSlot);
   } catch {projectDb=null;}
   await saveProjectSlot();
@@ -43,6 +43,7 @@ async function initWorkspaceStorage() {
   refresh();
 }
 function openSavedProject(next,id=uid()) {
+  migrateLintelPositions(next);
   if(!projectDb) {replaceProject(next);return;}
   projectSlot=id;
   try {localStorage.setItem(activeProjectKey,id);} catch {}
