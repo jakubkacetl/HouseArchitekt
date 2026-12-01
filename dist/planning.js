@@ -194,12 +194,12 @@ function drawRoomHeating(e,f,tx,active) {
     for(const lead of loop.leads) {draw(lead.map(([x,y])=>point(x,y)));ctx.stroke();}
     ctx.setLineDash([]);
   }
-  if(networkLabelsVisible()) {
+  if(planLabelsVisible('heatingAreas')) {
     const {x,y}=tx.p(e.roomAnchor);
     ctx.font='600 11px system-ui';
     ctx.fillStyle='#075a51';
     const text=layout.error?'Upravit topnou zónu':layout.loops.length+' smyček · '+roomAreaText(layout.area);
-    if(!queuePlanLabel([e.name,text].filter(Boolean).join(' · '),point(x,y),'#075a51')) ctx.fillText(text,x+8,y+16);
+    if(!queuePlanLabel('heatingAreas',[e.name,text].filter(Boolean).join(' · '),point(x,y),'#075a51')) ctx.fillText(text,x+8,y+16);
   }
   ctx.restore();
 }

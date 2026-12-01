@@ -1086,7 +1086,7 @@ function drawInstallationArea(e,tx,active,preview=false,floor=null) {
     }
     const label=r.error?'Upravit smyčky':(e.name?e.name+' · ':'')+r.loops.length+' '+(r.loops.length===1?'smyčka':r.loops.length<=4?'smyčky':'smyček');
     const labelColor=r.error?'#9a331e':'#075a51';
-    if(networkLabelsVisible() && !queuePlanLabel(label,point(a.x+6,a.y+6),labelColor) && width>55 && height>19) {
+    if(!queuePlanLabel('heatingAreas',label,point(a.x+6,a.y+6),labelColor) && width>55 && height>19) {
       ctx.fillStyle='#f7faf8ee';
       ctx.font='600 11px system-ui';
       ctx.textBaseline='top';
@@ -1191,9 +1191,9 @@ function drawInstallationRoute(e,tx,active,preview=false) {
   }
   const reference=planAnnotations?.routeReferences.get(e.id);
   const label=reference?.code??installationRouteLabel(e);
-  const placement=networkLabelsVisible() && label && !preview?routeLabelPlacement(points):null;
+  const placement=planLabelsVisible('routes') && label && !preview?routeLabelPlacement(points):null;
   const badge=reference?{id:e.id,position:e.labelPosition?tx.p(e.labelPosition):null,active}:null;
-  if(placement && !queuePlanLabel(label,placement.center,color,reference?'route':'network',badge)) {
+  if(placement && !queuePlanLabel('routes',label,placement.center,color,reference?'route':'network',badge)) {
     const scale=markerScale(tx.zoom);
     ctx.translate(placement.center.x,placement.center.y);
     ctx.rotate(placement.angle);
@@ -1247,7 +1247,7 @@ function drawInstallationPoint(e,tx,active) {
     ctx.restore();
   }
   const label=[e.name,...installationDrawingLabels(e)].filter(Boolean).join(' · ');
-  if(networkLabelsVisible() && label && !queuePlanLabel(label,p,color)) {
+  if(label && !queuePlanLabel('devices',label,p,color)) {
     ctx.fillStyle=color;
     ctx.font='600 '+11*scale+'px system-ui';
     ctx.textAlign='left';

@@ -91,7 +91,8 @@ function splitPaperText(context,text,maxWidth) {
   if(line) lines.push(line);
   return lines;
 }
-function queuePlanLabel(text,anchor,color,kind='network',placement=null) {
+function queuePlanLabel(category,text,anchor,color,kind='network',placement=null) {
+  if(!planLabelsVisible(category)) return true;
   if(!planAnnotations) return false;
   planAnnotations.labels.push({text,anchor,color,kind,...placement});
   return true;
@@ -283,11 +284,13 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   const installations=(isModel?modelScene.installations:installationOn(f)).filter(e=>networkVisible(e.system) && phaseVisible(e));
   const present=new Set(installations.map(e=>e.system+'.'+e.type));
   const symbols=installationLegendEntries().filter(e=>present.has(e.system+'.'+e.type));
-  const routeReferences=compactRoutes && !isModel && networkLabelsVisible()?routeReferencesOn(f):new Map();
+  const routeReferences=compactRoutes && !isModel && planLabelsVisible('routes')?routeReferencesOn(f):new Map();
   if(completeDrawingPrint && routeReferences.size) addPaperRouteConnections(f,routeReferences);
   const legend=[...routeReferences.values(),...symbols];
   const bounds=isModel?null:bounds2(f,{doorSwing:true});
-  const layout=selectPaper(format,bounds,legend.length>0,isModel,denominator,networkLabelsVisible()?installations.length:0);
+  const labelCategory={route:'routes',point:'devices',area:'heatingAreas'};
+  const labelCount=installations.filter(e=>planLabelsVisible(labelCategory[installationType(e)[1]])).length;
+  const layout=selectPaper(format,bounds,legend.length>0,isModel,denominator,labelCount);
   const {density,artW,artTop,artH}=layout;
   if(bounds && denominator && !planFits(bounds,layout,denominator)) {
     throw new Error('Výkres „'+f.name+' · '+viewLabel+'“ se v měřítku 1 : '+denominator+' na list '+layout.format+' nevejde.');

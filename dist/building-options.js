@@ -277,7 +277,7 @@ function drawCeilingGrid(e,f,tx,active) {
   const anchor=tx.p(e.roomAnchor);
   ctx.fillRect(anchor.x-3,anchor.y-3,6,6);
   ctx.restore();
-  queuePlanLabel('SDK podhled',anchor,active?'#087059':'#506992');
+  queuePlanLabel('ceilingGrid','SDK podhled',anchor,active?'#087059':'#506992');
 }
 
 function validWallGrid(e) {

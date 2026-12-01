@@ -589,7 +589,7 @@ function drawBeamLayout(e,f,tx,active) {
       ctx.fillRect(anchor.x-3,anchor.y-3,6,6);
       ctx.restore();
     }
-    queuePlanLabel('Trámy · '+beamSection(e)+' · osově '+structureMillimeters(e.spacing)+' mm',anchor,active?'#087059':'#805c3e');
+    queuePlanLabel('beams','Trámy · '+beamSection(e)+' · osově '+structureMillimeters(e.spacing)+' mm',anchor,active?'#087059':'#805c3e');
   }
 }
 function lintelEnds(o,e,w) {
@@ -627,7 +627,7 @@ function drawLintelCouplings(o,w,entries,tx,isPrint) {
     }
     ctx.restore();
     const details=[count?count+'× závitová tyč':'',lintelCouplingNote(o,group)].filter(Boolean);
-    if(isPrint && details.length) queuePlanLabel('Spřažení S'+group+' · '+details.join(' · '),tx.p(offsetPoint(w.a,axis,middle)),color);
+    if(isPrint && details.length) queuePlanLabel('lintels','Spřažení S'+group+' · '+details.join(' · '),tx.p(offsetPoint(w.a,axis,middle)),color);
   }
 }
 function lintelRecesses(w) {
@@ -661,7 +661,7 @@ function drawStructure(e,a,b,tx,kind,active=false,preview=false,lintel=null) {
       (e.coupling===undefined?'':' · '+lintelCouplingLabel(e));
     const position=e.labelOffset?tx.p(lintelLabelPosition(middle,e.labelOffset)):null;
     const placement=lintel?{position,active,...(lintel.opening?{id:e.id,lintelOpening:lintel.opening,worldAnchor:middle}:null)}:null;
-    queuePlanLabel(label,tx.p(middle),color,'network',placement);
+    queuePlanLabel(isBeam?'beams':'lintels',label,tx.p(middle),color,'network',placement);
   }
   ctx.restore();
 }

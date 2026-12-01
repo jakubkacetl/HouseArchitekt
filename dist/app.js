@@ -722,9 +722,19 @@ function readDrawingLayers() {
 }
 const drawingLayers=readDrawingLayers();
 const dimensionsVisible=()=>completeDrawingPrint || $('showDimensions').checked;
-const networkLabelsVisible=()=>completeDrawingPrint || $('showNetworkLabels').checked;
+const planLabelKey=category=>'labels.'+category;
+const planLabelsVisible=category=>completeDrawingPrint || drawingLayers[planLabelKey(category)]!==false;
 const ceilingGridsVisible=()=>$('showCeilingGrid').checked && (printProfession===null || printProfession==='building');
-$('showNetworkLabels').checked=drawingLayers.networkLabels!==false;
+for(const input of $('planLabels').querySelectorAll('[data-plan-label]')) {
+  const category=input.dataset.planLabel,key=planLabelKey(category);
+  const oldNetworkCategory=['routes','devices','heatingAreas'].includes(category);
+  drawingLayers[key]??=!oldNetworkCategory || drawingLayers.networkLabels!==false;
+  input.checked=planLabelsVisible(category);
+  input.onchange=()=>{
+    changeDrawingLayer(key,input);
+    $('hint').textContent=controlHint();
+  };
+}
 const dimensionSystem=()=>workspaceMode==='networks'?activeNetworkSystem:null;
 const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>printProfession===null
   ?!d.system || networkVisible(d.system):['building','floorPlan','structure'].includes(printProfession)?!d.system:d.system && networkVisible(d.system)):[];
@@ -774,11 +784,7 @@ for(const [id,mode] of Object.entries(workspaceModes)) $(id).onclick=()=>{
   refreshControls();
   $(id).closest('.left').scrollTop=0;
 };
-$('showNetworkLabels').onchange=event=>{
-  changeDrawingLayer('networkLabels',event.currentTarget);
-  $('hint').textContent=controlHint();
-};
-const toolbarDropdowns=[$('installationVisibility'),$('routeLegendDropdown')];
+const toolbarDropdowns=[$('installationVisibility'),$('routeLegendDropdown'),$('planLabels')];
 const buildingToolOptions=$('buildingToolOptions');
 const buildingToolGroups=Array.from(buildingToolOptions.querySelectorAll('[data-tools-for]'));
 const toolButtons=document.querySelectorAll('#tools [data-tool], #buildingToolOptions [data-tool]');
@@ -847,7 +853,7 @@ function controlHint() {
   if (tool==='dimension' && draft?.b) return 'Kliknutím urči odsazení kóty. Pravý klik ukončí kótování.';
   if (tool==='dimension' && draft) return 'Klikni na druhý bod, u tloušťky stěny na protější líc. Shift vypne přichycení, pravý klik ukončí kótování.';
   if (tool==='dimension' && dimensionSystem()) return 'Klikni na první bod kóty. Bod se přichytí ke značce, trase nebo stavebnímu prvku v blízkosti. Shift vypne přichycení, pravý klik ukončí kótování.';
-  if(tool==='select' && workspaceMode==='networks' && networkLabelsVisible()) return 'Přetažením kódu trasy posuneš její značku. Kliknutím vybereš prvek.';
+  if(tool==='select' && workspaceMode==='networks' && planLabelsVisible('routes')) return 'Přetažením kódu trasy posuneš její značku. Kliknutím vybereš prvek.';
   return toolHints[tool];
 }
 function refreshBuildingToolOptions(modelMode) {
@@ -936,7 +942,7 @@ function bounds2(f,{doorSwing=false}={}) {
   for(const w of f.walls.filter(phaseVisible)) {
     const lw=w.thickness/2;
     for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
-    if(structuresVisible()) for(const o of w.openings.filter(phaseVisible)) {
+    if(structuresVisible() && planLabelsVisible('lintels')) for(const o of w.openings.filter(phaseVisible)) {
       for(const e of lintelsOn(o)) {
         if(!e.labelOffset || e.labelHidden || !phaseVisible(e)) continue;
         const [a,b]=lintelEnds(o,e,w);
@@ -960,11 +966,11 @@ function bounds2(f,{doorSwing=false}={}) {
   for(const d of visibleDimensions(f)) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
   for (const c of chimneysOn(f)) points.push(c.a,c.b);
-  for (const label of roomLabelsOn(f)) points.push(label.p);
+  if(planLabelsVisible('rooms')) for(const label of roomLabelsOn(f)) points.push(label.p);
   for (const e of installationOn(f)) {
     if(!networkVisible(e.system) || !phaseVisible(e)) continue;
     points.push(...installationBounds(e,f));
-    if(networkLabelsVisible() && e.labelPosition) points.push(e.labelPosition);
+    if(planLabelsVisible('routes') && e.labelPosition) points.push(e.labelPosition);
   }
   for(const {e,floor,end,target} of projectRouteLinks(project.floors)) {
     if(!networkVisible(e.system) || !phaseVisible(e) || !phaseVisible(target.e) || f.z<floor.z || f.z>target.floor.z) continue;
@@ -1260,7 +1266,7 @@ let planLabelFloor=null;
 function planLabelAt(p) {
   if(planLabelFloor!==getFloor()) return null;
   return planLabelHitboxes.findLast(({x,y,w,h,lintelOpening})=>
-    (lintelOpening?structuresVisible():networkLabelsVisible()) && p.x>=x && p.x<=x+w && p.y>=y && p.y<=y+h)??null;
+    (lintelOpening?structuresVisible() && planLabelsVisible('lintels'):planLabelsVisible('routes')) && p.x>=x && p.x<=x+w && p.y>=y && p.y<=y+h)??null;
 }
 function drawPlan() {
   const {w,h}=sizeCanvas(plan,ctx),tx=planTransform(),f=getFloor();
@@ -1268,7 +1274,7 @@ function drawPlan() {
   planLabelHitboxes=[];
   planLabelFloor=f;
   const annotations={labels:[],occupied:[],labelBoxes:planLabelHitboxes,
-    routeReferences:networkLabelsVisible()?routeReferencesOn(f):new Map()};
+    routeReferences:planLabelsVisible('routes')?routeReferencesOn(f):new Map()};
   planAnnotations=annotations;
   let bar;
   try {
@@ -1535,7 +1541,7 @@ function candidate(p,scale) {
 function findSelection(p,scale) {
   const f=getFloor();
   if(wallEndAt(f,p,scale)) return selection;
-  const room=workspaceMode==='networks'?null:hitRoomLabel(p,scale,f);
+  const room=workspaceMode!=='networks' && planLabelsVisible('rooms')?hitRoomLabel(p,scale,f):null;
   if(room) return {type:'room',id:room.id};
   if(workspaceMode!=='networks' && ceilingGridsVisible()) {
     const grid=ceilingGridsOn(f).find(e=>distance(e.roomAnchor,p)<=12/scale);

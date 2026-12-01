@@ -220,9 +220,9 @@ function drawOutdoor(e,tx,active=false,blocked=false) {
   }
   ctx.fill();
   if(e.kind==='lawn') ctx.stroke();
-  if(!active) {
+  if(!active && planLabelsVisible('outdoor')) {
     const anchor=outdoorLabelAnchor(e);
-    if(anchor) queuePlanLabel(kind.label,tx.p(anchor),kind.edge,'room');
+    if(anchor) queuePlanLabel('outdoor',kind.label,tx.p(anchor),kind.edge,'room');
   }
   ctx.restore();
 }

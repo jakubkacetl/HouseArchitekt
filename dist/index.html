@@ -6,20 +6,20 @@
 <meta name="theme-color" content="#102b28">
 <title>HouseArchitekt | 2D a 3D návrhář</title>
 <link rel="stylesheet" href="style.css?v=79">
-<script defer src="installations.js?v=80"></script>
+<script defer src="installations.js?v=86"></script>
 <script defer src="installation-model.js"></script>
-<script defer src="architecture.js?v=85"></script>
-<script defer src="print.js?v=80"></script>
+<script defer src="architecture.js?v=86"></script>
+<script defer src="print.js?v=86"></script>
 <script defer src="print-section.js?v=85"></script>
-<script defer src="planning.js?v=80"></script>
+<script defer src="planning.js?v=86"></script>
 <script defer src="project-tools.js?v=85"></script>
 <script defer src="network-review.js?v=80"></script>
 <script defer src="fences.js?v=80"></script>
-<script defer src="outdoor.js?v=80"></script>
-<script defer src="structure.js?v=85"></script>
-<script defer src="building-options.js?v=80"></script>
+<script defer src="outdoor.js?v=86"></script>
+<script defer src="structure.js?v=86"></script>
+<script defer src="building-options.js?v=86"></script>
 <script defer src="ceiling-design.js?v=80"></script>
-<script defer src="app.js?v=85"></script>
+<script defer src="app.js?v=86"></script>
 </head>
 <body>
 <header class="top">
@@ -116,7 +116,19 @@
         <label class="toolbar-check"><input id="showAllFloors" type="checkbox"> Všechna podlaží</label>
         <label class="toolbar-check"><input id="showHiddenNetworks" type="checkbox"> Sítě skrz konstrukce</label>
       </div>
-      <label class="toolbar-check"><input id="showNetworkLabels" type="checkbox" checked> Popisky sítí</label>
+      <details id="planLabels" class="installation-visibility">
+        <summary data-icon-before="label" data-icon-after="down">Popisky</summary>
+        <div class="installation-menu" role="group" aria-label="Druhy popisků">
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="rooms" checked> Místnosti</label>
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="routes" checked> Trasy sítí</label>
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="devices" checked> Prvky sítí</label>
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="heatingAreas" checked> Plochy podlahového topení</label>
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="beams" checked> Trámy</label>
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="lintels" checked> Překlady a spřažení</label>
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="ceilingGrid" checked> Rastr SDK podhledu</label>
+          <label class="toolbar-check"><input type="checkbox" data-plan-label="outdoor" checked> Venkovní plochy</label>
+        </div>
+      </details>
       <label class="toolbar-check"><input id="showDimensions" type="checkbox" checked> Zobrazit kóty</label>
     </div>
     <div class="viewport" id="viewport">
