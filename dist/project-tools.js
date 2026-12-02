@@ -2,6 +2,25 @@
 
 const activeProjectKey='housearchitekt-active-project';
 let projectSlot,projectDb,persistenceRevision=0;
+const fallbackProjectKey=id=>'housearchitekt-recovery-'+id;
+function validSavedRecord(record) {
+  try {return !!record && validProject(record.project);} catch {return false;}
+}
+function fallbackRecord(id) {
+  if(!id) return null;
+  try {return JSON.parse(localStorage.getItem(fallbackProjectKey(id)));} catch {return null;}
+}
+function writeFallback(record) {
+  localStorage.setItem(fallbackProjectKey(record.id),JSON.stringify(record));
+  localStorage.setItem(activeProjectKey,record.id);
+}
+function removeFallback(id,modified) {
+  try {
+    const fallback=fallbackRecord(id);
+    if(fallback && validSavedRecord(fallback) && fallback.modified<=modified)
+      localStorage.removeItem(fallbackProjectKey(id));
+  } catch {}
+}
 function projectRecords(mode,action) {
   return new Promise((resolve,reject)=>{
     const tx=projectDb.transaction('projects',mode),request=action(tx.objectStore('projects'));
@@ -11,19 +30,35 @@ function projectRecords(mode,action) {
 }
 async function saveProjectSlot() {
   const revision=++persistenceRevision;
+  const record={id:projectSlot,project,modified:Date.now()};
   try {
-    if(projectDb) await projectRecords('readwrite',store=>store.put({id:projectSlot,project,modified:Date.now()}));
-    else localStorage.setItem(storageKey,JSON.stringify(project));
+    if(projectDb) {
+      await projectRecords('readwrite',store=>store.put(record));
+      removeFallback(record.id,record.modified);
+    } else writeFallback(record);
     if(revision===persistenceRevision) $('saveState').innerHTML='<i></i> Uloženo v prohlížeči';
     return true;
   } catch {
-    if(revision===persistenceRevision) $('saveState').textContent='Uložení v prohlížeči selhalo';
+    // Only the latest active write may change the recovery pointer.
+    if(revision===persistenceRevision) {
+      try {
+        writeFallback(record);
+        $('saveState').textContent='Uloženo do záložního úložiště';
+        return true;
+      } catch {
+        $('saveState').textContent='Uložení selhalo – stáhni JSON zálohu';
+      }
+    }
     return false;
   }
 }
 async function initWorkspaceStorage() {
   document.querySelector('main').inert=true;
   $('projectMenu').disabled=$('projectName').disabled=true;
+  let warning=legacyProjectWarning?'Starší uložený projekt nelze načíst. Původní data nebyla přepsána.':'';
+  let id=null,saved=null;
+  try {id=localStorage.getItem(activeProjectKey);} catch {}
+  const fallback=fallbackRecord(id);
   try {
     projectDb=await new Promise((resolve,reject)=>{
       const request=indexedDB.open('HouseArchitekt',1);
@@ -32,19 +67,34 @@ async function initWorkspaceStorage() {
       request.onerror=()=>reject(request.error);
       request.onblocked=()=>reject(new Error('Úložiště je zablokované.'));
     });
-    const id=localStorage.getItem(activeProjectKey),saved=id?await projectRecords('readonly',store=>store.get(id)):null;
-    projectSlot=saved?.id??uid();
-    if(saved && validProject(saved.project)) project=linkStoredLintels(saved.project);
-    localStorage.setItem(activeProjectKey,projectSlot);
+    saved=id?await projectRecords('readonly',store=>store.get(id)):null;
   } catch {projectDb=null;}
-  await saveProjectSlot();
-  document.querySelector('main').inert=false;
-  $('projectMenu').disabled=$('projectName').disabled=false;
-  refresh();
+  const dbValid=validSavedRecord(saved),fallbackValid=validSavedRecord(fallback);
+  if(dbValid || fallbackValid) {
+    const chosen=fallbackValid && (!dbValid || fallback.modified>=saved.modified)?fallback:saved;
+    // Do not overwrite an invalid database record even if a recovery copy is available.
+    projectSlot=saved && !dbValid?uid():id;
+    project=linkStoredLintels(chosen.project);
+    if(saved && !dbValid) warning='Poškozený projekt byl zachován; otevřena záložní kopie.';
+  } else {
+    projectSlot=uid();
+    if(saved || fallback || id) warning='Původní projekt nebylo možné načíst. Nebyl přepsán; otevřen samostatný návrh.';
+  }
+  try {localStorage.setItem(activeProjectKey,projectSlot);} catch {}
+  try {await saveProjectSlot();}
+  finally {
+    document.querySelector('main').inert=false;
+    $('projectMenu').disabled=$('projectName').disabled=false;
+    refresh();
+    if(warning) {
+      $('saveState').textContent=warning;
+      toast(warning);
+    }
+  }
 }
 function openSavedProject(next,id=uid()) {
+  if(!validSavedRecord({project:next})) return 'Projekt je neplatný. Aktuální návrh nebyl změněn.';
   linkStoredLintels(next);
-  if(!projectDb) {replaceProject(next);return;}
   projectSlot=id;
   try {localStorage.setItem(activeProjectKey,id);} catch {}
   project=next;
@@ -56,6 +106,7 @@ function openSavedProject(next,id=uid()) {
   cancelDraft();
   resetPlan();
   resetModel();
+  meshRevision++;
   save();
   refresh();
 }
@@ -66,17 +117,17 @@ async function projectsDialog() {
     const entries=await projectRecords('readonly',store=>store.getAll());
     entries.sort((a,b)=>b.modified-a.modified);
     openDialog('Projekty a varianty','<label class="field wide">Uložený projekt<select name="saved">'+entries.map(item=>
-      '<option value="'+escapeHtml(item.id)+'"'+(item.id===projectSlot?' selected':'')+'>'+escapeHtml(item.project.name)+'</option>').join('')+
+      '<option value="'+escapeHtml(item.id)+'"'+(item.id===projectSlot?' selected':'')+'>'+escapeHtml(validSavedRecord(item)?item.project.name:'Neplatný projekt – '+item.id)+'</option>').join('')+
       '</select></label>','Otevřít',data=>{
         const entry=entries.find(item=>item.id===data.get('saved'));
-        if(entry && entry.id!==projectSlot) openSavedProject(entry.project,entry.id);
+        if(entry && entry.id!==projectSlot) return openSavedProject(entry.project,entry.id);
       },'<div class="form-actions"><button id="duplicateProject" type="button" class="secondary">Vytvořit variantu aktuálního projektu</button></div>');
     $('duplicateProject').onclick=()=>{
       $('dialog').close();
       openDialog('Vytvořit variantu',grid(textField('name','Název varianty',(project.name+' – varianta').slice(0,80))),'Vytvořit',data=>{
         const name=data.get('name').trim();
         if(!validName(name)) return 'Zadej název varianty.';
-        openSavedProject({...structuredClone(project),name});
+        return openSavedProject({...structuredClone(project),name});
       });
     };
   } catch {toast('Uložené projekty se nepodařilo načíst.');}
