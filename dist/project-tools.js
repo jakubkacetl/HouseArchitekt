@@ -2,7 +2,41 @@
 
 const activeProjectKey='housearchitekt-active-project';
 let projectSlot,projectDb,persistenceRevision=0;
-const fallbackProjectKey=id=>'housearchitekt-recovery-'+id;
+const fallbackProjectPrefix='housearchitekt-recovery-';
+const fallbackProjectKey=id=>fallbackProjectPrefix+id;
+function fallbackProjects() {
+  const entries=[];
+  try {
+    for(let i=0;i<localStorage.length;i++) {
+      const key=localStorage.key(i);
+      if(!key?.startsWith(fallbackProjectPrefix)) continue;
+      const id=key.slice(fallbackProjectPrefix.length),record=fallbackRecord(id);
+      if(record?.id===id && validSavedRecord(record)) entries.push(record);
+    }
+  } catch {}
+  return entries;
+}
+function mergeProjectEntries(databaseEntries,backupEntries) {
+  const entries=new Map(databaseEntries.map(record=>[record.id,{...record,openId:record.id}]));
+  for(const backup of backupEntries) {
+    const saved=entries.get(backup.id);
+    // Keep an invalid database record intact when recovering a valid copy.
+    if(saved && !validSavedRecord(saved)) {
+      entries.set(backup.id,{...backup,openId:null,recovery:true});
+    } else if(!saved || backup.modified>=saved.modified) {
+      entries.set(backup.id,{...backup,openId:backup.id,recovery:true});
+    }
+  }
+  return [...entries.values()].sort((a,b)=>(b.modified||0)-(a.modified||0));
+}
+async function availableProjects() {
+  let records=[];
+  if(projectDb) {
+    try {records=await projectRecords('readonly',store=>store.getAll());}
+    catch {toast('Databázi nelze načíst; zobrazeny dostupné záložní projekty.');}
+  }
+  return mergeProjectEntries(records,fallbackProjects());
+}
 function validSavedRecord(record) {
   try {return !!record && validProject(record.project);} catch {return false;}
 }
@@ -112,15 +146,14 @@ function openSavedProject(next,id=uid()) {
 }
 async function projectsDialog() {
   setMenu(false);
-  if(!projectDb) {toast('Úložiště více projektů je v tomto prohlížeči nedostupné.');return;}
   try {
-    const entries=await projectRecords('readonly',store=>store.getAll());
-    entries.sort((a,b)=>b.modified-a.modified);
+    const entries=await availableProjects();
+    if(!entries.length) {toast('Žádné uložené projekty nejsou dostupné. Nejprve ulož nebo exportuj aktuální projekt.');return;}
     openDialog('Projekty a varianty','<label class="field wide">Uložený projekt<select name="saved">'+entries.map(item=>
-      '<option value="'+escapeHtml(item.id)+'"'+(item.id===projectSlot?' selected':'')+'>'+escapeHtml(validSavedRecord(item)?item.project.name:'Neplatný projekt – '+item.id)+'</option>').join('')+
+      '<option value="'+escapeHtml(item.id)+'"'+(item.id===projectSlot?' selected':'')+'>'+escapeHtml((validSavedRecord(item)?item.project.name:'Neplatný projekt – '+item.id)+(item.recovery?' (záložní kopie)':''))+'</option>').join('')+
       '</select></label>','Otevřít',data=>{
         const entry=entries.find(item=>item.id===data.get('saved'));
-        if(entry && entry.id!==projectSlot) return openSavedProject(entry.project,entry.id);
+        if(entry && entry.id!==projectSlot) return openSavedProject(entry.project,entry.openId??uid());
       },'<div class="form-actions"><button id="duplicateProject" type="button" class="secondary">Vytvořit variantu aktuálního projektu</button></div>');
     $('duplicateProject').onclick=()=>{
       $('dialog').close();

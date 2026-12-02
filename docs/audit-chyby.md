@@ -24,7 +24,7 @@ Související: [Návrhy úprav](audit-navrhy-uprav.md).
 | BUG-005 | P1 | Historie | Zpět/Znovu nezvyšuje meshRevision; riziko neaktuální 3D geometrie. | Riziko | app.js:195–204 | Změnit geometrii, vrátit a obnovit změnu; porovnat 2D, 3D a export. | Dílčí test PASS – čeká na ověření v prohlížeči | audit-history | viz historie Git |
 | BUG-006 | P1 | Ukládání | Selhání zápisu do otevřené IndexedDB nevyvolá záložní zápis do localStorage. | Statický nález | project-tools.js:12–22 | Simulovat chybu zápisu; nabídnout bezpečnou zálohu bez přepsání jiného projektu. | Dílčí test PASS – čeká na ověření v prohlížeči | audit-storage | viz historie Git |
 | BUG-007 | P2 | Projekty | Otevření uloženého projektu ze seznamu neprovádí validaci jako import JSON. | Statický nález | project-tools.js:45–75 | Poškozený záznam odmítnout bez změny aktuálního projektu. | Dílčí test PASS – čeká na ověření v prohlížeči | audit-storage | viz historie Git |
-| BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | Znovu otevřeno – částečný test FAIL | audit-storage | viz historie Git |
+| BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | Dílčí test PASS – čeká na ověření v prohlížeči | audit-storage | viz historie Git |
 | BUG-009 | P2 | Historie | Historie uchovává celé JSON snímky včetně obrázků; riziko vysoké paměťové zátěže. | Riziko | app.js:185–204 | Změřit paměť u projektu s podklady po 100 změnách. | Dílčí test PASS – čeká na ověření v prohlížeči | audit-history | viz historie Git |
 | BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | Zmírněno – dílčí test PASS; čeká na zátěžový test | audit-pdf | viz historie Git |
 | BUG-011 | P1 | Ukládání | Neplatný obsah localStorage vede bez upozornění k načtení ukázkového projektu. | Statický nález | app.js:167–173 | Poškozené úložiště oznámit a uchovat pro obnovu. | Dílčí test PASS – čeká na ověření v prohlížeči | audit-storage | viz historie Git |
@@ -83,3 +83,9 @@ Testovaná revize: `db10cd41624198fe0e5e34a7c14d3cf9e51b8dd1`. 15 úspěšných 
 | BUG-012 | Pojmenovaný/nepojmenovaný okruh a výjimka rozvaděče | PASS |
 
 BUG-008 znovu otevřeno: doplnit seznam a otevření záložních projektů bez IndexedDB, případně možnost exportovat uloženou kopii přímo z UI. Ověřit i přechod mezi záložním a běžným úložištěm. Před uzavřením všech položek provést funkční a regresní ověření v reálném prohlížeči.
+
+## Opakované ověření BUG-008 – 2026-12-02
+
+- Seznam projektů nyní zahrnuje platné záložní kopie localStorage i bez IndexedDB, při obnově databáze slučuje záznamy podle ID a času změny. Poškozený databázový záznam se při otevření platné zálohy nepřepisuje.
+- 7/7 kontrol PASS: syntax změněných modulů, import bez IDB a otevření původního projektu přes obsluhu dialogu, seznam po restartu, sloučení a přenos zálohy do IDB, zachování poškozeného záznamu, ignorování vadné zálohy a zobrazení záloh při selhání čtení DB.
+- Testy proběhly v simulovaném JavaScript prostředí; skutečný prohlížeč, kapacita localStorage a kompletní regresní test zůstávají neověřené. Stav není definitivně uzavřen.

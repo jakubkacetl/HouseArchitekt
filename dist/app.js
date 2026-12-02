@@ -658,7 +658,7 @@ function replaceProject(next) {
 $('newProject').onclick=()=>{
   setMenu(false);
   openDialog('Nový prázdný návrh',grid(textField('name','Název projektu','Nový dům'))+
-    '<p class="form-note">'+(projectDb?'Nový návrh se zobrazí v seznamu Projektů a variant.':'Úložiště více projektů není dostupné. Nejprve si stáhni zálohu aktuálního návrhu; nový návrh se stane aktuálním.')+'</p>','Vytvořit',data=>{
+    '<p class="form-note">'+(projectDb?'Nový návrh se zobrazí v seznamu Projektů a variant.':'IndexedDB není dostupná. Nový návrh se uloží samostatně do záložního úložiště, pokud je dostatek místa. Doporučujeme také JSON zálohu.')+'</p>','Vytvořit',data=>{
       const name=data.get('name').trim();
       if (!name) return 'Zadej název projektu.';
       const ground=floor('Přízemí',0,2.8);
@@ -691,7 +691,7 @@ $('fileInput').onchange=async e=>{
     if (file.size>80_000_000) throw new Error();
     const data=JSON.parse(await file.text());
     if (!validProject(data)) throw new Error();
-    openDialog('Načíst projekt?', '<p class="form-note">Soubor '+escapeHtml(file.name)+(projectDb?' se otevře jako další projekt.':' se stane aktuálním projektem. Úložiště více projektů není dostupné; nejprve si stáhni zálohu aktuálního návrhu.')+'</p>','Načíst',()=>openSavedProject(data),projectDb?'':'<button type="button" class="secondary" onclick="downloadFile(new Blob([JSON.stringify(project,null,2)],{type:\'application/json\'}),projectFilename(project.name)+\'.json\')">Zálohovat aktuální projekt</button>');
+    openDialog('Načíst projekt?', '<p class="form-note">Soubor '+escapeHtml(file.name)+(projectDb?' se otevře jako další projekt.':' se otevře jako samostatný záložní projekt, pokud je dostatek místa. Doporučujeme také stáhnout JSON zálohu aktuálního návrhu.')+'</p>','Načíst',()=>openSavedProject(data),projectDb?'':'<button type="button" class="secondary" onclick="downloadFile(new Blob([JSON.stringify(project,null,2)],{type:\'application/json\'}),projectFilename(project.name)+\'.json\')">Zálohovat aktuální projekt</button>');
   } catch {toast('Soubor se nepodařilo načíst. Vyber platný projekt ve formátu JSON.');}
 };
 $('undo').onclick=()=>history(undoStack,redoStack);
