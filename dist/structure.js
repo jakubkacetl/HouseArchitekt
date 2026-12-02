@@ -9,7 +9,9 @@ const preferredLintelGap=.01;
 const beamsOn=f=>f.beams??[];
 const lintelsOn=o=>o.lintels??[];
 const lintelMaterials={steel:'Ocelový I nosník',concrete:'Betonový překlad'};
-const structuresVisible=()=>printProfession===null?$('showStructure').checked:['building','structure'].includes(printProfession);
+const structureLayerVisible=id=>printProfession===null?$(id).checked:['building','structure'].includes(printProfession);
+const beamsVisible=()=>structureLayerVisible('showBeams');
+const lintelsVisible=()=>structureLayerVisible('showLintels');
 
 function validBeam(e) {
   return e && validPhase(e) && finite(e.width,.01,5) && finite(e.height,.01,5) && finite(e.level,-10,10) &&

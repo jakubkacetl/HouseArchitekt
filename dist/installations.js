@@ -38,7 +38,7 @@ const installationSystems={
     sewer:['Odpadní potrubí','route'],fixture:['Napojení zařizovacího předmětu','point'],
     drain:['Podlahová vpusť','point'],riser:['Odpadní stoupačka','point'],cleanout:['Čisticí kus','point']
   }},
-  gas:{label:'Plyn',color:'#826206',types:{
+  gas:{label:'Plyn',color:'#b58b00',types:{
     gasPipe:['Plynové potrubí','route'],mainValve:['Hlavní uzávěr plynu (HUP)','point'],
     meter:['Plynoměr','point'],valve:['Uzávěr plynu','point'],
     appliance:['Připojení plynového spotřebiče','point'],riser:['Plynová stoupačka','point']

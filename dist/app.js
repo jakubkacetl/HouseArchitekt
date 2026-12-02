@@ -739,7 +739,8 @@ const dimensionSystem=()=>workspaceMode==='networks'?activeNetworkSystem:null;
 const visibleDimensions=f=>dimensionsVisible()?f.dimensions.filter(d=>printProfession===null
   ?!d.system || networkVisible(d.system):['building','floorPlan','structure'].includes(printProfession)?!d.system:d.system && networkVisible(d.system)):[];
 $('showDimensions').checked=drawingLayers.dimensions!==false;
-$('showStructure').checked=drawingLayers.structure!==false;
+$('showBeams').checked=(drawingLayers.beams??drawingLayers.structure)!==false;
+$('showLintels').checked=(drawingLayers.lintels??drawingLayers.structure)!==false;
 drawingLayers.ceilingGrid??=drawingLayers.structure!==false;
 $('showCeilingGrid').checked=drawingLayers.ceilingGrid!==false;
 
@@ -760,9 +761,10 @@ function changeDrawingLayer(key,input) {
   setDrawingLayer(key,input,visible);
   if(visible) return;
   const type=selection?.type;
-  const hideSelection=key==='structure' && type==='beam' || key==='ceilingGrid' && type==='ceilingGrid' ||
+  const hideSelection=key==='beams' && type==='beam' || key==='ceilingGrid' && type==='ceilingGrid' ||
     (type==='installation'?selected()?.entity.system===key:type==='dimension' && (key==='dimensions' || key===selected()?.entity.system));
-  const hideDraft=key==='structure' && (tool==='beam' || tool==='beamRoom') || key==='ceilingGrid' && tool==='ceilingGrid' ||
+  const hideDraft=key==='beams' && (tool==='beam' || tool==='beamRoom') || key==='lintels' && tool==='lintel' ||
+    key==='ceilingGrid' && tool==='ceilingGrid' ||
     (tool==='installation'?currentInstallationType().system===key:tool==='dimension' && (key==='dimensions' || key===dimensionSystem()));
   if(hideDraft) {
     tool='select';
@@ -793,7 +795,8 @@ const planCursor=()=>tool==='select' || isToolGroup(tool)?'default':'crosshair';
 let openingTool='window';
 $('routeLegendDropdown').ontoggle=event=>{if(event.currentTarget.open) renderRouteLegend();};
 $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.currentTarget);
-$('showStructure').onchange=event=>changeDrawingLayer('structure',event.currentTarget);
+$('showBeams').onchange=event=>changeDrawingLayer('beams',event.currentTarget);
+$('showLintels').onchange=event=>changeDrawingLayer('lintels',event.currentTarget);
 $('showCeilingGrid').onchange=event=>changeDrawingLayer('ceilingGrid',event.currentTarget);
 document.addEventListener('click',event=>{
   for(const menu of toolbarDropdowns) if(menu.open && !menu.contains(event.target)) menu.open=false;
@@ -817,7 +820,8 @@ function setTool(name) {
   } else if (name!=='select') {
     workspaceMode='building';
   }
-  if((name==='beam' || name==='beamRoom' || name==='lintel') && !structuresVisible()) setDrawingLayer('structure',$('showStructure'),true);
+  if((name==='beam' || name==='beamRoom') && !beamsVisible()) setDrawingLayer('beams',$('showBeams'),true);
+  if(name==='lintel' && !lintelsVisible()) setDrawingLayer('lintels',$('showLintels'),true);
   if(name==='ceilingGrid' && !ceilingGridsVisible()) setDrawingLayer('ceilingGrid',$('showCeilingGrid'),true);
   if (name!=='select' && name!=='heatExclusion') {selection=null;renderProperties();}
   refreshControls();
@@ -942,7 +946,7 @@ function bounds2(f,{doorSwing=false}={}) {
   for(const w of f.walls.filter(phaseVisible)) {
     const lw=w.thickness/2;
     for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
-    if(structuresVisible() && planLabelsVisible('lintels')) for(const o of w.openings.filter(phaseVisible)) {
+    if(lintelsVisible() && planLabelsVisible('lintels')) for(const o of w.openings.filter(phaseVisible)) {
       for(const e of lintelsOn(o)) {
         if(!e.labelOffset || e.labelHidden || !phaseVisible(e)) continue;
         const [a,b]=lintelEnds(o,e,w);
@@ -958,7 +962,7 @@ function bounds2(f,{doorSwing=false}={}) {
       }
     }
   }
-  if(structuresVisible()) for(const beam of beamsOn(f).filter(phaseVisible)) {
+  if(beamsVisible()) for(const beam of beamsOn(f).filter(phaseVisible)) {
     for(const segment of beamLayout(beam,f).segments) points.push(...stairCorners({...segment,width:beam.width}));
   }
   for(const fence of fencesOn(f)) points.push(...fenceDrawingBounds(fence));
@@ -1266,7 +1270,7 @@ let planLabelFloor=null;
 function planLabelAt(p) {
   if(planLabelFloor!==getFloor()) return null;
   return planLabelHitboxes.findLast(({x,y,w,h,lintelOpening})=>
-    (lintelOpening?structuresVisible() && planLabelsVisible('lintels'):planLabelsVisible('routes')) && p.x>=x && p.x<=x+w && p.y>=y && p.y<=y+h)??null;
+    (lintelOpening?lintelsVisible() && planLabelsVisible('lintels'):planLabelsVisible('routes')) && p.x>=x && p.x<=x+w && p.y>=y && p.y<=y+h)??null;
 }
 function drawPlan() {
   const {w,h}=sizeCanvas(plan,ctx),tx=planTransform(),f=getFloor();
@@ -1340,11 +1344,13 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   if(ceilingGridsVisible()) {
     for(const e of ceilingGridsOn(f)) drawCeilingGrid(e,f,tx,chosen?.id===e.id);
   }
-  if(structuresVisible()) {
+  if(beamsVisible()) {
     for(const beam of beamsOn(f).filter(phaseVisible)) {
       const shown=beam===drag?.entity && drag.changes?{...beam,...drag.changes}:beam;
       drawBeamLayout(shown,f,tx,chosen?.id===beam.id);
     }
+  }
+  if(lintelsVisible()) {
     for(const w of walls) for(const o of w.openings) {
       const entries=lintelsOn(o);
       for(const [index,e] of entries.entries()) {
@@ -1558,7 +1564,7 @@ function findSelection(p,scale) {
     nearest(p,...dimensionEnds(d)).d<8/scale);
   if(dimension) return {type:'dimension',id:dimension.id};
   return installation??hitInstallation(p,scale,f,true)??
-    (workspaceMode==='networks'?null:(structuresVisible()?hitBeam(p,scale,f):null)??hitOutdoor(p,f));
+    (workspaceMode==='networks'?null:(beamsVisible()?hitBeam(p,scale,f):null)??hitOutdoor(p,f));
 }
 function hitOpening(p,scale,f) {
   for(const w of f.walls.filter(phaseVisible)) {
@@ -2036,7 +2042,7 @@ function floorWallMesh(faces,f) {
   for(const profile of profiles) {
     const {w}=profile;
     const parts=w.openings.flatMap(openingParts);
-    const recesses=structuresVisible()?lintelRecesses(w):[];
+    const recesses=lintelsVisible()?lintelRecesses(w):[];
     wallProfileSolids(profile,parts,wallHeight(w,f),
       (polygon,bottom,top)=>addWallAroundLintels(polygon,bottom,top,recesses,addRegion));
     wallOpeningMesh(faces,profile,f,parts);
@@ -2325,9 +2331,9 @@ function stairMesh(faces,s,f) {
 }
 function scene() {
   const floors=visibleFloors().filter(f=>f.walls.some(phaseVisible) || stairsOn(f).length || chimneysOn(f).length ||
-    fencesOn(f).length || outdoorOn(f).length || structuresVisible() && beamsOn(f).some(e=>phaseVisible(e) && beamLayout(e,f).segments.length));
+    fencesOn(f).length || outdoorOn(f).length || beamsVisible() && beamsOn(f).some(e=>phaseVisible(e) && beamLayout(e,f).segments.length));
   const showCeilings=$('showCeilings').checked;
-  const signature=phaseView+':'+showCeilings+':'+structuresVisible()+':'+floors.map(f=>f.id).join(',');
+  const signature=phaseView+':'+showCeilings+':'+beamsVisible()+':'+lintelsVisible()+':'+floors.map(f=>f.id).join(',');
   if(meshCache?.signature===signature && meshCache.project===project && meshCache.revision===meshRevision) return meshCache;
   const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
   const faces=[];
@@ -2364,7 +2370,7 @@ function scene() {
       fenceOutline(fence).forEach(p=>include(p));
     }
     for(const joint of floorWallMesh(faces,f)) joint.polygon.forEach(p=>include(p));
-    if(structuresVisible()) {
+    if(beamsVisible()) {
       for(const beam of beamsOn(f).filter(phaseVisible)) {
         const {bottom,top}=beamElevations(beam,f);
         const {segments}=beamLayout(beam,f);
@@ -2376,6 +2382,8 @@ function scene() {
         bounds.minZ=Math.min(bounds.minZ,bottom);
         bounds.maxZ=Math.max(bounds.maxZ,top);
       }
+    }
+    if(lintelsVisible()) {
       for(const w of visibleWalls(f)) for(const o of w.openings) for(const e of lintelsOn(o).filter(phaseVisible)) {
         const [a,b]=lintelEnds(o,e,w);
         structureMesh(faces,e,a,b,f.z+lintelPosition(o,e).bottom,e.material);
