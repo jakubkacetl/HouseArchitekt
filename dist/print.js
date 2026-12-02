@@ -388,6 +388,75 @@ function completeDrawingSheets(floors) {
       .map(profession=>({f,profession}));
   });
 }
+const tileMarginMm=8,tileOverlapMm=10;
+
+function tileGrid(layout,format) {
+  // All drawing sheets reserve an outer margin. Keep a little white space around the original content.
+  const sourceInset=tileMarginMm;
+  const sourceW=layout.widthMm-2*sourceInset,sourceH=layout.heightMm-2*sourceInset;
+  const [long,short]=paperSizes[format];
+  function grid(widthMm,heightMm) {
+    const usableW=widthMm-2*tileMarginMm,usableH=heightMm-2*tileMarginMm;
+    const stepX=usableW-tileOverlapMm,stepY=usableH-tileOverlapMm;
+    const columns=Math.max(1,Math.ceil((sourceW-tileOverlapMm)/stepX-1e-9));
+    const rows=Math.max(1,Math.ceil((sourceH-tileOverlapMm)/stepY-1e-9));
+    return {widthMm,heightMm,usableW,usableH,stepX,stepY,columns,rows};
+  }
+  const portrait=grid(short,long),landscape=grid(long,short);
+  const best=landscape.columns*landscape.rows<portrait.columns*portrait.rows?landscape:portrait;
+  return {...best,sourceInset,sourceW,sourceH};
+}
+
+function* printablePages(page,format,sheetNumber) {
+  const {canvas:source,layout}=page;
+  if(!format || paperSizes[format][0]>=layout.widthMm) {
+    yield page;
+    return;
+  }
+  const {widthMm,heightMm,usableW,usableH,stepX,stepY,columns,rows,sourceInset,sourceW,sourceH}=tileGrid(layout,format);
+  const width=widthMm*pixelsPerMm,height=heightMm*pixelsPerMm;
+  const tileLayout={widthMm,heightMm,width,height,density:layout.density};
+  const sourceScaleX=source.width/layout.widthMm,sourceScaleY=source.height/layout.heightMm;
+  const edge=tileMarginMm*pixelsPerMm,markReach=2.5*pixelsPerMm;
+  const halfOverlap=tileOverlapMm/2*pixelsPerMm;
+  for(let row=0;row<rows;row++) for(let column=0;column<columns;column++) {
+    const left=column*stepX,top=row*stepY;
+    const cropW=Math.min(usableW,sourceW-left),cropH=Math.min(usableH,sourceH-top);
+    const artW=cropW*pixelsPerMm,artH=cropH*pixelsPerMm;
+    const {canvas,context}=createPaperCanvas(tileLayout);
+    context.drawImage(source,(sourceInset+left)*sourceScaleX,(sourceInset+top)*sourceScaleY,
+      cropW*sourceScaleX,cropH*sourceScaleY,edge,edge,artW,artH);
+
+    // Guide marks bracket each shared strip at its midpoint, outside the drawing.
+    context.strokeStyle='#293c37';
+    context.lineWidth=.75;
+    context.beginPath();
+    function verticalMark(x) {
+      context.moveTo(x,edge-markReach);
+      context.lineTo(x,edge-1);
+      context.moveTo(x,edge+artH+1);
+      context.lineTo(x,edge+artH+markReach);
+    }
+    function horizontalMark(y) {
+      context.moveTo(edge-markReach,y);
+      context.lineTo(edge-1,y);
+      context.moveTo(edge+artW+1,y);
+      context.lineTo(edge+artW+markReach,y);
+    }
+    if(column>0) verticalMark(edge+halfOverlap);
+    if(column<columns-1) verticalMark(edge+artW-halfOverlap);
+    if(row>0) horizontalMark(edge+halfOverlap);
+    if(row<rows-1) horizontalMark(edge+artH-halfOverlap);
+    context.stroke();
+    context.fillStyle='#293c37';
+    context.font='8px system-ui';
+    context.textAlign='center';
+    context.fillText('List '+String(sheetNumber).padStart(2,'0')+' · díl '+(row*columns+column+1)+'/'+(rows*columns)+
+      ' · řádek '+(row+1)+'/'+rows+' · sloupec '+(column+1)+'/'+columns,width/2,height-5.5*pixelsPerMm);
+    yield {canvas,layout:tileLayout};
+  }
+}
+
 function pdfFromJpegs(pages) {
   const encoder=new TextEncoder(), parts=[], offsets=[];
   let position=0;
@@ -453,7 +522,7 @@ function initPrint() {
       toast('Výkres se nepodařilo připravit pro tisk.');
     }
   };
-  async function exportPdf({allFloors,professions,denominator,format,complete,cut,metadata}) {
+  async function exportPdf({allFloors,professions,denominator,format,tileFormat,complete,cut,metadata}) {
     setMenu(false);
     for(const button of pdfButtons) button.disabled=true;
     try {
@@ -462,7 +531,7 @@ function initPrint() {
       const viewName=view==='3d' && $('showAllFloors').checked?'všechna podlaží':getFloor().name;
       const suffix=cut?'řez A–A':complete?'kompletní výkresy':professions?'výkresy profesí':
         allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
-      const name=projectFilename(project.name+' - '+suffix)+'.pdf';
+      const name=projectFilename(project.name+' - '+suffix+(tileFormat?' - díly '+tileFormat:''))+'.pdf';
       const floors=allFloors?orderedFloors(project.floors):[getFloor()];
       const pages=[],source=project,revision=meshRevision;
       const renderState=()=>JSON.stringify([drawingLayers,phaseView,view]);
@@ -488,18 +557,27 @@ function initPrint() {
             makePrintSheet(f,!allFloors && view==='3d',denominator,format,true,null,titleHeight);
         }
       }
+      let sheetNumber=0;
       for(const {appendix,...paper} of renderSheets()) {
         function* sheetPages() {
           yield paper;
           yield* appendix;
         }
         for(const page of sheetPages()) {
-          drawPaperTitle(page,pages.length+1,metadata,extraRows);
-          const {canvas,layout:{widthMm,heightMm}}=page;
-          const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
-          if(!jpeg) throw new Error('Chybí obrázek výkresu.');
-          pages.push({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height,widthMm,heightMm});
-          canvas.width=canvas.height=0;
+          drawPaperTitle(page,++sheetNumber,metadata,extraRows);
+          try {
+            for(const {canvas,layout:{widthMm,heightMm}} of printablePages(page,tileFormat,sheetNumber)) {
+              try {
+                const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
+                if(!jpeg) throw new Error('Chybí obrázek výkresu.');
+                pages.push({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height,widthMm,heightMm});
+              } finally {
+                if(canvas!==page.canvas) canvas.width=canvas.height=0;
+              }
+            }
+          } finally {
+            page.canvas.width=page.canvas.height=0;
+          }
         }
       }
       downloadFile(pdfFromJpegs(pages),name);
@@ -518,6 +596,10 @@ function initPrint() {
     const formatField='<label class="field wide">Formát listu<select name="format"><option value="auto">Automaticky podle výkresu</option>'+
       Object.entries(paperSizes).map(([key,[w,h]])=>'<option value="'+key+'">'+key+' ('+w+' × '+h+' mm)</option>').join('')+
       '</select></label>';
+    const tileField='<label class="field wide">Rozdělení pro tisk<select name="tileFormat">'+
+      '<option value="">Bez rozdělení</option>'+Object.keys(paperSizes).slice(0,-1).map(key=>
+        '<option value="'+key+'">Rozdělit na listy '+key+'</option>').join('')+
+      '</select></label><p class="form-note" id="tileHelp" hidden>Díly mají překryv 10 mm, rysky a pořadová čísla. Pro slepení je vytiskni ve skutečné velikosti (100 %).</p>';
     const professionFields=byProfession?Object.entries(professionNames).map(([key,label])=>
       '<label class="toolbar-check"><input type="checkbox" name="profession" value="'+key+'" checked> '+label+'</label>').join('')+
       '<label class="toolbar-check"><input type="checkbox" name="allFloors" checked> Všechna podlaží</label>':'';
@@ -528,7 +610,7 @@ function initPrint() {
       '<label class="field wide">Verze výkresu<input name="drawingVersion" maxlength="40"></label>'+
       '<label class="field wide">Poznámka<textarea name="drawingNote" rows="3" maxlength="240"></textarea></label></div>';
     openDialog(sectionOnly?'Export řezu budovy':complete?'Kompletní výkresy':byProfession?'Výkresy po profesích':'Export výkresu do PDF',
-      formatField+scaleField+titleFields+professionFields+sectionFields+
+      formatField+tileField+scaleField+titleFields+professionFields+sectionFields+
       (scaleField?'<p class="form-note">Pro dodržení zvoleného měřítka tiskni ve skutečné velikosti.</p>':''),
       'Stáhnout PDF',data=>{
         const professions=byProfession?data.getAll('profession'):null;
@@ -538,8 +620,18 @@ function initPrint() {
         const metadata={name:project.name,site:data.get('site').trim(),author:data.get('author').trim(),date:paperDate(),
           version:data.get('drawingVersion').trim(),note:data.get('drawingNote').trim()};
         exportPdf({allFloors:byProfession?data.has('allFloors'):allFloors,professions,denominator:Number(data.get('scale')),
-          format:data.get('format'),complete,cut,metadata});
+          format:data.get('format'),tileFormat:data.get('tileFormat'),complete,cut,metadata});
       });
+    const form=$('dialogForm'),format=form.elements.namedItem('format'),tiles=form.elements.namedItem('tileFormat');
+    function updateTileFormats() {
+      const largest=format.value==='auto'?paperSizes.A3[0]:paperSizes[format.value][0];
+      for(const option of tiles.options) option.disabled=!!option.value && paperSizes[option.value][0]>=largest;
+      if(tiles.selectedOptions[0].disabled) tiles.value='';
+      tiles.disabled=largest===paperSizes.A4[0];
+      $('tileHelp').hidden=!tiles.value;
+    }
+    format.onchange=tiles.onchange=updateTileFormats;
+    updateTileFormats();
     if(sectionOnly) initSectionPreview(floors);
   }
   pdfButton.onclick=()=>exportOptions(false);

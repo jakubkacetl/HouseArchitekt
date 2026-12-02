@@ -114,6 +114,8 @@ V režimu **Přehled** najdeš tabulku místností, kontrolu sítí, přehled el
 
 Dialog PDF umožní zvolit formát A4 až A0 nebo automatický výběr. Pro 2D výkresy a řez lze nastavit měřítko a doplnit místo stavby, zpracovatele, verzi výkresu a poznámku. Vyplněné údaje se zobrazí v popisovém poli vpravo dole na každém listu exportu. Pro dodržení pevného měřítka tiskni PDF ve skutečné velikosti. Legendu tras hledej v pravém panelu výkresu, případně v příloze při větším počtu položek.
 
+Pro slepení výkresu z menších listů vyber větší **Formát listu** (například A2) a v poli **Rozdělení pro tisk** zvol menší formát (například A4). PDF obsahuje očíslované díly s 10mm překryvem a ryskami uprostřed překryvu. Tiskni ve skutečné velikosti (100 %) a u každého spoje ořízni podle rysek jednu stranu. Tu pak přilož k neoříznuté straně sousedního dílu a zarovnej společnou část výkresu. Při automatickém výběru formátu lze dělit na A4.
+
 Pro řez vyber směr A–A, polohu čáry v náhledu nebo v procentech a rozsah podlaží. Urči, zda chceš výškové kóty, názvy a světlé výšky místností, základy, skladby, trámy a překlady nebo přehled údajů. Můžeš přidat i půdorys s čárou řezu. Výška základů se zobrazí při zadání obou úrovní základů a zahrnutí nejnižšího podlaží.
 
 [Zpět na README](../README.md)
