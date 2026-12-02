@@ -345,11 +345,11 @@ function* sectionDetails(layout,data,options) {
   }
   yield {...paper,canvas:current.canvas};
 }
-function makeSectionSheet({section,floors,options},denominator,format) {
+function makeSectionSheet({section,floors,options},denominator,format,titleHeight) {
   const data=collectSection(section,floors,options);
   const width=section.max-section.min,height=data.top-data.bottom;
   const targetScale=pixelsPerMm*1000/(denominator||50);
-  const candidates=(format==='auto'?Object.keys(paperSizes).slice(1):[format]).map(key=>paperLayout(key));
+  const candidates=(format==='auto'?Object.keys(paperSizes).slice(1):[format]).map(key=>paperLayout(key,false,titleHeight));
   const layout=candidates.find(item=>sectionPaperFits(item,width,height,targetScale))??candidates.at(-1);
   if(denominator && !sectionPaperFits(layout,width,height,targetScale)) {
     throw new Error('Řez A–A se v měřítku 1 : '+denominator+' na list '+layout.format+' nevejde.');

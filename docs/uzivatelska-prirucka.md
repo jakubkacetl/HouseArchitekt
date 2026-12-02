@@ -112,7 +112,7 @@ V režimu **Přehled** najdeš tabulku místností, kontrolu sítí, přehled el
 | **Stáhnout řez budovy (PDF)** | Samostatný řez A–A |
 | **Stáhnout PDF po profesích** | Zvolené profese pro vybrané nebo všechna podlaží |
 
-Dialog PDF umožní zvolit formát A4 až A0 nebo automatický výběr. Pro 2D výkresy a řez lze nastavit měřítko a doplnit místo stavby a zpracovatele do popisového pole vpravo dole. Pro dodržení pevného měřítka tiskni PDF ve skutečné velikosti. Legendu tras hledej v pravém panelu výkresu, případně v příloze při větším počtu položek.
+Dialog PDF umožní zvolit formát A4 až A0 nebo automatický výběr. Pro 2D výkresy a řez lze nastavit měřítko a doplnit místo stavby, zpracovatele, verzi výkresu a poznámku. Vyplněné údaje se zobrazí v popisovém poli vpravo dole na každém listu exportu. Pro dodržení pevného měřítka tiskni PDF ve skutečné velikosti. Legendu tras hledej v pravém panelu výkresu, případně v příloze při větším počtu položek.
 
 Pro řez vyber směr A–A, polohu čáry v náhledu nebo v procentech a rozsah podlaží. Urči, zda chceš výškové kóty, názvy a světlé výšky místností, základy, skladby, trámy a překlady nebo přehled údajů. Můžeš přidat i půdorys s čárou řezu. Výška základů se zobrazí při zadání obou úrovní základů a zahrnutí nejnižšího podlaží.
 

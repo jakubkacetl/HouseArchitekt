@@ -5,11 +5,11 @@ const pixelsPerMm=96/25.4;
 const margin=42;
 let planAnnotations=null;
 let completeDrawingPrint=false;
-const titleBlockHeight=154,sidebarGap=18;
-function paperLayout(format,hasLegend=false) {
+const titleBlockHeight=154,sidebarWidth=336,sidebarGap=18;
+function paperLayout(format,hasLegend=false,titleHeight=titleBlockHeight) {
   const [widthMm,heightMm]=paperSizes[format];
   const width=widthMm*pixelsPerMm,height=heightMm*pixelsPerMm;
-  const sidebarW=336,sidebarX=width-margin-sidebarW,titleY=height-margin-titleBlockHeight;
+  const sidebarW=sidebarWidth,sidebarX=width-margin-sidebarW,titleY=height-margin-titleHeight;
   const artW=(hasLegend?sidebarX-sidebarGap:width-margin)-margin;
   const artTop=margin,artH=(hasLegend?height-margin:titleY-sidebarGap)-artTop-32;
   const density=Math.min(3,6500/Math.max(width,height),Math.sqrt(18_000_000/(width*height)));
@@ -20,19 +20,19 @@ function planFits(bounds,layout,denominator) {
   return (bounds.maxX-bounds.minX)*scale<=layout.artW-132 &&
     (bounds.maxY-bounds.minY)*scale<=layout.artH-120;
 }
-function selectPaper(format,bounds,hasLegend,isModel,denominator,labelCount) {
-  if(format!=='auto') return paperLayout(format,hasLegend);
+function selectPaper(format,bounds,hasLegend,isModel,denominator,labelCount,titleHeight) {
+  if(format!=='auto') return paperLayout(format,hasLegend,titleHeight);
   const formats=Object.keys(paperSizes).slice(isModel?1:labelCount>25?2:1);
-  return formats.map(key=>paperLayout(key,hasLegend))
-    .find(layout=>!bounds || planFits(bounds,layout,denominator||50))??paperLayout('A0',hasLegend);
+  return formats.map(key=>paperLayout(key,hasLegend,titleHeight))
+    .find(layout=>!bounds || planFits(bounds,layout,denominator||50))??paperLayout('A0',hasLegend,titleHeight);
 }
 let printingModelCanvas, printingGl, printingProgram;
 const professionNames={building:'Stavba',electricity:'Elektroinstalace',water:'Voda',drain:'Kanalizace',gas:'Plyn',heating:'Vytápění'};
 const completeDrawingNames={floorPlan:'Půdorys',structure:'Trámy a překlady',networks:'Sítě'};
-function professionSheet(f,profession,denominator,format,{complete=false,section=null}={}) {
+function professionSheet(f,profession,denominator,format,{complete=false,section=null,titleHeight}={}) {
   printProfession=profession;
   completeDrawingPrint=complete;
-  try {return makePrintSheet(f,false,denominator,format,true,section);}
+  try {return makePrintSheet(f,false,denominator,format,true,section,titleHeight);}
   finally {printProfession=null;completeDrawingPrint=false;}
 }
 
@@ -158,12 +158,21 @@ function createPaperCanvas(layout) {
   context.fillRect(0,0,width,height);
   return {canvas,context};
 }
-function drawPaperTitle({canvas,layout,title,scope,scale},number,{name,site,author,date}) {
+function paperTitleExtraRows({version,note}) {
+  if(!version && !note) return [];
+  const context=document.createElement('canvas').getContext('2d');
+  context.font='13px system-ui';
+  return [['VERZE',version],['POZNÁMKA',note]].filter(([,value])=>value).map(([label,value])=>{
+    const lines=splitPaperText(context,value,sidebarWidth-16);
+    return {label,lines,height:33+14*(lines.length-1)};
+  });
+}
+function drawPaperTitle({canvas,layout,title,scope,scale},number,{name,site,author,date},extraRows=[]) {
   const context=canvas.getContext('2d'),{sidebarX:x,sidebarW:w,titleY:y,format}=layout;
   context.save();
   context.strokeStyle='#637c74';
   context.lineWidth=1;
-  function cell(label,value,left,top,width,height,bold=false) {
+  function cell(label,value,left,top,width,height,bold=false,wrappedLines=null) {
     context.fillStyle=bold?'#f0f5f2':'#fff';
     context.fillRect(left,top,width,height);
     context.strokeRect(left,top,width,height);
@@ -172,8 +181,8 @@ function drawPaperTitle({canvas,layout,title,scope,scale},number,{name,site,auth
     context.fillText(label,left+8,top+12);
     context.fillStyle='#172f2c';
     context.font=(bold?'700 15':'13')+'px system-ui';
-    const lines=splitPaperText(context,value||'—',width-16);
-    const maxLines=height<40?1:2;
+    const lines=wrappedLines??splitPaperText(context,value||'—',width-16);
+    const maxLines=wrappedLines?wrappedLines.length:height<40?1:2;
     lines.slice(0,maxLines).forEach((line,i)=>{
       const more=i===maxLines-1 && lines.length>maxLines;
       context.fillText(more?line.slice(0,-1)+'…':line,left+8,top+26+i*14,width-16);
@@ -183,10 +192,15 @@ function drawPaperTitle({canvas,layout,title,scope,scale},number,{name,site,auth
   cell('VÝKRES',title,x,y+46,w,42,true);
   cell('MÍSTO STAVBY',site,x,y+88,w/2,33);
   cell('ZPRACOVAL',author,x+w/2,y+88,w/2,33);
-  cell('MĚŘÍTKO',scale,x,y+121,90,33);
-  cell('DATUM',date,x+90,y+121,111,33);
-  cell('FORMÁT',format,x+201,y+121,66,33);
-  cell('LIST',String(number).padStart(2,'0'),x+267,y+121,w-267,33);
+  let rowY=y+121;
+  for(const {label,lines,height} of extraRows) {
+    cell(label,'',x,rowY,w,height,false,lines);
+    rowY+=height;
+  }
+  cell('MĚŘÍTKO',scale,x,rowY,90,33);
+  cell('DATUM',date,x+90,rowY,111,33);
+  cell('FORMÁT',format,x+201,rowY,66,33);
+  cell('LIST',String(number).padStart(2,'0'),x+267,rowY,w-267,33);
   if(scope) {
     const left=margin+(layout.hasLegend && scale!=='Bez měřítka' && scale!=='—'?150:0);
     context.font='13px system-ui';
@@ -275,7 +289,7 @@ function* paperLegendAppendix(entries,paper) {
   }
   if(rows.length) yield render();
 }
-function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A4',compactRoutes=false,section=null) {
+function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A4',compactRoutes=false,section=null,titleHeight) {
   const modelScene=isModel?visibleModel():null;
   const allFloors=isModel && $('showAllFloors').checked;
   const floorName=allFloors?'Všechna podlaží':f.name;
@@ -290,7 +304,7 @@ function makePrintSheet(f=getFloor(),isModel=view==='3d',denominator=0,format='A
   const bounds=isModel?null:bounds2(f,{doorSwing:true});
   const labelCategory={route:'routes',point:'devices',area:'heatingAreas'};
   const labelCount=installations.filter(e=>planLabelsVisible(labelCategory[installationType(e)[1]])).length;
-  const layout=selectPaper(format,bounds,legend.length>0,isModel,denominator,labelCount);
+  const layout=selectPaper(format,bounds,legend.length>0,isModel,denominator,labelCount,titleHeight);
   const {density,artW,artTop,artH}=layout;
   if(bounds && denominator && !planFits(bounds,layout,denominator)) {
     throw new Error('Výkres „'+f.name+' · '+viewLabel+'“ se v měřítku 1 : '+denominator+' na list '+layout.format+' nevejde.');
@@ -443,6 +457,8 @@ function initPrint() {
     setMenu(false);
     for(const button of pdfButtons) button.disabled=true;
     try {
+      const extraRows=paperTitleExtraRows(metadata);
+      const titleHeight=titleBlockHeight+extraRows.reduce((total,row)=>total+row.height,0);
       const viewName=view==='3d' && $('showAllFloors').checked?'všechna podlaží':getFloor().name;
       const suffix=cut?'řez A–A':complete?'kompletní výkresy':professions?'výkresy profesí':
         allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
@@ -455,11 +471,11 @@ function initPrint() {
         floors.flatMap(f=>professions?professions.map(profession=>({f,profession})):[{f}]);
       function* renderSheets() {
         if(cut) {
-          const drawing=makeSectionSheet(cut,denominator,format);
+          const drawing=makeSectionSheet(cut,denominator,format,titleHeight);
           yield drawing;
           if(cut.options.locator) {
             const locatorFloor=sectionLocatorFloor(cut);
-            const locator=professionSheet(locatorFloor,'floorPlan',0,drawing.layout.format,{section:cut.section});
+            const locator=professionSheet(locatorFloor,'floorPlan',0,drawing.layout.format,{section:cut.section,titleHeight});
             yield {...locator,title:'Poloha řezu A–A · '+locatorFloor.name};
           }
           return;
@@ -468,8 +484,8 @@ function initPrint() {
           if(source!==project || revision!==meshRevision || settings!==renderState()) {
             throw new Error('Výkres byl během exportu změněn.');
           }
-          yield profession?professionSheet(f,profession,denominator,format,{complete}):
-            makePrintSheet(f,!allFloors && view==='3d',denominator,format,true);
+          yield profession?professionSheet(f,profession,denominator,format,{complete,titleHeight}):
+            makePrintSheet(f,!allFloors && view==='3d',denominator,format,true,null,titleHeight);
         }
       }
       for(const {appendix,...paper} of renderSheets()) {
@@ -478,7 +494,7 @@ function initPrint() {
           yield* appendix;
         }
         for(const page of sheetPages()) {
-          drawPaperTitle(page,pages.length+1,metadata);
+          drawPaperTitle(page,pages.length+1,metadata,extraRows);
           const {canvas,layout:{widthMm,heightMm}}=page;
           const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
           if(!jpeg) throw new Error('Chybí obrázek výkresu.');
@@ -508,7 +524,9 @@ function initPrint() {
     const floors=sectionOnly?orderedFloors(project.floors):[];
     const sectionFields=sectionOnly?sectionExportFields(floors):'';
     const titleFields='<div class="field-grid"><label class="field">Místo stavby<input name="site" maxlength="100"></label>'+
-      '<label class="field">Zpracoval<input name="author" maxlength="80"></label></div>';
+      '<label class="field">Zpracoval<input name="author" maxlength="80"></label>'+
+      '<label class="field wide">Verze výkresu<input name="drawingVersion" maxlength="40"></label>'+
+      '<label class="field wide">Poznámka<textarea name="drawingNote" rows="3" maxlength="240"></textarea></label></div>';
     openDialog(sectionOnly?'Export řezu budovy':complete?'Kompletní výkresy':byProfession?'Výkresy po profesích':'Export výkresu do PDF',
       formatField+scaleField+titleFields+professionFields+sectionFields+
       (scaleField?'<p class="form-note">Pro dodržení zvoleného měřítka tiskni ve skutečné velikosti.</p>':''),
@@ -517,7 +535,8 @@ function initPrint() {
         if(professions?.length===0) return 'Vyber alespoň jednu profesi.';
         const cut=sectionOnly?readSectionExport(data,floors):null;
         if(sectionOnly && !cut) return 'Spodní podlaží musí být na stejné nebo nižší úrovni než horní.';
-        const metadata={name:project.name,site:data.get('site').trim(),author:data.get('author').trim(),date:paperDate()};
+        const metadata={name:project.name,site:data.get('site').trim(),author:data.get('author').trim(),date:paperDate(),
+          version:data.get('drawingVersion').trim(),note:data.get('drawingNote').trim()};
         exportPdf({allFloors:byProfession?data.has('allFloors'):allFloors,professions,denominator:Number(data.get('scale')),
           format:data.get('format'),complete,cut,metadata});
       });
