@@ -105,14 +105,15 @@ function outdoorParts(e) {
   }
   return parts;
 }
-function orderedOutdoor(f) {
+function visibleOutdoor(f) {
+  if(!exteriorVisible()) return [];
   const elements=outdoorOn(f);
   return Object.keys(outdoorKinds).flatMap(kind=>elements.filter(e=>e.kind===kind));
 }
 function outdoorSnap(p,f,scale,free) {
   let result=point(round(p.x,.01),round(p.y,.01)),best=10/scale;
   if(free) return result;
-  for(const fence of fencesOn(f)) {
+  for(const fence of visibleFences(f)) {
     const candidates=[fence.a,fence.b,...fence.gates.map(g=>fencePoint(fence,g.offset))];
     for(const target of candidates) {
       const d=distance(p,target);
@@ -152,7 +153,7 @@ function finishOutdoor() {
   });
 }
 function hitOutdoor(p,f) {
-  const e=orderedOutdoor(f).reverse().find(e=>outdoorParts(e).some(part=>pointInPolygon(p,part)));
+  const e=visibleOutdoor(f).reverse().find(e=>outdoorParts(e).some(part=>pointInPolygon(p,part)));
   return e?{type:'outdoor',id:e.id}:null;
 }
 function outdoorVertexAt(p,tx) {

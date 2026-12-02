@@ -724,6 +724,8 @@ const drawingLayers=readDrawingLayers();
 const dimensionsVisible=()=>completeDrawingPrint || $('showDimensions').checked;
 const planLabelKey=category=>'labels.'+category;
 const planLabelsVisible=category=>completeDrawingPrint || drawingLayers[planLabelKey(category)]!==false;
+const exteriorVisible=()=>completeDrawingPrint || $('showExterior').checked;
+const exteriorTool=name=>name==='fence' || isGate(name) || isOutdoorTool(name);
 const ceilingGridsVisible=()=>$('showCeilingGrid').checked && (printProfession===null || printProfession==='building');
 for(const input of $('planLabels').querySelectorAll('[data-plan-label]')) {
   const category=input.dataset.planLabel,key=planLabelKey(category);
@@ -743,6 +745,7 @@ $('showBeams').checked=(drawingLayers.beams??drawingLayers.structure)!==false;
 $('showLintels').checked=(drawingLayers.lintels??drawingLayers.structure)!==false;
 drawingLayers.ceilingGrid??=drawingLayers.structure!==false;
 $('showCeilingGrid').checked=drawingLayers.ceilingGrid!==false;
+$('showExterior').checked=drawingLayers.exterior!==false;
 
 function setDrawingLayer(key,input,visible) {
   if(input.checked===visible && drawingLayers[key]===visible) return;
@@ -761,9 +764,11 @@ function changeDrawingLayer(key,input) {
   setDrawingLayer(key,input,visible);
   if(visible) return;
   const type=selection?.type;
-  const hideSelection=key==='beams' && type==='beam' || key==='ceilingGrid' && type==='ceilingGrid' ||
+  const hideSelection=key==='exterior' && (type==='outdoor' || type==='fence' || isGate(type)) ||
+    key==='beams' && type==='beam' || key==='ceilingGrid' && type==='ceilingGrid' ||
     (type==='installation'?selected()?.entity.system===key:type==='dimension' && (key==='dimensions' || key===selected()?.entity.system));
-  const hideDraft=key==='beams' && (tool==='beam' || tool==='beamRoom') || key==='lintels' && tool==='lintel' ||
+  const hideDraft=key==='exterior' && exteriorTool(tool) ||
+    key==='beams' && (tool==='beam' || tool==='beamRoom') || key==='lintels' && tool==='lintel' ||
     key==='ceilingGrid' && tool==='ceilingGrid' ||
     (tool==='installation'?currentInstallationType().system===key:tool==='dimension' && (key==='dimensions' || key===dimensionSystem()));
   if(hideDraft) {
@@ -798,6 +803,7 @@ $('showDimensions').onchange=event=>changeDrawingLayer('dimensions',event.curren
 $('showBeams').onchange=event=>changeDrawingLayer('beams',event.currentTarget);
 $('showLintels').onchange=event=>changeDrawingLayer('lintels',event.currentTarget);
 $('showCeilingGrid').onchange=event=>changeDrawingLayer('ceilingGrid',event.currentTarget);
+$('showExterior').onchange=event=>changeDrawingLayer('exterior',event.currentTarget);
 document.addEventListener('click',event=>{
   for(const menu of toolbarDropdowns) if(menu.open && !menu.contains(event.target)) menu.open=false;
 });
@@ -822,6 +828,7 @@ function setTool(name) {
   }
   if((name==='beam' || name==='beamRoom') && !beamsVisible()) setDrawingLayer('beams',$('showBeams'),true);
   if(name==='lintel' && !lintelsVisible()) setDrawingLayer('lintels',$('showLintels'),true);
+  if(exteriorTool(name) && !exteriorVisible()) setDrawingLayer('exterior',$('showExterior'),true);
   if(name==='ceilingGrid' && !ceilingGridsVisible()) setDrawingLayer('ceilingGrid',$('showCeilingGrid'),true);
   if (name!=='select' && name!=='heatExclusion') {selection=null;renderProperties();}
   refreshControls();
@@ -965,8 +972,8 @@ function bounds2(f,{doorSwing=false}={}) {
   if(beamsVisible()) for(const beam of beamsOn(f).filter(phaseVisible)) {
     for(const segment of beamLayout(beam,f).segments) points.push(...stairCorners({...segment,width:beam.width}));
   }
-  for(const fence of fencesOn(f)) points.push(...fenceDrawingBounds(fence));
-  for(const e of outdoorOn(f)) for(const part of outdoorParts(e)) points.push(...part);
+  for(const fence of visibleFences(f)) points.push(...fenceDrawingBounds(fence));
+  for(const e of visibleOutdoor(f)) for(const part of outdoorParts(e)) points.push(...part);
   for(const d of visibleDimensions(f)) points.push(d.a,d.b,...dimensionEnds(d));
   for (const s of [...stairsOn(f),...incomingStairs(f)]) points.push(...stairCorners(s));
   for (const c of chimneysOn(f)) points.push(c.a,c.b);
@@ -1309,7 +1316,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   const drag=interactive?interaction?.drag:null;
   const chosen=interactive?selection:null;
   let activeOutdoor;
-  for(const e of orderedOutdoor(f)) {
+  for(const e of visibleOutdoor(f)) {
     const active=chosen?.id===e.id,shown=drag?.entity===e?{...e,...drag.changes}:e;
     drawOutdoor(shown,tx,active,drag?.entity===e && !!drag.blocked);
     if(active) activeOutdoor=shown;
@@ -1324,7 +1331,7 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   walls=visibleWalls({...f,walls});
   drawWalls2d(walls,tx,chosen);
   for(const w of walls) drawOpenings2d(w,tx,chosen);
-  for(const fence of fencesOn(f)) {
+  for(const fence of visibleFences(f)) {
     let shown=fence;
     if(drag?.changes && drag.fence===fence) {
       shown=drag.entity===fence?{...fence,...drag.changes}:
@@ -1459,7 +1466,7 @@ function nearWall(p,scale) {
   return best;
 }
 function snapped(p,scale,free) {
-  const f=getFloor(),edges=tool==='fence'?fencesOn(f):f.walls;
+  const f=getFloor(),edges=tool==='fence'?visibleFences(f):f.walls;
   const nearestEndpoint=edges.flatMap(w=>[w.a,w.b])
     .reduce((best,q)=>distance(p,q)<distance(p,best)?q:best,point(Infinity,Infinity));
   if (distance(p,nearestEndpoint)<10/scale) return {...nearestEndpoint};
@@ -1473,7 +1480,8 @@ function snapped(p,scale,free) {
 const dimensionEdgesCache=new WeakMap();
 function dimensionEdges(f) {
   const cache=dimensionEdgesCache.get(f);
-  if(cache?.revision===meshRevision && cache.phase===phaseView) return cache.edges;
+  const exterior=exteriorVisible();
+  if(cache?.revision===meshRevision && cache.phase===phaseView && cache.exterior===exterior) return cache.edges;
   const {profiles,joints}=wallProfiles(visibleWalls(f));
   const polygons=profiles.map(profile=>wallRectangle(profile)).concat(joints.map(joint=>joint.polygon));
   const regions=polygons.map((polygon,index)=>wallRegion(polygon,index));
@@ -1482,7 +1490,7 @@ function dimensionEdges(f) {
   for(const profile of profiles) for(const opening of profile.w.openings) {
     for(const {left,right} of openingParts(opening)) addOutline(wallRectangle(profile,left,right));
   }
-  for(const fence of fencesOn(f)) {
+  for(const fence of visibleFences(f)) {
     const axis=unit(fence.a,fence.b),normal=point(-axis.y,axis.x),half=fence.thickness/2;
     const at=(x,y)=>offsetPoint(offsetPoint(fence.a,axis,x),normal,y);
     for(const [left,right] of fenceSections(fence)) {
@@ -1494,8 +1502,8 @@ function dimensionEdges(f) {
   }
   for(const stair of [...stairsOn(f),...incomingStairs(f)]) addOutline(stairCorners(stair));
   for(const chimney of chimneysOn(f)) addOutline(chimneyOutline(chimney));
-  for(const element of orderedOutdoor(f)) for(const polygon of outdoorParts(element)) addOutline(polygon);
-  dimensionEdgesCache.set(f,{revision:meshRevision,phase:phaseView,edges});
+  for(const element of visibleOutdoor(f)) for(const polygon of outdoorParts(element)) addOutline(polygon);
+  dimensionEdgesCache.set(f,{revision:meshRevision,phase:phaseView,exterior,edges});
   return edges;
 }
 function buildingDimensionSnap(p,f,scale,start) {
@@ -2331,9 +2339,9 @@ function stairMesh(faces,s,f) {
 }
 function scene() {
   const floors=visibleFloors().filter(f=>f.walls.some(phaseVisible) || stairsOn(f).length || chimneysOn(f).length ||
-    fencesOn(f).length || outdoorOn(f).length || beamsVisible() && beamsOn(f).some(e=>phaseVisible(e) && beamLayout(e,f).segments.length));
+    exteriorVisible() && (fencesOn(f).length || outdoorOn(f).length) || beamsVisible() && beamsOn(f).some(e=>phaseVisible(e) && beamLayout(e,f).segments.length));
   const showCeilings=$('showCeilings').checked;
-  const signature=phaseView+':'+showCeilings+':'+beamsVisible()+':'+lintelsVisible()+':'+floors.map(f=>f.id).join(',');
+  const signature=phaseView+':'+showCeilings+':'+beamsVisible()+':'+lintelsVisible()+':'+exteriorVisible()+':'+floors.map(f=>f.id).join(',');
   if(meshCache?.signature===signature && meshCache.project===project && meshCache.revision===meshRevision) return meshCache;
   const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
   const faces=[];
@@ -2349,7 +2357,7 @@ function scene() {
   for(const f of floors) {
     bounds.minZ=Math.min(bounds.minZ,f.z-defaultSlabThickness);
     bounds.maxZ=Math.max(bounds.maxZ,ceilings.get(f)?.at(-1).top??ceilingLevel(f));
-    for(const e of orderedOutdoor(f)) {
+    for(const e of visibleOutdoor(f)) {
       outdoorMesh(faces,e,f);
       for(const part of outdoorParts(e)) part.forEach(p=>include(p));
     }
@@ -2364,7 +2372,7 @@ function scene() {
       bounds.maxZ=Math.max(bounds.maxZ,f.z+chimneyHeight(c,f));
       chimneyOutline(c).forEach(p=>include(p));
     }
-    for(const fence of fencesOn(f)) {
+    for(const fence of visibleFences(f)) {
       fenceMesh(faces,fence,f);
       bounds.maxZ=Math.max(bounds.maxZ,f.z+fence.height);
       fenceOutline(fence).forEach(p=>include(p));

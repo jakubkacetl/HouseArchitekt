@@ -2,6 +2,7 @@
 
 const fenceLimit=300, gateLimit=30;
 const fencesOn=f=>f.fences??[];
+const visibleFences=f=>exteriorVisible()?fencesOn(f):[];
 const gateKinds={gate:'Brána',wicket:'Branka'};
 const isGate=type=>Object.hasOwn(gateKinds,type);
 const fenceMountable=e=>e.system==='electricity' && ['meterCabinet','hds'].includes(e.type) ||
@@ -43,7 +44,7 @@ function fenceMountProblem(e,fence) {
 }
 function nearestFence(p,scale,f) {
   let best=null;
-  for(const fence of fencesOn(f)) {
+  for(const fence of visibleFences(f)) {
     const n=nearest(p,fence.a,fence.b);
     if(n.d<=Math.max(fence.thickness/2+3/scale,9/scale) && (!best || n.d<best.d)) best={fence,...n};
   }
