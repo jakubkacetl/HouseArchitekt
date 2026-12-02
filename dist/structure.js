@@ -305,12 +305,9 @@ function lintelDialog(o,w,f,existing=null) {
     numberField('transverse','Příčné odsazení od osy zdi (mm)',lintelPositionMillimeters(original.transverse),-5000,5000,true,'any')+
     phaseFields(original);
   const remove=existing?'<div class="form-actions"><button class="danger" type="button" id="removeLintel">Smazat překlad</button></div>':'';
-  const labelSettings=existing?'<label class="toolbar-check"><input type="checkbox" name="showLabel"'+
-    (existing.labelHidden?'':' checked')+'>Zobrazit popisek překladu</label>'+
-    (existing.labelOffset?'<label class="toolbar-check"><input type="checkbox" name="resetLabel">Obnovit automatickou polohu popisku</label>':''):'';
   openDialog(existing?'Upravit překlad':'Přidat překlad nad otvor',grid(fields)+
     '<p class="form-note" id="lintelLength"></p><p class="form-note">Přesahy se měří od krajů stavebního otvoru podle stran v půdorysu. Příčné odsazení mění polohu překladu v tloušťce zdi. Při 0 mm je překlad uprostřed zdi.</p>'+
-    labelSettings+remove,'Uložit',data=>{
+    remove,'Uložit',data=>{
       const n=key=>Number(data.get(key))/1000;
       const e={material:data.get('material'),width:n('width'),height:n('height'),
         bearingStart:n('bearingStart'),bearingEnd:n('bearingEnd'),transverse:n('transverse'),phase:data.get('phase')};
@@ -327,9 +324,6 @@ function lintelDialog(o,w,f,existing=null) {
         if(existing) {
           delete existing.profile;
           Object.assign(existing,e);
-          if(data.has('showLabel')) delete existing.labelHidden;
-          else existing.labelHidden=true;
-          if(data.has('resetLabel')) delete existing.labelOffset;
         } else (o.lintels??=[]).push({id:uid(),...e});
       });
     });
@@ -351,6 +345,10 @@ function lintelDialog(o,w,f,existing=null) {
     $('dialog').close();
     commit(()=>{
       o.lintels=o.lintels.filter(e=>e!==existing);
+      if(!o.lintels.length) {
+        delete o.lintelLabelOffset;
+        delete o.lintelLabelHidden;
+      }
       if(!existing.coupling) return;
       const remaining=o.lintels.filter(e=>e.coupling===existing.coupling);
       if(remaining.length===1) delete remaining[0].coupling;
@@ -423,7 +421,11 @@ function renderLintelControls(o,w,f) {
   properties.insertAdjacentHTML('beforeend','<div class="opening-lintels"><h3>Překlady nad otvorem'+
     (entries.length?' ('+entries.length+')':'')+'</h3>'+
     (entries.length?lintelCrossSection(o,entries,w,-1,o.lintelCouplingNotes):'')+
-    (entries.length?'<p class="lintel-label-help">Překlady se posouvají s otvorem. Popisek přetáhneš v půdorysu nástrojem Výběr.</p>':'')+
+    (entries.length?'<p class="lintel-label-help">Společný popisek přetáhneš v půdorysu nástrojem Výběr.</p>'+
+      '<label class="toolbar-check"><input id="showLintelLabel" type="checkbox"'+
+      (lintelLabelHidden(o)?'':' checked')+'> Zobrazit společný popisek</label>'+
+      (o.lintelLabelOffset || entries.some(e=>e.labelOffset)?
+        '<button class="secondary" type="button" id="resetLintelLabel">Obnovit polohu popisku</button>':''):'')+
     lintelGroupsWithMembers(entries).map(({group,members})=>{
       const note=lintelCouplingNote(o,group),count=o.lintelRodCounts?.[group];
       const details=count?[count+'× závitová tyč',note]:[note];
@@ -436,8 +438,7 @@ function renderLintelControls(o,w,f) {
       ' ke zkopírování"'+(i===0?' checked':'')+'>':'')+
       '<button class="secondary" type="button" data-lintel="'+i+'"><strong>'+ (i+1)+'. '+
       escapeHtml(lintelTitle(e))+'</strong><small>'+lintelSizing(e,lintelPosition(o,e).length)+
-      ' · odsazení '+lintelPositionMillimeters(e.transverse)+' mm</small><small>'+lintelCouplingLabel(e)+
-      (e.labelHidden?' · Popisek skrytý':'')+'</small></button></div>').join('')+
+      ' · odsazení '+lintelPositionMillimeters(e.transverse)+' mm</small><small>'+lintelCouplingLabel(e)+'</small></button></div>').join('')+
     (entries.length?'<button class="secondary" type="button" id="duplicateLintel"'+
       (entries.length>=lintelLimit?' disabled':'')+'>Duplikovat</button>':'')+
     (entries.length?'<button class="secondary" type="button" id="editLintelLayout">Rozmístění ve zdi</button>':'')+
@@ -446,6 +447,18 @@ function renderLintelControls(o,w,f) {
     (entries.length?'<button class="secondary" type="button" id="editLintelCoupling">Upravit spřažení</button>':'')+'</div>');
   $('addLintel').onclick=()=>lintelDialog(o,w,f);
   if(entries.length) {
+    $('showLintelLabel').onchange=event=>{
+      const hidden=!event.currentTarget.checked;
+      freezePlan();
+      commit(()=>{o.lintelLabelHidden=hidden;});
+    };
+    if($('resetLintelLabel')) $('resetLintelLabel').onclick=()=>{
+      freezePlan();
+      commit(()=>{
+        delete o.lintelLabelOffset;
+        for(const e of entries) delete e.labelOffset;
+      });
+    };
     $('editLintelLayout').onclick=()=>lintelLayoutDialog(o,w,f);
     $('editLintelCoupling').onclick=()=>lintelCouplingDialog(o,w);
     $('duplicateLintel').onclick=()=>{
@@ -598,10 +611,47 @@ function lintelEnds(o,e,w) {
   const axis=unit(w.a,w.b),origin=offsetPoint(w.a,point(-axis.y,axis.x),e.transverse);
   return lintelSpan(o,e).map(at=>offsetPoint(origin,axis,at));
 }
-function lintelLabelPosition(middle,offset) {
-  return point(middle.x+offset.x,middle.y+offset.y);
+function lintelLabelHidden(o) {
+  return o.lintelLabelHidden??lintelsOn(o).every(e=>e.labelHidden);
 }
-function drawLintelCouplings(o,w,entries,tx,isPrint) {
+function lintelSummary(o,entries,includeNotes=false) {
+  const quantities=new Map();
+  for(const e of entries) {
+    const item=lintelTitle(e)+' · '+lintelSizing(e,lintelPosition(o,e).length);
+    quantities.set(item,(quantities.get(item)??0)+1);
+  }
+  const items=Array.from(quantities,([item,count])=>(count>1?count+'× ':'')+item);
+  const couplings=[...new Set(entries.map(e=>e.coupling).filter(Boolean))].sort().map(group=>{
+    const rods=o.lintelRodCounts?.[group],note=includeNotes?lintelCouplingNote(o,group):'';
+    return ['Spřažení S'+group,rods?rods+'× závitová tyč':'',note].filter(Boolean).join(' · ');
+  });
+  const unconnected=entries.filter(e=>e.coupling===0).length;
+  if(unconnected) couplings.push('Nespřažené: '+unconnected);
+  return [items.join(' / '),...couplings].join(' · ');
+}
+function lintelLabelPlacement(o,w,entries) {
+  const axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
+  const midpoint=e=>{
+    const {start,length}=lintelPosition(o,e);
+    return offsetPoint(offsetPoint(w.a,axis,start+length/2),normal,e.transverse);
+  };
+  const centers=entries.map(midpoint);
+  const anchor=point(centers.reduce((sum,p)=>sum+p.x,0)/entries.length,centers.reduce((sum,p)=>sum+p.y,0)/entries.length);
+  const legacy=entries.find(e=>e.labelOffset && !e.labelHidden);
+  const offset=o.lintelLabelOffset??legacy?.labelOffset;
+  const origin=o.lintelLabelOffset || !legacy?anchor:midpoint(legacy);
+  return {anchor,position:offset?point(origin.x+offset.x,origin.y+offset.y):null};
+}
+function drawLintelLabel(o,w,entries,tx,active,interactive) {
+  if(!entries.length || lintelLabelHidden(o) || !planLabelsVisible('lintels')) return;
+  const {anchor,position}=lintelLabelPlacement(o,w,entries);
+  const hit=interactive?{id:o.id,lintelOpening:{type:o.type,id:o.id,wallId:w.id},worldAnchor:anchor}:{};
+  const color=active?'#087059':entries.every(e=>phaseOf(e)==='removed')?'#a04c47':'#315874';
+  queuePlanLabel('lintels',lintelSummary(o,entries,!interactive),tx.p(anchor),color,'network',{
+    ...hit,position:position?tx.p(position):null,active
+  });
+}
+function drawLintelCouplings(o,w,entries,tx) {
   const groups=lintelGroupsWithMembers(entries),axis=unit(w.a,w.b),normal=point(-axis.y,axis.x);
   for(const [index,{group,members}] of groups.entries()) {
     const count=o.lintelRodCounts?.[group],color=lintelCouplingColors[group-1];
@@ -628,8 +678,6 @@ function drawLintelCouplings(o,w,entries,tx,isPrint) {
       }
     }
     ctx.restore();
-    const details=[count?count+'× závitová tyč':'',lintelCouplingNote(o,group)].filter(Boolean);
-    if(isPrint && details.length) queuePlanLabel('lintels','Spřažení S'+group+' · '+details.join(' · '),tx.p(offsetPoint(w.a,axis,middle)),color);
   }
 }
 function lintelRecesses(w) {
@@ -638,7 +686,7 @@ function lintelRecesses(w) {
     return {bottom,top:bottom+e.height,polygon:stairCorners({a,b,width:e.width})};
   }));
 }
-function drawStructure(e,a,b,tx,kind,active=false,preview=false,lintel=null) {
+function drawStructure(e,a,b,tx,kind,active=false,preview=false) {
   const start=tx.p(a),end=tx.p(b),length=distance(start,end),axis=unit(start,end),normal=point(-axis.y,axis.x);
   const isBeam=kind==='beam',color=active?'#087059':phaseOf(e)==='removed'?'#a04c47':
     isBeam?'#805c3e':kind==='steel'?'#315874':'#596769';
@@ -657,13 +705,9 @@ function drawStructure(e,a,b,tx,kind,active=false,preview=false,lintel=null) {
     line(offsetPoint(back,normal,4),tip);
     line(offsetPoint(back,normal,-4),tip);
   }
-  if(!preview && !e.roomAnchor && !e.labelHidden) {
+  if(isBeam && !preview && !e.roomAnchor) {
     const middle=point((a.x+b.x)/2,(a.y+b.y)/2);
-    const label=isBeam?'Trám · '+beamSection(e):(lintel?.number?lintel.number+'. ':'')+lintelTitle(e)+' · '+lintelSizing(e,distance(a,b))+
-      (e.coupling===undefined?'':' · '+lintelCouplingLabel(e));
-    const position=e.labelOffset?tx.p(lintelLabelPosition(middle,e.labelOffset)):null;
-    const placement=lintel?{position,active,...(lintel.opening?{id:e.id,lintelOpening:lintel.opening,worldAnchor:middle}:null)}:null;
-    queuePlanLabel(isBeam?'beams':'lintels',label,tx.p(middle),color,'network',placement);
+    queuePlanLabel('beams','Trám · '+beamSection(e),tx.p(middle),color);
   }
   ctx.restore();
 }

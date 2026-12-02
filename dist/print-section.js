@@ -183,12 +183,18 @@ function collectSection(section,floors,options) {
         add([stairCorners({...segment,width:beam.width})],bottom,top,'beam');
       }
     }
-    if(options.structure) for(const w of walls) for(const opening of w.openings) for(const lintel of lintelsOn(opening).filter(phaseVisible)) {
-      const [a,b]=lintelEnds(opening,lintel,w),bottom=f.z+lintelPosition(opening,lintel).bottom;
-      const spans=cut([stairCorners({a,b,width:lintel.width})]);
-      addSpans(spans,bottom,bottom+lintel.height,'lintel');
-      if(spans.length) lintels.push({floor:f.name,type:opening.type,lintel,length:distance(a,b),location:spans[0][0],
-        couplingNote:lintelCouplingNote(opening,lintel.coupling),rodCount:opening.lintelRodCounts?.[lintel.coupling]});
+    if(options.structure) for(const w of walls) for(const opening of w.openings) {
+      const entries=[];
+      let location=Infinity;
+      for(const lintel of lintelsOn(opening).filter(phaseVisible)) {
+        const [a,b]=lintelEnds(opening,lintel,w),bottom=f.z+lintelPosition(opening,lintel).bottom;
+        const spans=cut([stairCorners({a,b,width:lintel.width})]);
+        addSpans(spans,bottom,bottom+lintel.height,'lintel');
+        if(!spans.length) continue;
+        entries.push(lintel);
+        location=Math.min(location,spans[0][0]);
+      }
+      if(entries.length) lintels.push({floor:f.name,opening,entries,location});
     }
     const roomLabels=roomLabelsOn(f);
     for(const room of (options.rooms?detectedRooms(f):[])) {
@@ -322,9 +328,8 @@ function* sectionDetails(layout,data,options) {
         ['Skladba není zadána.'],
       ...(note?[[note]]:[])
     ]):[]),
-    ...(lintels.length?[['Překlady v řezu',true],...lintels.map(({floor,type,lintel,length,location,couplingNote,rodCount})=>
-      [floor+' · '+(type==='door'?'Dveře':'Okno')+' · '+lengthText(location)+' · '+lintelTitle(lintel)+
-        ' · '+lintelSizing(lintel,length)+' · '+lintelCouplingLabel(lintel)+(rodCount?' · '+rodCount+'× závitová tyč':'')+(couplingNote?' · '+couplingNote:'')])]:[])
+    ...(lintels.length?[['Překlady v řezu',true],...lintels.map(({floor,opening,entries,location})=>
+      [floor+' · '+(opening.type==='door'?'Dveře':'Okno')+' · '+lengthText(location)+' · '+lintelSummary(opening,entries,true)])]:[])
   ];
   if(!lines.length) return;
   const paper={layout,title:'Řez A–A · Přehled údajů',scale:'—'};

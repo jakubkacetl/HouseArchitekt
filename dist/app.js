@@ -159,7 +159,9 @@ function validProject(p) {
         && finite(o.width,.05,30) && finite(o.height,.05,30) && finite(o.sill,0,30) && validOpeningVariant(o) &&
         (o.lintels===undefined || Array.isArray(o.lintels) && o.lintels.length<=lintelLimit &&
           o.lintels.every(e=>validLintel(e) && unique(e.id)) && !lintelCouplingProblem(o.lintels.map(e=>e.coupling))) &&
-        validLintelCouplingNotes(o) && validLintelRodCounts(o))
+        validLintelCouplingNotes(o) && validLintelRodCounts(o) &&
+        (o.lintelLabelOffset===undefined || validPoint(o.lintelLabelOffset)) &&
+        (o.lintelLabelHidden===undefined || typeof o.lintelLabelHidden==='boolean'))
       && w.openings.every(o=>!openingProblem(o,w,f))));
 }
 function readProject() {
@@ -954,10 +956,10 @@ function bounds2(f,{doorSwing=false}={}) {
     const lw=w.thickness/2;
     for (const p of [w.a,w.b]) points.push(point(p.x-lw,p.y-lw),point(p.x+lw,p.y+lw));
     if(lintelsVisible() && planLabelsVisible('lintels')) for(const o of w.openings.filter(phaseVisible)) {
-      for(const e of lintelsOn(o)) {
-        if(!e.labelOffset || e.labelHidden || !phaseVisible(e)) continue;
-        const [a,b]=lintelEnds(o,e,w);
-        points.push(lintelLabelPosition(point((a.x+b.x)/2,(a.y+b.y)/2),e.labelOffset));
+      const entries=lintelsOn(o).filter(phaseVisible);
+      if(entries.length && !lintelLabelHidden(o)) {
+        const {position}=lintelLabelPlacement(o,w,entries);
+        if(position) points.push(position);
       }
     }
     if (doorSwing) {
@@ -1359,16 +1361,14 @@ function drawPlanArtwork(w,h,tx,f,interactive=false) {
   }
   if(lintelsVisible()) {
     for(const w of walls) for(const o of w.openings) {
-      const entries=lintelsOn(o);
-      for(const [index,e] of entries.entries()) {
-        if(!phaseVisible(e)) continue;
+      const entries=lintelsOn(o),visible=entries.filter(phaseVisible),active=chosen?.id===o.id;
+      for(const e of visible) {
         const [a,b]=lintelEnds(o,e,w);
-        const shown=drag?.lintelLabel && drag.entity===e?{...e,...drag.changes}:e;
-        drawStructure(shown,a,b,tx,e.material,chosen?.id===o.id,false,{
-          number:entries.length>1?index+1:null,opening:interactive?{type:o.type,id:o.id,wallId:w.id}:null
-        });
+        drawStructure(e,a,b,tx,e.material,active);
       }
-      drawLintelCouplings(o,w,entries,tx,!interactive);
+      drawLintelCouplings(o,w,entries,tx);
+      const labelOpening=drag?.lintelLabel && drag.entity===o?{...o,...drag.changes}:o;
+      drawLintelLabel(labelOpening,w,visible,tx,active,interactive);
     }
   }
   for(const w of walls) if(w.material==='drywall' && w.sdkGrid) drawWallGrid(w,f,tx);
@@ -1785,7 +1785,7 @@ function updateElementDrag(p,event) {
     if(drag.lintelLabel) {
       const anchor=drag.lintelLabel.worldAnchor;
       const offset=point(clamp(position.x-anchor.x,-1000,1000),clamp(position.y-anchor.y,-1000,1000));
-      drag.changes={labelOffset:offset};
+      drag.changes={lintelLabelOffset:offset};
       drag.moved=distance(position,origin)>1e-7;
       return;
     }
@@ -1907,7 +1907,7 @@ plan.onpointerdown=e=>{
     const hit=label?(lintelLabel?.lintelOpening??{type:'installation',id:label.id}):
       stairHandle || openingHandle || thicknessHandle || rotateFrom || activeRouteEdit || outdoorVertex>=0?selection:findSelection(world,tx.s);
     const current=selected(hit);
-    const entity=lintelLabel?lintelsOn(current?.entity??{}).find(e=>e.id===label.id):current?.entity;
+    const entity=current?.entity;
     if(entity && hit.type!=='ceilingGrid') {
       const routeEdit=!label && hit.type==='installation' && installationType(entity)[1]==='route'
         ?activeRouteEdit??routeEditTarget(current.entity,world,tx.s):null;
