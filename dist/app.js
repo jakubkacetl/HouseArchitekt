@@ -179,6 +179,19 @@ function readProject() {
 let project=readProject();
 let selection=null, tool='select', view='2d', draft=null, hover=null, interaction=null;
 const undoStack=[], redoStack=[];
+const historyBudget=32*1024*1024;
+function pushHistory(stack,value) {
+  // Keep the most recent state, then discard oldest states to bound retained JSON.
+  stack.push(value);
+  let bytes=0;
+  for(let i=stack.length-1;i>=0;i--) {
+    bytes+=stack[i].length*2;
+    if(i<stack.length-1 && (bytes>historyBudget || stack.length-i>100)) {
+      stack.splice(0,i+1);
+      break;
+    }
+  }
+}
 const planView={zoom:1,x:0,y:0};
 const defaultCamera={zoom:1,yaw:-.65,pitch:.63,x:0,y:0};
 const camera={...defaultCamera};
@@ -189,8 +202,7 @@ const visibleFloors=()=> $('showAllFloors').checked ? project.floors : [getFloor
 function save() {return saveProjectSlot();}
 function commit(change) {
   cancelElementDrag();
-  undoStack.push(JSON.stringify(project));
-  if (undoStack.length>100) undoStack.shift();
+  pushHistory(undoStack,JSON.stringify(project));
   redoStack.length=0;
   change();
   meshRevision++;
@@ -199,8 +211,12 @@ function commit(change) {
 }
 function history(from,to) {
   if (!from.length) return;
-  to.push(JSON.stringify(project));
-  project=JSON.parse(from.pop());
+  cancelElementDrag();
+  const previous=JSON.parse(from[from.length-1]);
+  pushHistory(to,JSON.stringify(project));
+  from.pop();
+  project=previous;
+  meshRevision++;
   selection=null;
   cancelDraft();
   save();
