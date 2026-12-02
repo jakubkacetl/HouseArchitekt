@@ -41,15 +41,15 @@ function circuitOverview() {
 }
 const installationLabel=e=>e.name||installationType(e)[0];
 const installed=e=>phaseOf(e)!=='removed';
-const reviewedLinks=()=>projectRouteLinks(project.floors).filter(({e,target})=>installed(e) && installed(target.e));
+const reviewedLinks=()=>projectRouteLinks(project.floors).filter(({e,target})=>installed(e) && installed(target.e) && compatibleRouteCircuit(e,target.e));
 function routeConnections(e,f,routes,anchors) {
-  const devices=installationOn(f).filter(d=>d.system===e.system && installationPoint(d) && installed(d));
-  const matches=entry=>e.system!=='electricity' || !e.circuit || !entry.circuit || circuitKey(e.circuit)===circuitKey(entry.circuit);
+  const path=installationRoutePath(e,f.z);
+  const candidates=routes.filter(other=>other!==e && other.system===e.system && compatibleRouteCircuit(e,other))
+    .map(other=>routeWithDeviceDrops(other,f));
   return routeEnds.map(end=>{
-    const p=e.points[endpointIndex(e,end)];
-    return anchors.has(e.id+':'+end) || devices.some(d=>matches(d) && distance(d.p,p)<.012) ||
-      routes.some(other=>other!==e && other.system===e.system && matches(other) &&
-        other.points.slice(1).some((b,i)=>nearest(p,other.points[i],b).d<.012));
+    const p=path[endpointIndex(e,end)];
+    return anchors.has(e.id+':'+end) || !!routeDropDevice(e,f,p) ||
+      candidates.some(other=>other.slice(1).some((b,i)=>spatialDistance(p,closestPoint3(p,other[i],b))<.012));
   });
 }
 const dot3=(p,q)=>p.reduce((sum,v,i)=>sum+v*q[i],0);
@@ -98,6 +98,29 @@ function deviceVolumesMeet(one,two) {
   const radius=(volume,axis)=>volume.axes.reduce((sum,local,i)=>sum+Math.abs(dot3(axis,local))*volume.half[i],0);
   return [...one.axes,...two.axes].every(axis=>Math.abs(dot3(axis,delta))<radius(one,axis)+radius(two,axis)-1e-8);
 }
+// At an intentional shared endpoint, exclude only the local fitting volume.
+function segmentOverlapOutsideJoint(one,two,allowJoint) {
+  const clearance=one.r+two.r;
+  const near=closestSegments(one.a,one.b,two.a,two.b);
+  if(spatialDistance(...near)>=clearance-1e-7) return null;
+  if(!allowJoint) return near[0];
+  const joint=[one.a,one.b].find(p=>[two.a,two.b].some(q=>spatialDistance(p,q)<1e-6));
+  if(!joint) return near[0];
+  const trim=seg=>{
+    const far=spatialDistance(seg.a,joint)<1e-6?seg.b:seg.a;
+    const length=spatialDistance(joint,far);
+    return length>clearance?[step3(joint,delta3(joint,far),clearance/length),far]:null;
+  };
+  const a=trim(one),b=trim(two);
+  if(!a || !b) {
+    // Collinear same-direction segments overlap even if shorter than a fitting.
+    const u=delta3(joint,spatialDistance(one.a,joint)<1e-6?one.b:one.a);
+    const v=delta3(joint,spatialDistance(two.a,joint)<1e-6?two.b:two.a);
+    return dot3(u,v)>0 && dot3(u,v)**2>=dot3(u,u)*dot3(v,v)*(1-1e-9)?near[0]:null;
+  }
+  const outside=closestSegments(...a,...b);
+  return spatialDistance(...outside)<clearance-1e-7?outside[0]:null;
+}
 function reviewNetworks() {
   const entries=installationRouteEntries(project.floors).filter(({e})=>installed(e)),links=reviewedLinks();
   const anchors=new Set(links.flatMap(({e,end,target})=>[e.id+':'+end,target.e.id+':'+target.end]));
@@ -123,7 +146,7 @@ function reviewNetworks() {
   for(const {e,floor,end,target} of links) addPath(linkedRoutePath(e,floor,end,target),e,floor);
   segments.sort((a,b)=>a.box[0][0]-b.box[0][0]);
   const pairKey=(a,b)=>[a.id,b.id].sort().join('|');
-  const linkedPairs=new Set(links.map(({e,target})=>pairKey(e,target.e))),reported=new Set();
+  const reported=new Set();
   const report=(one,two,at)=>{
     const key=pairKey(one.e,two.e);
     if(reported.has(key)) return;
@@ -136,10 +159,10 @@ function reviewNetworks() {
   for(const [i,one] of segments.entries()) {
     for(let j=i+1;j<segments.length && segments[j].box[0][0]<=one.box[0][1];j++) {
       const two=segments[j],key=pairKey(one.e,two.e);
-      if(one.e===two.e || linkedPairs.has(key) || reported.has(key) || one.box.some(([lo,hi],k)=>lo>two.box[k][1] || hi<two.box[k][0])) continue;
-      if(one.e.system===two.e.system && [one.a,one.b].some(a=>[two.a,two.b].some(b=>spatialDistance(a,b)<1e-6))) continue;
-      const near=closestSegments(one.a,one.b,two.a,two.b);
-      if(spatialDistance(...near)<one.r+two.r-1e-7) report(one,two,near[0]);
+      if(one.e===two.e || reported.has(key) || one.box.some(([lo,hi],k)=>lo>two.box[k][1] || hi<two.box[k][0])) continue;
+      const allowJoint=one.e.system===two.e.system && compatibleRouteCircuit(one.e,two.e);
+      const overlap=segmentOverlapOutsideJoint(one,two,allowJoint);
+      if(overlap) report(one,two,overlap);
     }
   }
   const devices=project.floors.flatMap(floor=>installationOn(floor).filter(e=>installed(e) && installationPoint(e)).map(e=>deviceVolume(e,floor)));

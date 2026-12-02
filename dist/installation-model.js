@@ -45,13 +45,20 @@ function installationRoutePath(e,floorZ) {
     return vertex(p.x,p.y,floorZ+(e.pointHeights?.[i]??start-run*grade));
   });
 }
+function compatibleRouteCircuit(e,other) {
+  if(e.system!=='electricity') return true;
+  if(other.type==='panel' && !other.circuit) return !!circuitKey(e.circuit);
+  return circuitKey(e.circuit)===circuitKey(other.circuit);
+}
+function routeDropDevice(e,f,[x,y]) {
+  return installationOn(f).find(item=>item.system===e.system && installationPoint(item) &&
+    phaseOf(item)!=='removed' && compatibleRouteCircuit(e,item) && distance(item.p,point(x,y))<1e-7);
+}
 function routeWithDeviceDrops(e,f,path=installationRoutePath(e,f.z)) {
-  const devices=installationOn(f).filter(item=>item.system===e.system && installationPoint(item));
-  const connection=([x,y])=>{
-    const candidates=devices.filter(item=>distance(item.p,point(x,y))<1e-7);
-    const target=candidates.find(item=>item.circuit && circuitKey(item.circuit)===circuitKey(e.circuit))??candidates[0];
+  const connection=([x,y,z])=>{
+    const target=routeDropDevice(e,f,[x,y,z]);
     if(!target) return [];
-    const z=f.z+(target.mountHeight??defaultInstallationElevation(target,'point'));
+    z=f.z+(target.mountHeight??defaultInstallationElevation(target,'point'));
     const {p}=fenceDevicePose(target,f,installationPointSize(target)[1]);
     const at=vertex(p.x,p.y,z);
     return target.fenceId?[at,vertex(x,y,z)]:[at];
