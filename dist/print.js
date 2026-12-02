@@ -534,6 +534,8 @@ function initPrint() {
       const name=projectFilename(project.name+' - '+suffix+(tileFormat?' - díly '+tileFormat:''))+'.pdf';
       const floors=allFloors?orderedFloors(project.floors):[getFloor()];
       const pages=[],source=project,revision=meshRevision;
+      const maxPdfImageBytes=128*1024*1024;
+      let imageBytes=0;
       const renderState=()=>JSON.stringify([drawingLayers,phaseView,view]);
       const settings=renderState();
       const sheets=complete?completeDrawingSheets(floors):
@@ -570,6 +572,10 @@ function initPrint() {
               try {
                 const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
                 if(!jpeg) throw new Error('Chybí obrázek výkresu.');
+                imageBytes+=jpeg.size;
+                if(imageBytes>maxPdfImageBytes) throw new Error('Výkres překročil bezpečný limit velikosti exportu (128 MiB). Exportuj jednotlivá podlaží nebo profese samostatně.');
+                if(source!==project || revision!==meshRevision || settings!==renderState())
+                  throw new Error('Výkres byl během exportu změněn.');
                 pages.push({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height,widthMm,heightMm});
               } finally {
                 if(canvas!==page.canvas) canvas.width=canvas.height=0;

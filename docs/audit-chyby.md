@@ -26,7 +26,7 @@ Související: [Návrhy úprav](audit-navrhy-uprav.md).
 | BUG-007 | P2 | Projekty | Otevření uloženého projektu ze seznamu neprovádí validaci jako import JSON. | Statický nález | project-tools.js:45–75 | Poškozený záznam odmítnout bez změny aktuálního projektu. | Opraveno – čeká na ověření | audit-storage | viz historie Git |
 | BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | Opraveno – čeká na ověření | audit-storage | viz historie Git |
 | BUG-009 | P2 | Historie | Historie uchovává celé JSON snímky včetně obrázků; riziko vysoké paměťové zátěže. | Riziko | app.js:185–204 | Změřit paměť u projektu s podklady po 100 změnách. | Opraveno – čeká na ověření | audit-history | viz historie Git |
-| BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | K ověření | — | — |
+| BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | Zmírněno – čeká na ověření | audit-pdf | viz historie Git |
 | BUG-011 | P1 | Ukládání | Neplatný obsah localStorage vede bez upozornění k načtení ukázkového projektu. | Statický nález | app.js:167–173 | Poškozené úložiště oznámit a uchovat pro obnovu. | Opraveno – čeká na ověření | audit-storage | viz historie Git |
 | BUG-012 | P2 | Elektro | Trasa bez okruhu je kompatibilní s libovolným okruhem; může zakrýt chybné přiřazení. | Riziko | network-review.js:44–54 | Ověřit neoznačené a rozdílné okruhy; definovat přípustné výjimky. | Opraveno – čeká na ověření | audit-networks | viz historie Git |
 
@@ -55,3 +55,9 @@ Související: [Návrhy úprav](audit-navrhy-uprav.md).
 - Okruhy musí souhlasit; nepřiřazený rozvaděč je výjimkou pro pojmenované okruhy. Dvě nepřiřazené trasy zůstávají kompatibilní.
 - Propojené dvojice již nejsou celé vyloučeny z kontroly překryvů. Výjimka u společného konce je lokální, založená na součtu poloměrů; nejde o normovou kontrolu tvarovek.
 - Praktické ověření geometrie a okruhů v prohlížeči zůstává otevřené.
+
+## Záznam realizace – audit-pdf
+
+- Retence komprimovaných listů je omezena na 128 MiB; při překročení limitu se export ukončí s konkrétním doporučením exportovat po podlažích nebo profesích. Měřítko ani kvalita se automaticky nemění, nevzniká neúplné PDF.
+- Kontrola změny projektu probíhá i po asynchronním kódování každého listu.
+- Jde o zmírnění rizika, nikoli odstranění retence všech JPEG v paměti. Zátěžové testy a případný streamovaný export zůstávají otevřené.
