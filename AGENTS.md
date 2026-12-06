@@ -23,3 +23,9 @@
 - Před sloučením `test` → `main` ověř syntaxi JS, funkční a regresní testy, import/export JSON, kompatibilitu projektů a PDF. Produkční vydání vyžaduje schválení; označ je Git tagem.
 - Udržuj auditní záznamy o větvi, commitu, opravě, ověření a vydání.
 - PROD, TEST a DEV mají mít samostatná nasazení a různé originy pro oddělení IndexedDB a localStorage. Dokud nejsou samostatná nasazení ověřena, nenasazuj `develop` ani `test` pomocí produkčního project_id v `.openai/hosting.json`. Samotná existence větví nezajišťuje ochranu větví ani automatické nasazení.
+
+## Automatizované testy
+
+- Každá reprodukovatelná oprava chyby má mít regresní test s ID auditu; nová funkcionalita má mít odpovídající testy. Testy spouštěj před merge, neodstraňuj ani neoslabuj selhávající testy bez zdůvodnění.
+- Používej `npm run test:syntax`, `npm run test:unit` a `npm run test:smoke`; před vydáním `npm test` ve všech třech prohlížečích. Podrobnosti viz [regresní testování](docs/regresni-testovani.md).
+- Přenos develop → test zůstává ručně iniciovaný. Workflow pouze testuje, nemění větve ani nasazení.
