@@ -1,0 +1,42 @@
+name: Regression tests
+
+on:
+  push:
+    branches: [develop, test, 'feature/**', 'bugfix/**', 'hotfix/**']
+  pull_request:
+    branches: [develop, test, main]
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run test:syntax
+      - run: npm run test:unit
+      - name: Full browser regression
+        if: github.ref == 'refs/heads/test' || github.base_ref == 'test' || github.base_ref == 'main'
+        run: |
+          npx playwright install --with-deps chromium firefox webkit
+          npm test
+      - name: Chromium smoke tests
+        if: github.ref != 'refs/heads/test' && github.base_ref != 'test' && github.base_ref != 'main'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
