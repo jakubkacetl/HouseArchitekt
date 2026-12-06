@@ -1,0 +1,14 @@
+{
+  "name": "housearchitekt-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --project=chromium --grep @smoke",
+    "test:unit": "node --test tests/unit/*.test.cjs",
+    "test:syntax": "node tests/check-syntax.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}
