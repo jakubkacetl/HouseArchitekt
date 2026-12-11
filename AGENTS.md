@@ -10,22 +10,22 @@
 
 | Větev | Účel | Základ | Cíl sloučení |
 | --- | --- | --- | --- |
-| `main` | Stabilní, otestovaná verze aplikace (PROD) | — | — |
-| `test` | Integrační a regresní testování před vydáním (TEST) | `develop` | `main` |
-| `develop` | Průběžný rozvoj aplikace (DEV) | `main` při založení | `test` |
-| `feature/*` | Vývoj jednotlivých funkcionalit | `develop` | `develop` |
-| `bugfix/*` | Opravy běžných chyb | `develop` nebo `test` | Výchozí větev |
-| `hotfix/*` | Urgentní opravy stabilní verze | `main` | `main`, následně synchronizace `test` a `develop` |
+| `main` | Stabilní produkční verze | — | — |
+| `develop` | Vývoj, integrace a regresní testování | `main` při založení | `main` |
+| `feature/*` | Nové funkce | `develop` | `develop` |
+| `experiment/*` | Experimentální změny | `main` nebo `develop` | `develop` po synchronizaci |
+| `bugfix/*` | Běžné opravy | `develop` | `develop` |
+| `hotfix/*` | Urgentní produkční opravy | `main` | `main`, poté synchronizace `develop` |
 
-- Trvalé větve jsou `main`, `test` a `develop`. Pracovní větve zakládej pro jednotlivé úkoly, po sloučení je lze odstranit.
-- Nový vývoj nezačínej v `main`. Před prací načti aktuální stav příslušné výchozí větve. Paralelní agenti používají oddělené pracovní kopie.
-- Změny slučuj přes Pull Request. Přenos `develop` → `test` zahajuje stabilizaci vydání; během testování nepřenášej další funkce bez nové validace. Opravy z `test` promítni také do `develop`.
-- Před sloučením `test` → `main` ověř syntaxi JS, funkční a regresní testy, import/export JSON, kompatibilitu projektů a PDF. Produkční vydání vyžaduje schválení; označ je Git tagem.
-- Udržuj auditní záznamy o větvi, commitu, opravě, ověření a vydání.
-- PROD, TEST a DEV mají mít samostatná nasazení a různé originy pro oddělení IndexedDB a localStorage. Dokud nejsou samostatná nasazení ověřena, nenasazuj `develop` ani `test` pomocí produkčního project_id v `.openai/hosting.json`. Samotná existence větví nezajišťuje ochranu větví ani automatické nasazení.
+- Trvalé větve jsou pouze main a develop. Původní test je vyřazena z procesu; nepoužívej ji. Pro experiment není nutný fork repozitáře.
+- Pracovní větve zakládej z aktuálního vhodného základu, paralelní agenti používají oddělené pracovní kopie. Experiment z main před integrací synchronizuj s develop.
+- Změny slučuj přes Pull Request. Vydání z develop do main vyžaduje ruční schválení a úspěšné kontroly konkrétního kandidáta; žádný automatický merge ani force push. Při delším ručním testování lze použít dočasnou release/* větev.
+- Každé vydání označ Git tagem a zaznamenej auditní ID, commit, opravu a ověření.
+- PROD a DEV/TEST musí mít různé originy a samostatná nasazení. Dokud nejsou ověřena, nenasazuj develop ani pracovní větve pomocí produkčního project_id v .openai/hosting.json.
 
 ## Automatizované testy
 
-- Každá reprodukovatelná oprava chyby má mít regresní test s ID auditu; nová funkcionalita má mít odpovídající testy. Testy spouštěj před merge, neodstraňuj ani neoslabuj selhávající testy bez zdůvodnění.
-- Používej `npm run test:syntax`, `npm run test:unit` a `npm run test:smoke`; před vydáním `npm test` ve všech třech prohlížečích. Podrobnosti viz [regresní testování](docs/regresni-testovani.md).
-- Přenos develop → test zůstává ručně iniciovaný. Workflow pouze testuje, nemění větve ani nasazení.
+- Každá reprodukovatelná oprava má mít regresní test s ID auditu; nová funkcionalita odpovídající testy. Neoslabuj selhávající testy bez zdůvodnění.
+- Pracovní větve: syntaxe, jednotkové a základní Chromium testy. Develop a PR do main: kompletní dostupná sada Chromium, Firefox a WebKit.
+- Používej npm run test:syntax, npm run test:unit, npm run test:smoke a npm test. Viz [regresní testování](docs/regresni-testovani.md).
+- Workflow pouze testuje, nemění větve ani nasazení. Před vydáním ověř také dosud nepokryté oblasti včetně PDF a kompatibility dat ručně.
