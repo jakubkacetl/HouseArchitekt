@@ -1,6 +1,6 @@
 # Regresní testování
 
-Testy jsou verzovány společně s aplikací. Na develop a pracovních větvích se spouští základní kontroly; na test a PR do main kompletní dostupná sada ve třech prohlížečích. Workflow nemá práva k zápisu a neprovádí merge ani nasazení.
+Testy jsou verzovány společně s aplikací. Na pracovních větvích se spouští základní kontroly; na develop a PR do main kompletní dostupná sada ve třech prohlížečích. Samostatná větev test se nepoužívá. Experimenty lze založit z main, která zatím nemusí obsahovat testovací infrastrukturu; před integrací do develop ji převezmi a spusť kontroly. Workflow nemá práva k zápisu a neprovádí merge ani nasazení.
 
 ## Lokální spuštění
 Vyžaduje Node.js 22 a Python 3.
