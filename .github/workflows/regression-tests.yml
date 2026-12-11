@@ -2,9 +2,9 @@ name: Regression tests
 
 on:
   push:
-    branches: [develop, test, 'feature/**', 'bugfix/**', 'hotfix/**']
+    branches: [develop, 'feature/**', 'bugfix/**', 'hotfix/**', 'experiment/**', 'release/**']
   pull_request:
-    branches: [develop, test, main]
+    branches: [develop, main]
 
 permissions:
   contents: read
@@ -22,12 +22,12 @@ jobs:
       - run: npm run test:syntax
       - run: npm run test:unit
       - name: Full browser regression
-        if: github.ref == 'refs/heads/test' || github.base_ref == 'test' || github.base_ref == 'main'
+        if: github.ref == 'refs/heads/develop' || github.base_ref == 'develop' || github.base_ref == 'main'
         run: |
           npx playwright install --with-deps chromium firefox webkit
           npm test
       - name: Chromium smoke tests
-        if: github.ref != 'refs/heads/test' && github.base_ref != 'test' && github.base_ref != 'main'
+        if: github.ref != 'refs/heads/develop' && github.base_ref != 'develop' && github.base_ref != 'main'
         run: |
           npx playwright install --with-deps chromium
           npm run test:smoke
