@@ -39,7 +39,7 @@ Půdorys používá Canvas 2D. Pro model aplikace zkouší WebGL a při jeho ned
 
 ## Ověření změn
 
-Repozitář nemá vlastní definici sestavení ani automatizovanou testovací sadu. Pro základní syntaktickou kontrolu s Node.js spusť:
+Aplikace nevyžaduje sestavení. Automatizované testy jsou popsány v [regresní dokumentaci](regresni-testovani.md). Pro samostatnou syntaktickou kontrolu s Node.js spusť:
 
 ```sh
 for file in dist/*.js; do node --check "$file" || exit 1; done
@@ -54,8 +54,8 @@ Po spuštění aplikace přes HTTP lze změnu ověřit na ukázkovém domě nebo
 
 ## Verzování a nasazení
 
-[GitHub `jakubkacetl/HouseArchitekt`](https://github.com/jakubkacetl/HouseArchitekt) je hlavní repozitář. Před úpravou si ověř aktuální větev `main`. Každá verze má vlastní commit podle [pokynů repozitáře](../AGENTS.md).
+[GitHub `jakubkacetl/HouseArchitekt`](https://github.com/jakubkacetl/HouseArchitekt) je hlavní repozitář. Trvalé větve jsou `main` (PROD) a `develop` (DEV a regresní testování). Běžné změny vyvíjej v pracovních větvích z `develop`, experimenty mohou vycházet z `main`. Vydání do `main` probíhá přes ručně schválený Pull Request po testech. Každá verze má vlastní commit podle [pokynů repozitáře](../AGENTS.md).
 
-Při vydání aplikace do ChatGPT Sites použij stejný commit jako na GitHubu. [Konfigurace nasazení](../.openai/hosting.json) určuje statický adresář `dist`. Po nasazení ověř, že uložená verze Sites odkazuje na SHA vydaného commitu.
+DEV a PROD musí mít oddělené nasazení a origin; nikdy nepoužívej produkční identifikátor pro vývojové nasazení. Při vydání aplikace do ChatGPT Sites použij stejný commit jako na GitHubu. [Konfigurace nasazení](../.openai/hosting.json) určuje statický adresář `dist`. Po nasazení ověř, že uložená verze Sites odkazuje na SHA vydaného commitu.
 
 [Zpět na README](../README.md)
