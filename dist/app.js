@@ -180,17 +180,40 @@ let project=readProject();
 let selection=null, tool='select', view='2d', draft=null, hover=null, interaction=null;
 const undoStack=[], redoStack=[];
 const historyBudget=32*1024*1024;
-function pushHistory(stack,value) {
-  // Keep the most recent state, then discard oldest states to bound retained JSON.
-  stack.push(value);
+// Keep immutable image strings once per distinct value across retained snapshots.
+// Snapshot text contains ordinary project JSON minus the large raster payloads.
+function historySnapshot(p) {
+  const images=[];
+  const floors=p.floors.map(f=>{
+    if(!f.underlay || typeof f.underlay.image!=='string') return f;
+    const image=f.underlay.image;
+    let index=images.indexOf(image);
+    if(index<0) {index=images.length;images.push(image);}
+    return {...f,underlay:{...f.underlay,image:index}};
+  });
+  return {json:JSON.stringify({...p,floors}),images};
+}
+function restoreHistory(entry) {
+  const p=JSON.parse(entry.json);
+  for(const f of p.floors) if(f.underlay && typeof f.underlay.image==='number')
+    f.underlay.image=entry.images[f.underlay.image];
+  return p;
+}
+function historyRetainedBytes(stack) {
+  const images=new Set();
   let bytes=0;
-  for(let i=stack.length-1;i>=0;i--) {
-    bytes+=stack[i].length*2;
-    if(i<stack.length-1 && (bytes>historyBudget || stack.length-i>100)) {
-      stack.splice(0,i+1);
-      break;
-    }
+  for(const entry of stack) {
+    bytes+=entry.json.length*2;
+    for(const image of entry.images) images.add(image);
   }
+  for(const image of images) bytes+=image.length*2;
+  return bytes;
+}
+function pushHistory(stack,value) {
+  // Retain the newest entry even if a single project exceeds the budget.
+  stack.push(value);
+  while(stack.length>1 && (stack.length>100 || historyRetainedBytes(stack)>historyBudget))
+    stack.shift();
 }
 const planView={zoom:1,x:0,y:0};
 const defaultCamera={zoom:1,yaw:-.65,pitch:.63,x:0,y:0};
@@ -202,7 +225,7 @@ const visibleFloors=()=> $('showAllFloors').checked ? project.floors : [getFloor
 function save() {return saveProjectSlot();}
 function commit(change) {
   cancelElementDrag();
-  pushHistory(undoStack,JSON.stringify(project));
+  pushHistory(undoStack,historySnapshot(project));
   redoStack.length=0;
   change();
   meshRevision++;
@@ -212,8 +235,8 @@ function commit(change) {
 function history(from,to) {
   if (!from.length) return;
   cancelElementDrag();
-  const previous=JSON.parse(from[from.length-1]);
-  pushHistory(to,JSON.stringify(project));
+  const previous=restoreHistory(from[from.length-1]);
+  pushHistory(to,historySnapshot(project));
   from.pop();
   project=previous;
   meshRevision++;
