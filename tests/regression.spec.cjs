@@ -28,7 +28,7 @@ async function exportProject(page) {
   return JSON.parse(await fs.readFile(await download.path(), 'utf8'));
 }
 async function worldClick(page, x, y, options = {}) {
-  const pos = await page.evaluate(({x,y}) => planTransform().p({x,y}), {x,y});
+  const pos = await page.evaluate(({x,y}) => planTransform().p({x:x+5,y:y+3}), {x,y});
   await page.locator('#plan').click({ position: pos, ...options });
 }
 
@@ -273,6 +273,7 @@ test('PW-020 visual smoke: rendered plan is not blank and survives view switch',
     return colors.size;
   })).toBeGreaterThan(10);
   await page.mouse.move(1,1);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const before=await canvas.screenshot({animations:'disabled'});
   await page.locator('#view3d').click();
   await expect(page.locator('#model')).toBeVisible();
