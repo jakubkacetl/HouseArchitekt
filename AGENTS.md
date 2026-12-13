@@ -6,9 +6,10 @@
 - Každou novou verzi HouseArchitektu zaznamenej jako samostatný nový commit. Pro další verzi nepoužívej SHA předchozí verze a neupravuj už zveřejněný commit.
 - Pokud verzi ukládáš nebo nasazuješ v ChatGPT Sites, odešli stejný commit také do zdrojového repozitáře Sites. Verzi vytvoř z tohoto commitu a ověř, že uložená verze odkazuje na jeho SHA.
 
-## Automatizované testování
+## Vývojový proces
 
-- Ve větvi `main` nespouštěj automatizované testy (Playwright, regresní, unit ani integrační testy, včetně budoucích Rust testů).
-- Automatizované testování prováděj pouze ve vývojových nebo dočasných feature větvích před začleněním změn do `main`. Nezakládej kvůli tomu trvalou větev bez výslovného požadavku uživatele.
-- Při přidávání nebo úpravě CI/CD zajisti, aby testovací úlohy neběžely nad `main` ani po merge, při plánovaném či ručním spuštění. Testy pull requestů směruj na zdrojovou vývojovou větev, nikoli na `main`.
-- Produkční nasazení z `main` může probíhat bez automatizovaných testů. Toto pravidlo neomezuje ruční kontrolu ani čtení konfigurace.
+- Vývoj prováděj v dočasné větvi z aktuálního `develop` (feature/*, fix/*, chore/*, experiment/*). Kritický hotfix/* vychází z main a následně se promítne zpět do develop.
+- Změny začleňuj Pull Requestem do develop. Vydání do main pouze po schválení vlastníkem. Žádný force push, žádné automatické vydání.
+- Automatické testování je na žádost vlastníka vypnuto v celém projektu. Nevytvářej ani neobnovuj testovací workflow, automatické spouštění testů při push, pull requestu, merge, plánovaném ani ručním spuštění GitHub Actions. Nevyžaduj testovací status checks jako podmínku merge.
+- Dosavadní testovací scénáře mohou zůstat v repozitáři pro výslovně vyžádané lokální spuštění. Nové automatické testy ani testovací infrastrukturu nevytvářej bez výslovného požadavku vlastníka.
+- Ruční ověření a revize kódu jsou možné; do auditu zapisuj skutečně provedené ověření, nikoliv předpoklady.

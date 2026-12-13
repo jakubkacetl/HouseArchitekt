@@ -39,7 +39,7 @@ Půdorys používá Canvas 2D. Pro model aplikace zkouší WebGL a při jeho ned
 
 ## Ověření změn
 
-Repozitář nemá vlastní definici sestavení ani automatizovanou testovací sadu. Pro základní syntaktickou kontrolu s Node.js spusť:
+Repozitář nemá vlastní definici sestavení. Automatické testování je vypnuto v celém projektu. Pro základní ruční syntaktickou kontrolu s Node.js lze na výslovný požadavek spustit:
 
 ```sh
 for file in dist/*.js; do node --check "$file" || exit 1; done
