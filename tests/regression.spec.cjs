@@ -237,10 +237,14 @@ test('PW-016 add individual ceiling beam', async ({page}) => {
   await worldClick(page,-1,0);
   await worldClick(page,1,0);
   await expect(page.locator('#dialogTitle')).toHaveText('Stropní trám');
+  await page.locator('#dialog input[name=width]').fill('160');
+  await page.locator('#dialog input[name=height]').fill('200');
   await page.locator('#dialogSubmit').click();
   await expect(page.locator('#dialog')).toBeHidden();
   const beams=(await exportProject(page)).floors[0].beams;
   expect(beams).toHaveLength(1);
+  expect(beams[0].width).toBeCloseTo(.16);
+  expect(beams[0].height).toBeCloseTo(.2);
   expect(Math.hypot(beams[0].b.x-beams[0].a.x,beams[0].b.y-beams[0].a.y)).toBeCloseTo(2,1);
 });
 
