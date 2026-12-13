@@ -6,15 +6,15 @@ Předběžná statická analýza, bez funkčního testování v prohlížeči a 
 
 Související: [Návrhy úprav](audit-navrhy-uprav.md).
 
-## Reset plánování – 2026-12-12
+## Reset plánování – 2026-12-14
 
-Na žádost vlastníka jsou všechny položky znovu vedeny jako **Nezpracováno**. Předchozí výsledky a realizace jsou pouze historické záznamy, nikoli aktuální akceptace. Výchozí stav je main před resetem (`5b58b97`). Před novou implementací ověř skutečný stav kódu; již přítomné opravy nevracej ani neimplementuj duplicitně bez důvodu, ale znovu ověř jejich funkčnost. Změny z develop se nepřebírají.
+Na žádost vlastníka jsou všechny položky znovu vedeny jako **Nezpracováno**. Předchozí výsledky a realizace jsou pouze historické záznamy, nikoli aktuální akceptace. Výchozí stav je čistý develop (`5004137`); realizace probíhá výhradně v `fix/audit-1.0.1`. Před novou implementací ověř skutečný stav kódu; již přítomné opravy nevracej ani neimplementuj duplicitně bez důvodu, ale znovu ověř jejich funkčnost. Dříve odstraněné vývojové větve nejsou zdrojem aktuální akceptace.
 
 ## Pravidla plánování
 
 - P1: vysoká; P2: střední; P3: nízká.
 - Stav: Nezpracováno → K ověření → Naplánováno → Rozpracováno → Opraveno → Ověřeno. Případně Zamítnuto s odůvodněním.
-- Statický nález není reprodukovaná provozní chyba. Před opravou ověřit scénář; po opravě doplnit regresní test, commit a verzi.
+- Statický nález není reprodukovaná provozní chyba. Před opravou ověřit scénář; po opravě doplnit záznam revize kódu, commit a verzi. Automatické testování je vypnuto; funkční ověření pouze ručně.
 - ID zachovávat; nové položky přidávat na konec. Verze `—` znamená nepřiřazeno.
 
 ## Registr (12 položek)
