@@ -1,0 +1,60 @@
+name: Regression checks
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  static-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: |
+          set -e
+          for file in dist/*.js; do node --check "$file"; done
+      - name: Verify local HTML assets and unique IDs
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit, unquote
+          root = Path('dist')
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = set()
+                  self.errors = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  ident = attrs.get('id')
+                  if ident:
+                      if ident in self.ids:
+                          self.errors.append(f'Duplicate ID: {ident}')
+                      self.ids.add(ident)
+                  key = {'script': 'src', 'link': 'href', 'img': 'src'}.get(tag)
+                  if key and attrs.get(key):
+                      url = urlsplit(attrs[key])
+                      if not url.scheme and not url.netloc and url.path:
+                          path = root / unquote(url.path).lstrip('/')
+                          if not path.is_file():
+                              self.errors.append(f'Missing asset: {path}')
+          check = Check()
+          check.feed((root / 'index.html').read_text(encoding='utf-8'))
+          for ident in ('plan', 'model'):
+              if ident not in check.ids:
+                  check.errors.append(f'Missing editor canvas ID: {ident}')
+          if check.errors:
+              raise SystemExit('\n'.join(check.errors))
+          print('HTML assets and editor IDs OK')
+          PY
