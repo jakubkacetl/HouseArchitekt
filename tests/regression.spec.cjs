@@ -103,7 +103,7 @@ test('PW-012 project persistence after reload', async ({page}) => {
   await expect.poll(async () => page.evaluate(async () => {
     const id = localStorage.getItem(activeProjectKey);
     if (!id) return false;
-    const record = await readProjectRecord(id).catch(() => null);
+    const record = projectDb ? await projectRecords('readonly', store => store.get(id)) : fallbackRecord(id);
     return record?.project?.name === 'Trvalý projekt';
   })).toBe(true);
   await page.reload();
