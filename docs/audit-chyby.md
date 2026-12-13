@@ -10,6 +10,10 @@ Související: [Návrhy úprav](audit-navrhy-uprav.md).
 
 Na žádost vlastníka jsou všechny položky znovu vedeny jako **Nezpracováno**. Předchozí výsledky a realizace jsou pouze historické záznamy, nikoli aktuální akceptace. Výchozí stav je čistý develop (`5004137`); realizace probíhá výhradně v `fix/audit-1.0.1`. Před novou implementací ověř skutečný stav kódu; již přítomné opravy nevracej ani neimplementuj duplicitně bez důvodu, ale znovu ověř jejich funkčnost. Dříve odstraněné vývojové větve nejsou zdrojem aktuální akceptace.
 
+## Aktuální stav realizace – fix/audit-1.0.1
+
+Výchozí revize `5004137`, reset 12/12 zaznamenán v `f33d891`. Revizí zdrojového kódu potvrzeny stávající ochrany BUG-001 až 008, 011 a 012 (včetně prostorových napojení, kolizí, okruhů, validace a obnovení 3D). V této větvi byly znovu začleněny cílené implementace BUG-009 (sdílené obrazové podklady v historii), BUG-010 (sekvenční PDF zápis přes OPFS, fallback s limitem 128 MiB a kontrola změny podlaží) a dodatečná ochrana poškozené zálohy BUG-001/006/011. Použity dříve vyvinuté úseky kódu z revize `f7c9a97`, porovnány s aktuálním základem; žádné testovací soubory ani workflow nepřevzaty. Automatické testování je vypnuto. Funkční ruční ověření a měření špičkové paměti nebyly provedeny. Stav Opraveno zde znamená přítomnou implementaci, nikoli nově potvrzenou funkční akceptaci.
+
 ## Pravidla plánování
 
 - P1: vysoká; P2: střední; P3: nízká.
@@ -21,18 +25,18 @@ Na žádost vlastníka jsou všechny položky znovu vedeny jako **Nezpracováno*
 
 | ID | Priorita | Oblast | Popis | Důkaz | Zdroj v dist/ | Ověřovací scénář | Stav | Cílová verze | Commit opravy |
 |---|---|---|---|---|---|---|---|---|---|
-| BUG-001 | P1 | Ukládání | Neplatný projekt v IndexedDB může být přepsán výchozím projektem. | Statický nález | project-tools.js:35–41 | Načíst neplatný záznam; zachovat původní data a nabídnout obnovu. | Nezpracováno | — | — |
-| BUG-002 | P1 | Sítě | Kontrola napojení konců tras ignoruje výšku; může vyhodnotit rozvody jako spojené. | Statický nález; ověřit automatické svislé napojení | network-review.js:44–54 | Ověřit stejnou XY polohu při odlišných výškách a skutečné svislé propojení. | Nezpracováno | — | — |
-| BUG-003 | P1 | Kolize sítí | Propojené dvojice tras jsou z kontroly kolizí vyloučeny celé. | Statický nález | network-review.js:111–130 | Povolit pouze legitimní spoj, detekovat překryv mimo něj. | Nezpracováno | — | — |
-| BUG-004 | P1 | Kolize sítí | Úseky stejné sítě se společným koncem mohou mít nedetekovaný překryv. | Statický nález | network-review.js:126–130 | Test souběžných překrývajících se úseků se společným koncem. | Nezpracováno | — | — |
-| BUG-005 | P1 | Historie | Zpět/Znovu nezvyšuje meshRevision; riziko neaktuální 3D geometrie. | Riziko | app.js:195–204 | Změnit geometrii, vrátit a obnovit změnu; porovnat 2D, 3D a export. | Nezpracováno | — | — |
-| BUG-006 | P1 | Ukládání | Selhání zápisu do otevřené IndexedDB nevyvolá záložní zápis do localStorage. | Statický nález | project-tools.js:12–22 | Simulovat chybu zápisu; nabídnout bezpečnou zálohu bez přepsání jiného projektu. | Nezpracováno | — | — |
-| BUG-007 | P2 | Projekty | Otevření uloženého projektu ze seznamu neprovádí validaci jako import JSON. | Statický nález | project-tools.js:45–75 | Poškozený záznam odmítnout bez změny aktuálního projektu. | Nezpracováno | — | — |
-| BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | Nezpracováno | — | — |
-| BUG-009 | P2 | Historie | Historie uchovává celé JSON snímky včetně obrázků; riziko vysoké paměťové zátěže. | Riziko | app.js:185–204 | Změřit paměť u projektu s podklady po 100 změnách. | Nezpracováno | — | — |
-| BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | Nezpracováno | — | — |
-| BUG-011 | P1 | Ukládání | Neplatný obsah localStorage vede bez upozornění k načtení ukázkového projektu. | Statický nález | app.js:167–173 | Poškozené úložiště oznámit a uchovat pro obnovu. | Nezpracováno | — | — |
-| BUG-012 | P2 | Elektro | Trasa bez okruhu je kompatibilní s libovolným okruhem; může zakrýt chybné přiřazení. | Riziko | network-review.js:44–54 | Ověřit neoznačené a rozdílné okruhy; definovat přípustné výjimky. | Nezpracováno | — | — |
+| BUG-001 | P1 | Ukládání | Neplatný projekt v IndexedDB může být přepsán výchozím projektem. | Statický nález | project-tools.js:35–41 | Načíst neplatný záznam; zachovat původní data a nabídnout obnovu. | Opraveno – čeká na ruční ověření | 1.0.1 | aktuální implementace fix větve |
+| BUG-002 | P1 | Sítě | Kontrola napojení konců tras ignoruje výšku; může vyhodnotit rozvody jako spojené. | Statický nález; ověřit automatické svislé napojení | network-review.js:44–54 | Ověřit stejnou XY polohu při odlišných výškách a skutečné svislé propojení. | Opraveno – čeká na ruční ověření | 1.0.1 | již ve výchozím kódu `5004137` |
+| BUG-003 | P1 | Kolize sítí | Propojené dvojice tras jsou z kontroly kolizí vyloučeny celé. | Statický nález | network-review.js:111–130 | Povolit pouze legitimní spoj, detekovat překryv mimo něj. | Opraveno – čeká na ruční ověření | 1.0.1 | již ve výchozím kódu `5004137` |
+| BUG-004 | P1 | Kolize sítí | Úseky stejné sítě se společným koncem mohou mít nedetekovaný překryv. | Statický nález | network-review.js:126–130 | Test souběžných překrývajících se úseků se společným koncem. | Opraveno – čeká na ruční ověření | 1.0.1 | již ve výchozím kódu `5004137` |
+| BUG-005 | P1 | Historie | Zpět/Znovu nezvyšuje meshRevision; riziko neaktuální 3D geometrie. | Riziko | app.js:195–204 | Změnit geometrii, vrátit a obnovit změnu; porovnat 2D, 3D a export. | Opraveno – čeká na ruční ověření | 1.0.1 | již ve výchozím kódu `5004137` |
+| BUG-006 | P1 | Ukládání | Selhání zápisu do otevřené IndexedDB nevyvolá záložní zápis do localStorage. | Statický nález | project-tools.js:12–22 | Simulovat chybu zápisu; nabídnout bezpečnou zálohu bez přepsání jiného projektu. | Opraveno – čeká na ruční ověření | 1.0.1 | aktuální implementace fix větve |
+| BUG-007 | P2 | Projekty | Otevření uloženého projektu ze seznamu neprovádí validaci jako import JSON. | Statický nález | project-tools.js:45–75 | Poškozený záznam odmítnout bez změny aktuálního projektu. | Opraveno – čeká na ruční ověření | 1.0.1 | již ve výchozím kódu `5004137` |
+| BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | Opraveno – čeká na ruční ověření | 1.0.1 | již ve výchozím kódu `5004137` |
+| BUG-009 | P2 | Historie | Historie uchovává celé JSON snímky včetně obrázků; riziko vysoké paměťové zátěže. | Riziko | app.js:185–204 | Změřit paměť u projektu s podklady po 100 změnách. | Opraveno – čeká na ruční ověření | 1.0.1 | aktuální implementace fix větve |
+| BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | Opraveno – čeká na ruční ověření | 1.0.1 | aktuální implementace fix větve |
+| BUG-011 | P1 | Ukládání | Neplatný obsah localStorage vede bez upozornění k načtení ukázkového projektu. | Statický nález | app.js:167–173 | Poškozené úložiště oznámit a uchovat pro obnovu. | Opraveno – čeká na ruční ověření | 1.0.1 | aktuální implementace fix větve |
+| BUG-012 | P2 | Elektro | Trasa bez okruhu je kompatibilní s libovolným okruhem; může zakrýt chybné přiřazení. | Riziko | network-review.js:44–54 | Ověřit neoznačené a rozdílné okruhy; definovat přípustné výjimky. | Opraveno – čeká na ruční ověření | 1.0.1 | již ve výchozím kódu `5004137` |
 
 ## Doporučené pořadí ověřování
 

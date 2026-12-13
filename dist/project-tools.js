@@ -93,6 +93,8 @@ async function initWorkspaceStorage() {
   let id=null,saved=null;
   try {id=localStorage.getItem(activeProjectKey);} catch {}
   const fallback=fallbackRecord(id);
+  let damagedFallback=false;
+  try {damagedFallback=!!id && localStorage.getItem(fallbackProjectKey(id))!==null && !validSavedRecord(fallback);} catch {}
   try {
     projectDb=await new Promise((resolve,reject)=>{
       const request=indexedDB.open('HouseArchitekt',1);
@@ -107,9 +109,10 @@ async function initWorkspaceStorage() {
   if(dbValid || fallbackValid) {
     const chosen=fallbackValid && (!dbValid || fallback.modified>=saved.modified)?fallback:saved;
     // Do not overwrite an invalid database record even if a recovery copy is available.
-    projectSlot=saved && !dbValid?uid():id;
+    projectSlot=(saved && !dbValid || damagedFallback)?uid():id;
     project=linkStoredLintels(chosen.project);
     if(saved && !dbValid) warning='Poškozený projekt byl zachován; otevřena záložní kopie.';
+    else if(damagedFallback) warning='Poškozená záložní kopie byla zachována; otevřen platný projekt.';
   } else {
     projectSlot=uid();
     if(saved || fallback || id) warning='Původní projekt nebylo možné načíst. Nebyl přepsán; otevřen samostatný návrh.';
