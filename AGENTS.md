@@ -8,8 +8,9 @@
 
 ## Vývojový proces
 
-- Vývoj prováděj v dočasné větvi z aktuálního `develop` (feature/*, fix/*, chore/*, experiment/*). Kritický hotfix/* vychází z main a následně se promítne zpět do develop.
-- Změny začleňuj Pull Requestem do develop. Vydání do main pouze po schválení vlastníkem. Žádný force push, žádné automatické vydání.
+- Trvalé větve jsou pouze `main` a `develop`. Pro každý konkrétní úkol založ dočasnou větev z aktuálního `develop`: `feature/*` nové funkce, `fix/*` opravy, `chore/*` údržba, `experiment/*` experimenty. Kritický `hotfix/*` vychází z `main` a následně se promítne zpět do `develop`.
+- Přímý vývoj v `main` ani `develop` neprováděj. Experiment začleň jen po schválení. Po integraci pracovní větev odstraň, pokud to oprávnění umožňují. Nepoužívej trvalou test ani release větev.
+- Změny začleňuj Pull Requestem do develop po revizi kódu. Vydání do main pouze po schválení vlastníkem. Žádný force push, žádné automatické vydání.
 - Automatické testování je na žádost vlastníka vypnuto v celém projektu. Nevytvářej ani neobnovuj testovací workflow, automatické spouštění testů při push, pull requestu, merge, plánovaném ani ručním spuštění GitHub Actions. Nevyžaduj testovací status checks jako podmínku merge.
 - Dosavadní testovací scénáře mohou zůstat v repozitáři pro výslovně vyžádané lokální spuštění. Nové automatické testy ani testovací infrastrukturu nevytvářej bez výslovného požadavku vlastníka.
 - Ruční ověření a revize kódu jsou možné; do auditu zapisuj skutečně provedené ověření, nikoliv předpoklady.
