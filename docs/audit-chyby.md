@@ -145,3 +145,7 @@ Revize `f7a4fffb9c7c307e3009eb20c802d66afdc712f1`, [běh 49050871408](https://gi
 | BUG-012 | Zachovat kontrolu okruhů | Pojmenované okruhy a rozvaděč |
 
 Vývoj společně v develop, bez změny main. BUG-009 a BUG-010 implementovány, čekají na CI a podrobnější zátěžové měření. Ostatní opravy již existují a byly ověřeny v předchozí revizi; znovu se testují společně. OPFS není univerzálně dostupné, proto zůstává bezpečný paměťový režim a limit 128 MiB. Údaj o retenčním textu není měření celkové paměti procesu.
+
+## Fix větev – finální auditní balík 1.0.1
+
+Větev `fix/audit-1.0.1` vychází z develop po integraci PR #2. Všech 12 původních oprav je přítomno; nevracíme již ověřený kód. Rozšíření: BUG-001/006/011 zachování poškozené zálohy i při pozdějším selhání IDB; BUG-009 zátěž 100 skutečných commitů projektu s podkladem a diagnostika živého JS heapu; BUG-010 kontrola aktivního podlaží a nastavení během asynchronního exportu, kontrola před stažením, test paměťového fallbacku. BUG-002/003/004/005/007/008/012 zachovány a opět zahrnuty v kompletní regresi. Nové scénáře čekají na CI; celková špičková paměť procesu není změřena. Merge jen po PASS.

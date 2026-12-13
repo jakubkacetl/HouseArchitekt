@@ -257,3 +257,82 @@ test('BUG-010 sequential writer produces readable PDF with correct xref and disk
   expect(result.disk).toBe(true);
   expect(result.size).toBeGreaterThan(1000);
 });
+
+test('BUG-001/006/011 damaged fallback survives later database write failure',async({page})=>{
+  await ready(page);
+  const old=await page.evaluate(()=>{
+    const id=projectSlot;
+    localStorage.setItem(fallbackProjectKey(id),'{broken');
+    return id;
+  });
+  await page.reload();
+  await expect(page.locator('#projectMenu')).toBeEnabled();
+  const result=await page.evaluate(async old=>{
+    const db=projectDb,original=db.transaction;
+    db.transaction=function(name,mode,...args){
+      if(mode==='readwrite') throw new Error('forced failure');
+      return original.call(this,name,mode,...args);
+    };
+    try{
+      project.name='Recovery test';
+      const ok=await saveProjectSlot();
+      return {ok,old:localStorage.getItem(fallbackProjectKey(old)),id:projectSlot,copy:fallbackRecord(projectSlot)?.project.name};
+    }finally{db.transaction=original;}
+  },old);
+  expect(result.ok).toBe(true);
+  expect(result.old).toBe('{broken');
+  expect(result.id).not.toBe(old);
+  expect(result.copy).toBe('Recovery test');
+});
+test('BUG-009 actual project commits retain raster and undo/redo across 100 edits',async({page})=>{
+  await ready(page);
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('HeapProfiler.collectGarbage');
+  const before=await cdp.send('Runtime.getHeapUsage');
+  const result=await page.evaluate(()=>{
+    const image='data:image/png;base64,'+'a'.repeat(1000000);
+    getFloor().underlay={image,origin:{x:0,y:0},ratio:1,opacity:.5,locked:false,visible:false};
+    for(let i=0;i<100;i++) commit(()=>{project.name='Audit '+i;});
+    return {count:undoStack.length,bytes:historyRetainedBytes(undoStack),name:project.name};
+  });
+  await cdp.send('HeapProfiler.collectGarbage');
+  const retained=await cdp.send('Runtime.getHeapUsage');
+  console.log('BUG-009 live history JS heap bytes',before.usedSize,retained.usedSize,result.bytes);
+  expect(result.count).toBe(100);
+  expect(result.bytes).toBeLessThan(32*1024*1024);
+  const restored=await page.evaluate(()=>{
+    history(undoStack,redoStack);
+    const undo=project.name;
+    history(redoStack,undoStack);
+    return {undo,redo:project.name,image:getFloor().underlay.image.length};
+  });
+  expect(restored.undo).toBe('Audit 98');
+  expect(restored.redo).toBe('Audit 99');
+  expect(restored.image).toBe(1000022);
+});
+test('BUG-010 memory fallback exports valid PDF without OPFS',async({page})=>{
+  await ready(page);
+  await page.evaluate(()=>{navigator.storage.getDirectory=async()=>{throw new Error('OPFS unavailable');};});
+  const pdf=await exportPdf(page,'#exportFloorsPdf');
+  expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
+  expect(pdf.toString('latin1')).toMatch(/\/Type \/Pages[^\n]*\/Count [3-9]/);
+});
+test('BUG-010 rejects changed floor during asynchronous export',async({page})=>{
+  await ready(page);
+  await page.evaluate(()=>{
+    const original=HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob=function(cb,...args){
+      return original.call(this,blob=>{
+        project.active=project.floors.find(f=>f.id!==project.active).id;
+        cb(blob);
+      },...args);
+    };
+  });
+  let downloaded=false;page.on('download',()=>downloaded=true);
+  await page.locator('#projectMenu').click();
+  await page.locator('#exportPdf').click();
+  await page.locator('#dialog select[name=format]').selectOption('A4');
+  await page.locator('#dialogSubmit').click();
+  await expect(page.locator('#toast')).toContainText('Výkres byl během exportu změněn');
+  expect(downloaded).toBe(false);
+});

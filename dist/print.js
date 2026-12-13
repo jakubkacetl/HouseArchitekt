@@ -509,9 +509,10 @@ async function createPdfSink() {
     return {
       disk:true,
       write:part=>stream.write(part),
-      async finish(filename) {
+      async finish(filename,validate=()=>{}) {
         await stream.close();stream=null;
         const file=await handle.getFile();
+        validate();
         const url=URL.createObjectURL(file);
         const a=document.createElement('a');a.href=url;a.download=filename;a.click();
         // Keep the backing file available while the browser starts downloading.
@@ -528,7 +529,7 @@ async function createPdfSink() {
   }
   const parts=[];
   return {disk:false,async write(part){parts.push(part);},
-    async finish(filename){downloadFile(new Blob(parts,{type:'application/pdf'}),filename);parts.length=0;},
+    async finish(filename,validate=()=>{}){validate();downloadFile(new Blob(parts,{type:'application/pdf'}),filename);parts.length=0;},
     async abort(){parts.length=0;}};
 }
 function initPrint() {
@@ -571,13 +572,15 @@ function initPrint() {
       const name=projectFilename(project.name+' - '+suffix+(tileFormat?' - díly '+tileFormat:''))+'.pdf';
       const floors=allFloors?orderedFloors(project.floors):[getFloor()];
       const source=project,revision=meshRevision;
+      const renderState=()=>JSON.stringify([drawingLayers,phaseView,view,project.active,$('showAllFloors').checked]);
+      const settings=renderState();
+      const validate=()=>{if(source!==project || revision!==meshRevision || settings!==renderState()) throw new Error('Výkres byl během exportu změněn.');};
       sink=await createPdfSink();
       const writer=createPdfWriter(part=>sink.write(part));
       await writer.start();
       const maxPdfImageBytes=128*1024*1024;
       let imageBytes=0;
-      const renderState=()=>JSON.stringify([drawingLayers,phaseView,view]);
-      const settings=renderState();
+      validate();
       const sheets=complete?completeDrawingSheets(floors):
         floors.flatMap(f=>professions?professions.map(profession=>({f,profession})):[{f}]);
       function* renderSheets() {
@@ -628,7 +631,7 @@ function initPrint() {
       }
       await writer.finish();
       if(source!==project || revision!==meshRevision || settings!==renderState()) throw new Error('Výkres byl během exportu změněn.');
-      await sink.finish(name);
+      await sink.finish(name,validate);
       sink=null;
     } catch(error) {
       if(sink) await sink.abort();
