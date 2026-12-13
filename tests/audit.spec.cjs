@@ -178,18 +178,43 @@ test('BUG-005 undo and redo invalidate actual 3D geometry and JSON state',async(
   expect(result.undoEqual&&result.redoEqual).toBe(true);
 });
 
-test('BUG-009 history retention limits after 100 large snapshots',async({page})=>{
+test('BUG-009 deduplicates raster history and restores exact data after 100 edits',async({page})=>{
+  await ready(page);
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('HeapProfiler.collectGarbage');
+  const before=await cdp.send('Runtime.getHeapUsage');
+  const result=await page.evaluate(()=>{
+    const stack=[],p=sample();
+    const image='data:image/png;base64,'+'a'.repeat(500000);
+    p.floors[0].underlay={image,origin:{x:0,y:0},ratio:1,opacity:.5,locked:false,visible:false};
+    for(let i=0;i<100;i++){p.name='Edit '+i;pushHistory(stack,historySnapshot(p));}
+    return {count:stack.length,bytes:historyRetainedBytes(stack),
+      oldBytes:100*JSON.stringify(p).length*2,first:restoreHistory(stack[0]).name,
+      latest:restoreHistory(stack.at(-1)).name,exact:restoreHistory(stack.at(-1)).floors[0].underlay.image===image};
+  });
+  await cdp.send('HeapProfiler.collectGarbage');
+  const after=await cdp.send('Runtime.getHeapUsage');
+  console.log('BUG-009 heap before/after',before.usedSize,after.usedSize,'retained bytes',result.bytes,'old estimate',result.oldBytes);
+  expect(result.count).toBe(100);
+  expect(result.bytes).toBeLessThan(result.oldBytes/10);
+  expect(result.first).toBe('Edit 0');
+  expect(result.latest).toBe('Edit 99');
+  expect(result.exact).toBe(true);
+});
+test('BUG-009 changed raster versions restore independently and obey budget',async({page})=>{
   await ready(page);
   const result=await page.evaluate(()=>{
-    const small=[],large=[];
-    for(let i=0;i<110;i++) pushHistory(small,String(i));
-    for(let i=0;i<100;i++) pushHistory(large,JSON.stringify({name:String(i),image:'a'.repeat(500000)}));
-    return {small:small.length,large:large.length,bytes:large.reduce((n,s)=>n+s.length*2,0),latest:JSON.parse(large.at(-1)).name,budget:historyBudget};
+    const stack=[],p=sample();
+    for(let i=0;i<100;i++){
+      p.floors[0].underlay={image:String(i)+'a'.repeat(500000)};
+      pushHistory(stack,historySnapshot(p));
+    }
+    return {count:stack.length,bytes:historyRetainedBytes(stack),budget:historyBudget,
+      last:restoreHistory(stack.at(-1)).floors[0].underlay.image.startsWith('99')};
   });
-  expect(result.small).toBe(100);
-  expect(result.large).toBeLessThan(100);
+  expect(result.count).toBeLessThan(100);
   expect(result.bytes).toBeLessThanOrEqual(result.budget);
-  expect(result.latest).toBe('99');
+  expect(result.last).toBe(true);
 });
 
 test('BUG-010 real multipage PDF export and memory guard',async({page})=>{
@@ -208,4 +233,27 @@ test('BUG-010 real multipage PDF export and memory guard',async({page})=>{
   await page.locator('#dialogSubmit').click();
   await expect(page.locator('#toast')).toContainText('128 MiB');
   expect(downloaded).toBe(false);
+});
+
+test('BUG-010 sequential writer produces readable PDF with correct xref and disk sink',async({page})=>{
+  await ready(page);
+  const result=await page.evaluate(async()=>{
+    const sink=await createPdfSink();
+    const parts=[];
+    const writer=createPdfWriter(async part=>{parts.push(part);await sink.write(part);});
+    await writer.start();
+    const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;
+    const jpeg=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));
+    for(let i=0;i<20;i++) await writer.addPage({jpeg,pixelWidth:32,pixelHeight:32,widthMm:210,heightMm:297});
+    await writer.finish();
+    const blob=new Blob(parts),raw=new TextDecoder('latin1').decode(await blob.arrayBuffer());
+    const xref=Number(/startxref\n(\d+)/.exec(raw)[1]);
+    const valid=raw.slice(xref,xref+4)==='xref';
+    const disk=sink.disk;
+    await sink.abort();
+    return {valid,disk,count:raw.includes('/Count 20'),size:blob.size};
+  });
+  expect(result.valid&&result.count).toBe(true);
+  expect(result.disk).toBe(true);
+  expect(result.size).toBeGreaterThan(1000);
 });

@@ -29,8 +29,8 @@ Na žádost vlastníka jsou všechny položky znovu vedeny jako **Nezpracováno*
 | BUG-006 | P1 | Ukládání | Selhání zápisu do otevřené IndexedDB nevyvolá záložní zápis do localStorage. | Statický nález | project-tools.js:12–22 | Simulovat chybu zápisu; nabídnout bezpečnou zálohu bez přepsání jiného projektu. | Ověřeno | 1.0.1 | — (již v main) |
 | BUG-007 | P2 | Projekty | Otevření uloženého projektu ze seznamu neprovádí validaci jako import JSON. | Statický nález | project-tools.js:45–75 | Poškozený záznam odmítnout bez změny aktuálního projektu. | Ověřeno | 1.0.1 | — (již v main) |
 | BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | Ověřeno | 1.0.1 | — (již v main) |
-| BUG-009 | P2 | Historie | Historie uchovává celé JSON snímky včetně obrázků; riziko vysoké paměťové zátěže. | Riziko | app.js:185–204 | Změřit paměť u projektu s podklady po 100 změnách. | K ověření | 1.0.1 | — |
-| BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | K ověření | 1.0.1 | — |
+| BUG-009 | P2 | Historie | Historie uchovává celé JSON snímky včetně obrázků; riziko vysoké paměťové zátěže. | Riziko | app.js:185–204 | Změřit paměť u projektu s podklady po 100 změnách. | Opraveno | 1.0.1 | aktuální implementační commit |
+| BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | Opraveno | 1.0.1 | aktuální implementační commit |
 | BUG-011 | P1 | Ukládání | Neplatný obsah localStorage vede bez upozornění k načtení ukázkového projektu. | Statický nález | app.js:167–173 | Poškozené úložiště oznámit a uchovat pro obnovu. | Ověřeno | 1.0.1 | — (již v main) |
 | BUG-012 | P2 | Elektro | Trasa bez okruhu je kompatibilní s libovolným okruhem; může zakrýt chybné přiřazení. | Riziko | network-review.js:44–54 | Ověřit neoznačené a rozdílné okruhy; definovat přípustné výjimky. | Ověřeno | 1.0.1 | — (již v main) |
 
@@ -105,3 +105,22 @@ Aktuální develop obsahuje dříve realizované ochrany ve všech čtyřech obl
 ### Výsledek CI – 2026-12-13
 
 Revize `f7a4fffb9c7c307e3009eb20c802d66afdc712f1`, [běh 49050871408](https://github.com/jakubkacetl/HouseArchitekt/actions/runs/49050871408): 34/34 PASS, včetně 12 auditních scénářů. U deseti položek ověřeny popsané regresní scénáře na již existujícím kódu (nejde o nové opravy). BUG-009 a BUG-010: ochranné limity PASS, reálné měření paměti zůstává otevřené. Stav Ověřeno neznamená úplné pokrytí všech okrajových případů.
+
+## Plán společné realizace 1.0.1 – 2026-12-13
+
+| ID | Realizace | Akceptace |
+|---|---|---|
+| BUG-001 | Zachovat opravu IDB | Obnova a zachování vadného záznamu |
+| BUG-002 | Zachovat 3D kontrolu | Výškové rozdíly a svislé napojení |
+| BUG-003 | Zachovat kontrolu propojených tras | Kolize mimo spoj |
+| BUG-004 | Zachovat lokální výjimku | Překryv a pravý úhel |
+| BUG-005 | Zachovat invalidaci geometrie | Undo/redo, 3D a JSON |
+| BUG-006 | Zachovat záložní zápis | Selhání IDB |
+| BUG-007 | Zachovat validaci | Odmítnutí poškozeného projektu |
+| BUG-008 | Zachovat samostatné zálohy | Import a otevření bez IDB |
+| BUG-009 | Oddělit neměnné rastry od JSON historie | 100 změn, přesná obnova, retenční rozpočet, diagnostika heapu |
+| BUG-010 | Postupný zápis PDF do OPFS s kompatibilní paměťovou zálohou | Vícelistový export, xref, limit, úklid |
+| BUG-011 | Zachovat varování a data | Neplatný localStorage |
+| BUG-012 | Zachovat kontrolu okruhů | Pojmenované okruhy a rozvaděč |
+
+Vývoj společně v develop, bez změny main. BUG-009 a BUG-010 implementovány, čekají na CI a podrobnější zátěžové měření. Ostatní opravy již existují a byly ověřeny v předchozí revizi; znovu se testují společně. OPFS není univerzálně dostupné, proto zůstává bezpečný paměťový režim a limit 128 MiB. Údaj o retenčním textu není měření celkové paměti procesu.

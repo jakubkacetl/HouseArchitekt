@@ -457,43 +457,79 @@ function* printablePages(page,format,sheetNumber) {
   }
 }
 
-function pdfFromJpegs(pages) {
-  const encoder=new TextEncoder(), parts=[], offsets=[];
-  let position=0;
-  function append(part) {
+// Sequential PDF writer: only the current JPEG is passed to the sink.
+// A disk-backed sink avoids retaining all page images in JavaScript.
+function createPdfWriter(write) {
+  const encoder=new TextEncoder(),offsets=[],pageIds=[];
+  let position=0,nextId=3;
+  async function append(part) {
     const bytes=typeof part==='string'?encoder.encode(part):part;
-    parts.push(bytes);
+    await write(bytes);
     position+=bytes.byteLength??bytes.size;
   }
-  function object(...content) {
-    offsets.push(position);
-    append(offsets.length+' 0 obj\n');
-    content.forEach(append);
-    append('\nendobj\n');
+  async function object(id,...content) {
+    offsets[id]=position;
+    await append(id+' 0 obj\n');
+    for(const part of content) await append(part);
+    await append('\nendobj\n');
   }
-
-  append('%PDF-1.4\n');
-  append(new Uint8Array([37,226,227,207,211,10]));
-  object('<< /Type /Catalog /Pages 2 0 R >>');
-  const pageIds=pages.map((_,i)=>3+3*i);
-  object('<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+pages.length+' >>');
-  for(const [i,{jpeg,pixelWidth,pixelHeight,widthMm,heightMm}] of pages.entries()) {
-    const width=widthMm*72/25.4,height=heightMm*72/25.4;
-    const id=pageIds[i];
-    object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+
-      '] /Resources << /XObject << /Drawing '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');
-    object('<< /Type /XObject /Subtype /Image /Width '+pixelWidth+' /Height '+pixelHeight+
-      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n',
-    jpeg,'\nendstream');
-    const content='q\n'+width+' 0 0 '+height+' 0 0 cm\n/Drawing Do\nQ\n';
-    object('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
+  return {
+    async start() {
+      await append('%PDF-1.4\n');
+      await append(new Uint8Array([37,226,227,207,211,10]));
+      await object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+    },
+    async addPage({jpeg,pixelWidth,pixelHeight,widthMm,heightMm}) {
+      const width=widthMm*72/25.4,height=heightMm*72/25.4,id=nextId;
+      nextId+=3;pageIds.push(id);
+      await object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+
+        '] /Resources << /XObject << /Drawing '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');
+      await object(id+1,'<< /Type /XObject /Subtype /Image /Width '+pixelWidth+' /Height '+pixelHeight+
+        ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n',jpeg,'\nendstream');
+      const content='q\n'+width+' 0 0 '+height+' 0 0 cm\n/Drawing Do\nQ\n';
+      await object(id+2,'<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
+    },
+    async finish() {
+      await object(2,'<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>');
+      const startXref=position;
+      await append('xref\n0 '+nextId+'\n0000000000 65535 f \n');
+      for(let id=1;id<nextId;id++) await append(String(offsets[id]).padStart(10,'0')+' 00000 n \n');
+      await append('trailer\n<< /Size '+nextId+' /Root 1 0 R >>\nstartxref\n'+startXref+'\n%%EOF\n');
+    }
+  };
+}
+async function createPdfSink() {
+  // OPFS is origin-private; no permission dialog or permanent user file.
+  let root,handle,stream,name;
+  try {
+    root=await navigator.storage.getDirectory();
+    name='housearchitekt-export-'+crypto.randomUUID()+'.pdf';
+    handle=await root.getFileHandle(name,{create:true});
+    stream=await handle.createWritable();
+    return {
+      disk:true,
+      write:part=>stream.write(part),
+      async finish(filename) {
+        await stream.close();stream=null;
+        const file=await handle.getFile();
+        const url=URL.createObjectURL(file);
+        const a=document.createElement('a');a.href=url;a.download=filename;a.click();
+        // Keep the backing file available while the browser starts downloading.
+        setTimeout(()=>{URL.revokeObjectURL(url);root.removeEntry(name).catch(()=>{});},60000);
+      },
+      async abort() {
+        if(stream) await stream.abort().catch(()=>{});
+        await root.removeEntry(name).catch(()=>{});
+      }
+    };
+  } catch {
+    if(stream) await stream.abort().catch(()=>{});
+    if(root && name) await root.removeEntry(name).catch(()=>{});
   }
-
-  const startXref=position;
-  append('xref\n0 '+(offsets.length+1)+'\n0000000000 65535 f \n');
-  for (const offset of offsets) append(String(offset).padStart(10,'0')+' 00000 n \n');
-  append('trailer\n<< /Size '+(offsets.length+1)+' /Root 1 0 R >>\nstartxref\n'+startXref+'\n%%EOF\n');
-  return new Blob(parts,{type:'application/pdf'});
+  const parts=[];
+  return {disk:false,async write(part){parts.push(part);},
+    async finish(filename){downloadFile(new Blob(parts,{type:'application/pdf'}),filename);parts.length=0;},
+    async abort(){parts.length=0;}};
 }
 function initPrint() {
   const sheet=$('printSheet'),pdfButton=$('exportPdf'),floorsButton=$('exportFloorsPdf'),professionButton=$('exportProfessions');
@@ -525,6 +561,7 @@ function initPrint() {
   async function exportPdf({allFloors,professions,denominator,format,tileFormat,complete,cut,metadata}) {
     setMenu(false);
     for(const button of pdfButtons) button.disabled=true;
+    let sink;
     try {
       const extraRows=paperTitleExtraRows(metadata);
       const titleHeight=titleBlockHeight+extraRows.reduce((total,row)=>total+row.height,0);
@@ -533,7 +570,10 @@ function initPrint() {
         allFloors?'všechna podlaží - 2D':viewName+' - '+view.toUpperCase();
       const name=projectFilename(project.name+' - '+suffix+(tileFormat?' - díly '+tileFormat:''))+'.pdf';
       const floors=allFloors?orderedFloors(project.floors):[getFloor()];
-      const pages=[],source=project,revision=meshRevision;
+      const source=project,revision=meshRevision;
+      sink=await createPdfSink();
+      const writer=createPdfWriter(part=>sink.write(part));
+      await writer.start();
       const maxPdfImageBytes=128*1024*1024;
       let imageBytes=0;
       const renderState=()=>JSON.stringify([drawingLayers,phaseView,view]);
@@ -576,7 +616,7 @@ function initPrint() {
                 if(imageBytes>maxPdfImageBytes) throw new Error('Výkres překročil bezpečný limit velikosti exportu (128 MiB). Exportuj jednotlivá podlaží nebo profese samostatně.');
                 if(source!==project || revision!==meshRevision || settings!==renderState())
                   throw new Error('Výkres byl během exportu změněn.');
-                pages.push({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height,widthMm,heightMm});
+                await writer.addPage({jpeg,pixelWidth:canvas.width,pixelHeight:canvas.height,widthMm,heightMm});
               } finally {
                 if(canvas!==page.canvas) canvas.width=canvas.height=0;
               }
@@ -586,8 +626,12 @@ function initPrint() {
           }
         }
       }
-      downloadFile(pdfFromJpegs(pages),name);
+      await writer.finish();
+      if(source!==project || revision!==meshRevision || settings!==renderState()) throw new Error('Výkres byl během exportu změněn.');
+      await sink.finish(name);
+      sink=null;
     } catch(error) {
+      if(sink) await sink.abort();
       toast('PDF se nepodařilo uložit. '+error.message);
     } finally {
       for(const button of pdfButtons) button.disabled=false;
