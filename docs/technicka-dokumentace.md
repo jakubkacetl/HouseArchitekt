@@ -39,7 +39,7 @@ Půdorys používá Canvas 2D. Pro model aplikace zkouší WebGL a při jeho ned
 
 ## Ověření změn
 
-Repozitář nemá vlastní definici sestavení ani automatizovanou testovací sadu. Pro základní syntaktickou kontrolu s Node.js spusť:
+Repozitář nemá vlastní definici sestavení. Větve develop a pull requesty do develop/main kontroluje GitHub Actions: statické kontroly a Playwright Chromium. Lokálně spusť `npm install`, `npx playwright install chromium` a `npm run test:e2e`. Konfigurace automaticky spouští lokální Python HTTP server. Reporty při běhu CI jsou dostupné v artefaktu playwright-report. Vizuální smoke test ověřuje neprázdný canvas a stabilitu při přepnutí pohledu; nejedná se o schválené referenční screenshoty napříč verzemi. Pro základní syntaktickou kontrolu s Node.js spusť:
 
 ```sh
 for file in dist/*.js; do node --check "$file" || exit 1; done
