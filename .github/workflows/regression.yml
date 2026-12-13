@@ -59,7 +59,7 @@ jobs:
           print('HTML assets and editor IDs OK')
           PY
   browser-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: static-regression
     timeout-minutes: 20
     steps:
