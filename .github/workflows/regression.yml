@@ -12,13 +12,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   static-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - name: Check JavaScript syntax
         run: |
           set -e
@@ -62,14 +62,29 @@ jobs:
     runs-on: ubuntu-24.04
     needs: static-regression
     timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm install --no-audit --no-fund --ignore-scripts
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+          node-version: '22.23.5'
+          cache: npm
+      - name: Install locked npm dependencies
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Validate browser environment
+        run: |
+          node --version
+          npm --version
+          npm ls --all
+          node -e "const {chromium}=require('playwright'); (async()=>{const b=await chromium.launch(); console.log('Chromium '+b.version()); await b.close();})().catch(e=>{console.error(e);process.exit(1)})"
+      - name: Run regression tests
+        run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: always()
         with:

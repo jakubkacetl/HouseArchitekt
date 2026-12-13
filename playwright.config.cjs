@@ -14,7 +14,7 @@ module.exports = defineConfig({
     video: 'retain-on-failure',
   },
   webServer: {
-    command: 'python3 -m http.server 8000 --bind 127.0.0.1 --directory dist',
+    command: 'node tests/static-server.cjs',
     url: 'http://127.0.0.1:8000',
     reuseExistingServer: !process.env.CI,
   },
