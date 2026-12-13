@@ -39,7 +39,7 @@ Půdorys používá Canvas 2D. Pro model aplikace zkouší WebGL a při jeho ned
 
 ## Ověření změn
 
-Repozitář nemá vlastní definici sestavení. Větve develop a pull requesty do develop/main kontroluje GitHub Actions: statické kontroly a Playwright Chromium. Lokálně spusť `npm ci`, `npx playwright install chromium` a `npm run test:e2e`. Konfigurace automaticky spouští lokální Node HTTP server bez dalších závislostí. CI používá oficiální obraz mcr.microsoft.com/playwright:v1.56.1-noble s předinstalovaným Chromium a systémovými knihovnami. Verze obrazu musí odpovídat @playwright/test v package.json a package-lock.json. Při aktualizaci změň všechny společně a ověř CI. Reporty při běhu CI jsou dostupné v artefaktu playwright-report. Vizuální smoke test ověřuje neprázdný canvas a stabilitu při přepnutí pohledu; nejedná se o schválené referenční screenshoty napříč verzemi. Pro základní syntaktickou kontrolu s Node.js spusť:
+Repozitář nemá vlastní definici sestavení. Automatické testování prostřednictvím GitHub Actions bylo odstraněno. Dosavadní lokální testovací scénáře jsou zachovány jako volitelný nástroj; pouze na výslovný požadavek lze lokálně spustit `npm ci`, `npx playwright install chromium`, `npm run test:unit` a `npm run test:e2e`. Nejedná se o povinnou kontrolu před merge. Pro základní ruční syntaktickou kontrolu s Node.js lze spustit:
 
 ```sh
 for file in dist/*.js; do node --check "$file" || exit 1; done
