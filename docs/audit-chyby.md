@@ -21,18 +21,18 @@ Na žádost vlastníka jsou všechny položky znovu vedeny jako **Nezpracováno*
 
 | ID | Priorita | Oblast | Popis | Důkaz | Zdroj v dist/ | Ověřovací scénář | Stav | Cílová verze | Commit opravy |
 |---|---|---|---|---|---|---|---|---|---|
-| BUG-001 | P1 | Ukládání | Neplatný projekt v IndexedDB může být přepsán výchozím projektem. | Statický nález | project-tools.js:35–41 | Načíst neplatný záznam; zachovat původní data a nabídnout obnovu. | K ověření | 1.0.1 | — |
-| BUG-002 | P1 | Sítě | Kontrola napojení konců tras ignoruje výšku; může vyhodnotit rozvody jako spojené. | Statický nález; ověřit automatické svislé napojení | network-review.js:44–54 | Ověřit stejnou XY polohu při odlišných výškách a skutečné svislé propojení. | K ověření | 1.0.1 | — |
-| BUG-003 | P1 | Kolize sítí | Propojené dvojice tras jsou z kontroly kolizí vyloučeny celé. | Statický nález | network-review.js:111–130 | Povolit pouze legitimní spoj, detekovat překryv mimo něj. | K ověření | 1.0.1 | — |
-| BUG-004 | P1 | Kolize sítí | Úseky stejné sítě se společným koncem mohou mít nedetekovaný překryv. | Statický nález | network-review.js:126–130 | Test souběžných překrývajících se úseků se společným koncem. | K ověření | 1.0.1 | — |
-| BUG-005 | P1 | Historie | Zpět/Znovu nezvyšuje meshRevision; riziko neaktuální 3D geometrie. | Riziko | app.js:195–204 | Změnit geometrii, vrátit a obnovit změnu; porovnat 2D, 3D a export. | K ověření | 1.0.1 | — |
-| BUG-006 | P1 | Ukládání | Selhání zápisu do otevřené IndexedDB nevyvolá záložní zápis do localStorage. | Statický nález | project-tools.js:12–22 | Simulovat chybu zápisu; nabídnout bezpečnou zálohu bez přepsání jiného projektu. | K ověření | 1.0.1 | — |
-| BUG-007 | P2 | Projekty | Otevření uloženého projektu ze seznamu neprovádí validaci jako import JSON. | Statický nález | project-tools.js:45–75 | Poškozený záznam odmítnout bez změny aktuálního projektu. | K ověření | 1.0.1 | — |
-| BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | K ověření | 1.0.1 | — |
+| BUG-001 | P1 | Ukládání | Neplatný projekt v IndexedDB může být přepsán výchozím projektem. | Statický nález | project-tools.js:35–41 | Načíst neplatný záznam; zachovat původní data a nabídnout obnovu. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-002 | P1 | Sítě | Kontrola napojení konců tras ignoruje výšku; může vyhodnotit rozvody jako spojené. | Statický nález; ověřit automatické svislé napojení | network-review.js:44–54 | Ověřit stejnou XY polohu při odlišných výškách a skutečné svislé propojení. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-003 | P1 | Kolize sítí | Propojené dvojice tras jsou z kontroly kolizí vyloučeny celé. | Statický nález | network-review.js:111–130 | Povolit pouze legitimní spoj, detekovat překryv mimo něj. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-004 | P1 | Kolize sítí | Úseky stejné sítě se společným koncem mohou mít nedetekovaný překryv. | Statický nález | network-review.js:126–130 | Test souběžných překrývajících se úseků se společným koncem. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-005 | P1 | Historie | Zpět/Znovu nezvyšuje meshRevision; riziko neaktuální 3D geometrie. | Riziko | app.js:195–204 | Změnit geometrii, vrátit a obnovit změnu; porovnat 2D, 3D a export. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-006 | P1 | Ukládání | Selhání zápisu do otevřené IndexedDB nevyvolá záložní zápis do localStorage. | Statický nález | project-tools.js:12–22 | Simulovat chybu zápisu; nabídnout bezpečnou zálohu bez přepsání jiného projektu. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-007 | P2 | Projekty | Otevření uloženého projektu ze seznamu neprovádí validaci jako import JSON. | Statický nález | project-tools.js:45–75 | Poškozený záznam odmítnout bez změny aktuálního projektu. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-008 | P2 | Import | Bez IndexedDB import nahradí aktuální projekt navzdory textu o otevření dalšího projektu. | Statický nález | project-tools.js:45–47; app.js:670–672 | Simulovat nedostupnou DB; upozornit na nahrazení a nabídnout zálohu. | Ověřeno | 1.0.1 | — (již v main) |
 | BUG-009 | P2 | Historie | Historie uchovává celé JSON snímky včetně obrázků; riziko vysoké paměťové zátěže. | Riziko | app.js:185–204 | Změřit paměť u projektu s podklady po 100 změnách. | K ověření | 1.0.1 | — |
 | BUG-010 | P2 | PDF | Export uchovává komprimované obrázky všech listů v paměti. | Riziko | print.js:525–589 | Změřit paměť a úspěšnost rozsáhlého vícelistového exportu. | K ověření | 1.0.1 | — |
-| BUG-011 | P1 | Ukládání | Neplatný obsah localStorage vede bez upozornění k načtení ukázkového projektu. | Statický nález | app.js:167–173 | Poškozené úložiště oznámit a uchovat pro obnovu. | K ověření | 1.0.1 | — |
-| BUG-012 | P2 | Elektro | Trasa bez okruhu je kompatibilní s libovolným okruhem; může zakrýt chybné přiřazení. | Riziko | network-review.js:44–54 | Ověřit neoznačené a rozdílné okruhy; definovat přípustné výjimky. | K ověření | 1.0.1 | — |
+| BUG-011 | P1 | Ukládání | Neplatný obsah localStorage vede bez upozornění k načtení ukázkového projektu. | Statický nález | app.js:167–173 | Poškozené úložiště oznámit a uchovat pro obnovu. | Ověřeno | 1.0.1 | — (již v main) |
+| BUG-012 | P2 | Elektro | Trasa bez okruhu je kompatibilní s libovolným okruhem; může zakrýt chybné přiřazení. | Riziko | network-review.js:44–54 | Ověřit neoznačené a rozdílné okruhy; definovat přípustné výjimky. | Ověřeno | 1.0.1 | — (již v main) |
 
 ## Doporučené pořadí ověřování
 
@@ -101,3 +101,7 @@ BUG-008 znovu otevřeno: doplnit seznam a otevření záložních projektů bez 
 ## Nové regresní ověření – 2026-12-13
 
 Aktuální develop obsahuje dříve realizované ochrany ve všech čtyřech oblastech. Přidána sada `tests/audit.spec.cjs` pro BUG-001 až BUG-012. Stav K ověření do potvrzení výsledků CI; BUG-009 a BUG-010 navíc vyžadují reálné měření paměti, nikoli pouze kontrolu limitů. Cílová verze 1.0.1 je plán, nikoli vydání.
+
+### Výsledek CI – 2026-12-13
+
+Revize `f7a4fffb9c7c307e3009eb20c802d66afdc712f1`, [běh 49050871408](https://github.com/jakubkacetl/HouseArchitekt/actions/runs/49050871408): 34/34 PASS, včetně 12 auditních scénářů. U deseti položek ověřeny popsané regresní scénáře na již existujícím kódu (nejde o nové opravy). BUG-009 a BUG-010: ochranné limity PASS, reálné měření paměti zůstává otevřené. Stav Ověřeno neznamená úplné pokrytí všech okrajových případů.
