@@ -10,13 +10,15 @@ Tento postup použij při zadání implementace do `feauture/HouseArchitekt-Soli
 
 ## Rozdělení odpovědnosti
 
+Pro oba režimy platí `role_models` v [ulohy.yaml](ulohy.yaml). Řídicí relaci spusť s modelem `gpt-6.3-astra` a úrovní uvažování `medium`. Stejnou úroveň zachovej při kontrole architektury, integraci i převzetí problému od pracovníka.
+
 | Role v YAML | Výběr modelu | Pravomoc |
 | --- | --- | --- |
-| `lead` | Jeden vyšší model schopný návrhu architektury a kontroly změn napříč moduly | Ověřuje Rust, určuje typy a hranice modulů, rozhoduje spory, přiděluje práci, přijímá výsledky, integruje a zapisuje do cílové větve. |
-| `worker` | Samostatná instance nižšího modelu pro každou přidělenou úlohu | Přepíše nebo doplní vymezenou funkci, provede místní kontrolu a předá změnu. Pracuje pouze v přidělených cestách. |
-| `reviewer` | Nová instance nižšího modelu se schopností zkontrolovat běžící aplikaci | Na společném sestavení nezávisle zopakuje scénáře. Zdrojové soubory nemění. O nálezech rozhoduje `lead`. |
+| `lead` | GPT-6.3 Astra · `medium` | Ověřuje Rust, určuje typy a hranice modulů, rozhoduje spory, přiděluje práci, přijímá výsledky, integruje a zapisuje do cílové větve. |
+| `worker` | GPT-6.2 Sol · `medium`, samostatná instance pro každou úlohu | Přepíše nebo doplní vymezenou funkci, provede místní kontrolu a předá změnu. Pracuje pouze v přidělených cestách. |
+| `reviewer` | GPT-6.2 Sol · `medium`, nová instance nezávislá na autorovi změny | Na společném sestavení nezávisle zopakuje scénáře. Zdrojové soubory nemění. O nálezech rozhoduje `lead`. |
 
-Při spuštění zjisti dostupné modely a podporu souběžných relací. Pro pracovníky vyber výslovně nižší model, aby automaticky nezdědili řídicí model. Zapiš skutečné přiřazení rolí. Běžný režim připouští čtyři pracovníky vedle řídicího agenta, úsporný nejvýše dva. Při nižší kapacitě úlohy rozděl do menších skupin. Pokud prostředí neumí delegovat nebo nenabízí nižší model, uveď omezení a zpracuj úlohy odděleně v pořadí závislostí. Takový postup vykazuj jako sériový.
+Při zahájení i obnovení práce ověř dostupnost modelů a podporu souběžných relací. Při delegování výslovně předej hodnoty `model` a `model_reasoning_effort` podle role, aby pracovníci ani kontrolor nezdědili Astru. Zapiš skutečný model a úroveň uvažování. Případnou odchylku od plánu uveď v předání. Běžný režim připouští čtyři pracovníky vedle řídicího agenta, úsporný nejvýše dva. Při nižší kapacitě úlohy rozděl do menších skupin. Pokud prostředí neumí delegovat nebo nenabízí požadovaný pracovní model, uveď omezení a zpracuj úlohy odděleně v pořadí závislostí. Takový postup vykazuj jako sériový.
 
 ## Úsporný režim
 
@@ -27,7 +29,7 @@ Pro zadání jedné etapy lze použít tento pokyn.
 Tento profil mění pouze rozdělení běhů. Všechny podmínky převzetí i pravomoci řídicího agenta zůstávají stejné. Při výběru úloh mají přednost etapy v `execution_profiles.usporny.batches` před obecným postupem se čtyřmi pracovníky.
 
 - **Spotřeba.** První běh omez na jednu etapu. Pokud je vidět zbývající kapacita, porovnej stav před a po běhu a ponech prostor na ověření, uložení a předání. Nevypočítávej zbývající tokeny z času. Bez údaje o kapacitě nic neodhaduj. Do veřejného repozitáře neukládej údaje o účtu.
-- **Modely.** Vyšší model rozhoduje o rozhraních, konfliktech a převzetí. Pro běžnou implementaci preferuj Sol, pro ukázková data Lunu a pro vizuální kontrolu Terru, pokud jsou dostupné. Vyšší úroveň uvažování vyhraď složité geometrii, chybám při ukládání a sporným výsledkům. Při potížích předej jen konkrétní problém a dosavadní zjištění.
+- **Modely.** Úsporný režim zachovává modely a úroveň `medium` ze společného nastavení. Při potížích předej řídicímu agentovi jen konkrétní problém a dosavadní zjištění.
 - **Kontext.** Pracovník dostane vlastní zadání, relevantní typy, soubory a vstupní data. Vrací změnu, výsledek kontroly a rizika. Při obnovení načti nejdřív stav, příslušné úlohy a změny od posledního předání. Celou historii rozhovoru není třeba přenášet.
 - **Souběh.** P03, P04 a P06 mají vždy dvě nezávislé úlohy. V P10 nejprve dokonči Q1 a až potom M1. U delší kontroly ulož výsledky jednotlivých scénářů se SHA ověřeného sestavení. Při změně kódu znovu ověř dotčené scénáře.
 - **Předání.** Po každé převzaté části zapiš do [stav.yaml](stav.yaml) přijatá ID, důkaz ověření, případnou překážku a další krok. Řídicí agent uloží sestavitelnou změnu s vypnutou funkcí a stav společně do cílové větve. SHA předání zjistí další běh přes `git log -1 --format=%H -- docs/solidcraft/stav.yaml`. Při G1 a G2 už začleněné změny znovu neaplikuj.
@@ -72,11 +74,11 @@ Například W2 obdrží dvojici překladů z T2 a mapování skutečných zdroj�
 Každá úloha má v pracovním záznamu jeden řádek. Při předání mezi relacemi uchovej záznam spolu s mapou cest a odkazy na přijaté commity. `ulohy.yaml` popisuje závislosti a zůstává oddělený od průběžného stavu.
 
 ```text
-id | stav | model | base_sha | contract_rev | cesty | commit/patch | ověření | překážka
+id | stav | model | model_reasoning_effort | base_sha | contract_rev | cesty | commit/patch | ověření | překážka
 ```
 
 - **Stavy.** Řídicí agent přiděluje `PENDING → RUNNING`. Pracovník vrací `REVIEW` nebo `BLOCKED`. Teprve `lead` nastaví `ACCEPTED` po kontrole, případně vrátí úlohu do `PENDING` s konkrétní opravou. Nástupci čekají na `ACCEPTED`.
 - **Změna rozhraní.** Řídicí agent pozastaví jen dotčené úlohy, upraví společný typ, zvýší revizi a znovu předá vstupy. Dřívější výsledky závislé na změně vyžadují novou kontrolu.
-- **Výpadek pracovníka.** Ověřit poslední patch a uvolnit jeho přidělení před opětovným zadáním. Po opakované stejné chybě přebírá návrh řešení vyšší model. Při obnovení běhu zkontrolovat existenci přijatých commitů a neduplikovat práci.
+- **Výpadek pracovníka.** Ověřit poslední patch a uvolnit jeho přidělení před opětovným zadáním. Po opakované stejné chybě přebírá návrh řešení řídicí agent s úrovní `medium`. Při obnovení běhu zkontrolovat existenci přijatých commitů a neduplikovat práci.
 - **Změna cílové větve.** Před odesláním znovu načíst její stav. Při posunu doplnit cizí změny a zopakovat dotčené ověření. Každá verze dostane nový commit. Nepřepisovat publikovanou historii.
 - **Návrat.** Vypnout příznak SolidCraftu, zachovat přílohy a zkontrolovat T1 a T8. Potřebná oprava nebo návrat změny patří do nového commitu. Běžný návrh domu musí zůstat čitelný.

@@ -40,6 +40,18 @@ roles:
   worker: lower
   reviewer: lower_independent
 
+# Společné nastavení rolí pro standard i usporny. Platí také při převzetí problému.
+role_models:
+  lead:
+    model: gpt-6.3-astra
+    model_reasoning_effort: medium
+  worker:
+    model: gpt-6.2-sol
+    model_reasoning_effort: medium
+  reviewer:
+    model: gpt-6.2-sol
+    model_reasoning_effort: medium
+
 # needs označuje přijaté předchůdce. writes jsou oblasti, které řídicí agent
 # před přidělením přeloží na nepřekrývající se cesty. [] znamená pouze čtení.
 tasks:
