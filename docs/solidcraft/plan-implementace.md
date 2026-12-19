@@ -72,6 +72,27 @@ Před přijetím ověřit možnost nového načtení. U kandidátní verze nesm�
 | Q1 → M1 | Rozhodnout o převzetí pilotu | Nezávislá ruční kontrola integrovaného sestavení | Splněny všechny scénáře níže, včetně vypnutí rozšíření |
 | D0 → D1–D4 → M2 | Vymezit navazující rozsah a vyhodnotit každou část zvlášť | Profily a trámy, schodiště, prostupy a kolize, výměna CAD dat | Pro každý převzatý modul doložena shoda s projektem |
 
+### Úsporný režim
+
+Pro vývoj rozložený do více pětihodinových oken lze zvolit profil `usporny`. Řídicí agent má nejvýše dva pracovníky současně. Každá etapa končí samostatně ověřitelným výsledkem. Počet etap neurčuje počet oken. Podle skutečné spotřeby lze v jednom okně zvládnout více etap nebo náročný krok rozdělit.
+
+| Etapa | Úlohy | Výsledek, na který další běh naváže |
+| --- | --- | --- |
+| P01 | R0 | Převzatý commit Rustu a ověřené původní funkce. Do té doby vývoj čeká. |
+| P02 | C0 | Ověřený prototyp, rozhraní, vzorová data a přidělené cesty. |
+| P03 | W1 + W2 | Webový adaptér a převod rozměrů překladu podle ID. |
+| P04 | W3 + W4 | Uložení detailu a ovládání editoru na vzorových datech. |
+| P05 | G1 | Otevření a zrušení úpravy bez změny domu. |
+| P06 | W5 + W8 | Parametrická šablona a ukázkové projekty pro ruční ověření. |
+| P07 | W6 | Bezpečné potvrzení změny, ošetření konfliktů a historie. |
+| P08 | W7 | Přepočet půdorysu, modelu, popisku, PDF a řezu. |
+| P09 | G2 | Celá úprava funguje včetně nového otevření projektu. |
+| P10 | Q1 → M1 | Nezávislá kontrola T1–T8 a následné rozhodnutí o převzetí. |
+
+Po pilotu následuje při zadání dalších funkcí šest samostatných etap. E01 připraví rozhraní (D0), E02 profily (D1), E03 schodiště (D2), E04 prostupy (D3), E05 výměnu dat (D4) a E06 společné převzetí (M2). Jednotlivé moduly E02–E05 jsou na sobě nezávislé.
+
+[Stav pro navázání](stav.yaml) · [Postup pro jednu etapu](orchestrace-agentu.md#úsporný-režim) · [Rozpis v YAML](ulohy.yaml)
+
 ## 4. Ruční převzetí pilotu
 
 Použít pracovní kopii domu s více podlažími. Uvedené rozměry slouží pouze k ověření chování aplikace.

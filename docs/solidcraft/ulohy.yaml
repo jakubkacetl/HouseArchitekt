@@ -7,7 +7,34 @@ planning_base: "7d51580902f8415e259e5449b5a6b9addac84a23"
 plan: plan-implementace.md
 instructions: orchestrace-agentu.md
 default_stage: pilot
+default_profile: standard
 max_parallel_workers: 4
+# Uvnitř etapy i mezi etapami platí závislosti needs.
+execution_profiles:
+  standard:
+    max_parallel_workers: 4
+  usporny:
+    max_parallel_workers: 2
+    checkpoint_file: stav.yaml
+    batches:
+      pilot:
+        P01: [R0]
+        P02: [C0]
+        P03: [W1, W2]
+        P04: [W3, W4]
+        P05: [G1]
+        P06: [W5, W8]
+        P07: [W6]
+        P08: [W7]
+        P09: [G2]
+        P10: [Q1, M1]  # Nejprve Q1, potom M1.
+      extensions:
+        E01: [D0]
+        E02: [D1]
+        E03: [D2]
+        E04: [D3]
+        E05: [D4]
+        E06: [M2]
 roles:
   lead: higher
   worker: lower

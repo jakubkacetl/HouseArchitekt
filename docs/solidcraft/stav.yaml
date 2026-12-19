@@ -1,0 +1,19 @@
+# Předání mezi běhy úsporného režimu SolidCraftu. Edituje pouze řídicí agent.
+# Při obnovení porovnej s cílovou větví a podmínkami needs v ulohy.yaml.
+version: 1
+branch: feauture/HouseArchitekt-SolidCraft
+profile: usporny
+stage: pilot
+next_batch: P01
+next_task: R0
+status: WAITING_FOR_RUST
+rust_sha: null
+contract_revision: null
+# Přijaté úlohy uváděj podle ID. U částečné etapy ponech její číslo.
+accepted_tasks: []
+# Rozpracované úlohy eviduj s ID, výchozím SHA, cestami a posledním ověřeným krokem.
+in_progress: []
+# U kontrol uveď ID scénáře, výsledek a ověřené sestavení.
+verification: []
+blocker: Přepis do Rustu zatím nebyl převzat.
+next_action: Ověřit předání ve větvi feauture/HouseArchitekt-Rust podle R0. Do převzetí nezahajovat C0.
