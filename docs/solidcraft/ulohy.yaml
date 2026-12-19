@@ -1,0 +1,178 @@
+# Datový plán pro řídicího agenta. Soubor popisuje závislosti a sám nic nespouští.
+version: 1
+repository: jakubkacetl/HouseArchitekt
+target_branch: feauture/HouseArchitekt-SolidCraft
+rust_branch: feauture/HouseArchitekt-Rust
+planning_base: "7d51580902f8415e259e5449b5a6b9addac84a23"
+plan: plan-implementace.md
+instructions: orchestrace-agentu.md
+default_stage: pilot
+max_parallel_workers: 4
+roles:
+  lead: higher
+  worker: lower
+  reviewer: lower_independent
+
+# needs označuje přijaté předchůdce. writes jsou oblasti, které řídicí agent
+# před přidělením přeloží na nepřekrývající se cesty. [] znamená pouze čtení.
+tasks:
+  - id: R0
+    stage: pilot
+    role: lead
+    needs: []
+    writes: [integration]
+    goal: Ověřit předání dokončené větve Rust a začlenit přesný převzatý commit do cílové větve.
+    accept: Doložené SHA Rustu je předkem integrovaného SHA. Sestavení, JSON v1, historie, sítě, 2D, 3D a PDF fungují před i po začlenění. Plán zůstal zachován.
+
+  - id: C0
+    stage: pilot
+    role: lead
+    needs: [R0]
+    writes: [contracts, shared_fixtures, integration, dependencies]
+    goal: Ověřit editor v cílovém prostředí a připravit CadPort, typy, ukázku T2, dočasný adaptér a příznak funkce.
+    accept: Ověřená verze a SHA SolidCraftu, objem 6 000 mm³ po přenosu, rozlišení povolené změny od nepovolené a společné SHA s mapou cest a revizí rozhraní.
+
+  - id: W1
+    stage: pilot
+    role: worker
+    needs: [C0]
+    writes: [web_adapter]
+    goal: Implementovat načtení na vyžádání, kontrolu dostupnosti API a obsluhu importu, exportu, revizí a ukončení relace.
+    accept: Otevření a opětovný import fungují. Nedostupný editor i opožděná odpověď mají definovaný výsledek bez změny projektu.
+
+  - id: W2
+    stage: pilot
+    role: worker
+    needs: [C0]
+    writes: [lintel_mapping]
+    goal: Převést převzatý model překladu do LintelSpec a mapovat povolené hodnoty zpět podle ID s využitím geometrie Rustu.
+    accept: Oba díly T2 mají délku 1 300 mm. Změna druhého ID zachová první díl, přesahy, spřažení i orientaci na šikmé zdi.
+
+  - id: W3
+    stage: pilot
+    role: worker
+    needs: [C0]
+    writes: [detail_storage]
+    goal: Doplnit verzovanou přílohu, ověření velikosti, společné uložení s prvkem a načtení ve variantách a zálohách.
+    accept: Projekt bez přílohy je čitelný. Příloha přežije výměnu přes JSON, neznámou verzi i vypnutí modulu. Chybný zápis ponechá původní data.
+
+  - id: W4
+    stage: pilot
+    role: worker
+    needs: [C0]
+    writes: [editor_ui]
+    goal: Přidat výběr konkrétního překladu, otevření CADu, náhled změn v mm, potvrzení, zrušení a chybové stavy.
+    accept: Nad dočasným adaptérem lze vybrat druhý kus, vidět rozdíl 160 → 180 mm, zrušit operaci a vrátit se k původnímu výběru.
+
+  - id: G1
+    stage: pilot
+    role: lead
+    needs: [W1, W2, W3, W4]
+    writes: [integration, shared_fixtures]
+    goal: Propojit skutečný adaptér, převod, úložiště a UI pro otevření a zrušení pracovní kopie z C0.
+    accept: Po výběru druhého dílu T2 se otevře správný detail. Zrušení nezmění historii ani data. Společný commit je připraven pro W5 až W8.
+
+  - id: W5
+    stage: pilot
+    role: worker
+    needs: [G1]
+    writes: [cad_template]
+    goal: Vytvořit parametrickou šablonu betonového překladu a převést výsledek do CadChange se záznamem revize.
+    accept: Změna výšky v T2 dá objem 23 400 000 mm³. Úprava délky, další těleso nebo vyvrtaný otvor neprojdou kontrolou šablony.
+
+  - id: W6
+    stage: pilot
+    role: worker
+    needs: [G1]
+    writes: [change_transaction]
+    goal: Propojit CadChange s kontrolou revizí, stavebními pravidly, uložením, historií a následným potvrzením revize editoru.
+    accept: T4 a T5 nemají nežádoucí zápisy. Úspěšná změna vytvoří právě jeden vratný krok včetně přílohy. Ztracené potvrzení nevyvolá druhý zápis.
+
+  - id: W7
+    stage: pilot
+    role: worker
+    needs: [G1]
+    writes: [drawing_views]
+    goal: Napojit změny na přepočet půdorysu, modelu, vrstev, skupinového popisku, PDF a řezu A–A.
+    accept: Na datech T2 a T7 oba díly odpovídají modelu. Po Zpět se obnoví společné označení shodných kusů.
+
+  - id: W8
+    stage: pilot
+    role: worker
+    needs: [G1]
+    writes: [manual_examples]
+    goal: Připravit samostatné ukázkové návrhy a postup ruční reprodukce T1 až T8 podle převzatého formátu Rustu.
+    accept: Ukázky bez osobních dat obsahují sklep, propojené sítě, dvojici z T2 a kroky pro konflikty, vadnou přílohu a nedostupný editor.
+
+  - id: G2
+    stage: pilot
+    role: lead
+    needs: [W5, W6, W7, W8]
+    writes: [integration]
+    goal: Propojit šablonu a transakci se skutečným editorem, úložištěm a výkresy v jednom sestavení.
+    accept: Úprava T2 proběhne od výběru po nové načtení včetně Zpět a Znovu. Selhání zápisu stav zachová. Je známé SHA sestavení pro kontrolu.
+
+  - id: Q1
+    stage: pilot
+    role: reviewer
+    needs: [G2]
+    writes: []
+    goal: Na čisté kopii ručně a nezávisle prověřit integrovaný pilot.
+    checks: [T1, T2, T3, T4, T5, T6, T7, T8]
+    accept: Ke každému scénáři je doložené SHA, očekávání a skutečný výsledek. Každý rozdíl byl odstraněn a dotčené kroky znovu ověřeny.
+
+  - id: M1
+    stage: pilot
+    role: lead
+    needs: [Q1]
+    writes: [integration, user_docs]
+    goal: Zkontrolovat výsledky, doplnit příručku a uzavřít pilot v cílové větvi s možností vypnutí.
+    accept: Všechny scénáře T1 až T8 prošly na výsledném sestavení. Je doložené SHA, rozhodnutí o převzetí i funkční návrat k editoru bez CADu.
+
+  - id: D0
+    stage: extensions
+    role: lead
+    needs: [M1]
+    writes: [contracts, shared_fixtures, integration]
+    goal: Vymezit rozsah další etapy, dostupné operace CADu a pravidla registrace samostatně vypínatelných modulů.
+    accept: Každý plánovaný modul má podporované operace, přidělené cesty, ukázkový vstup a způsob posouzení výsledku.
+
+  - id: D1
+    stage: extensions
+    role: worker
+    needs: [D0]
+    writes: [steel_and_beams]
+    goal: Rozšířit překlady a trámy o profily, sestavy a polohy tyčí.
+    accept: Na dvojici profilů odpovídají průřezy, počty kusů a osy tyčí v 3D i výkresu. Neúplný profil je označený jako zjednodušený.
+
+  - id: D2
+    stage: extensions
+    role: worker
+    needs: [D0]
+    writes: [stairs]
+    goal: Vytvořit dvě parametrická ramena s podestou mezi vybranými podlažími.
+    accept: Výstup navazuje na cílovou výšku i po změně podlaží. Otvor ve stropě, řez a původní jednoduché schodiště zůstanou použitelné.
+
+  - id: D3
+    stage: extensions
+    role: worker
+    needs: [D0]
+    writes: [penetrations]
+    goal: Vyhledat kolize tras s konstrukcemi a připravit potvrzovaný náhled prostupu.
+    accept: Dotyk a průnik mají rozdílný výsledek. Zrušení nic nezmění. Potvrzený prostup je vratný a zachová ID trasy.
+
+  - id: D4
+    stage: extensions
+    role: worker
+    needs: [D0]
+    writes: [cad_exchange]
+    goal: Ověřit STEP vybraného dílu a dostupnost výstupů DXF a glTF v cílovém prostředí.
+    accept: Nezávislý prohlížeč ukáže u STEP z T2 rozměry 1 300 × 100 × 180 mm. Nepodporované formáty se nenabízejí.
+
+  - id: M2
+    stage: extensions
+    role: lead
+    needs: [D1, D2, D3, D4]
+    writes: [integration, user_docs]
+    goal: Převzít navazující moduly odděleně a ověřit jejich kombinaci na stejném projektu.
+    accept: Přijaté moduly splňují vlastní kritéria i T1 až T8. Je doložen dopad na načítání, paměť a možnost každý modul vypnout.

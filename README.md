@@ -5,6 +5,7 @@ HouseArchitekt je český 2D a 3D plánovač domu a jeho instalací. V půdorysu
 - [Otevřít HouseArchitekt](https://housearchitekt.retrocalf7.chatgpt.site) (přístup podle oprávnění k nasazené aplikaci)
 - [Uživatelská příručka](docs/uzivatelska-prirucka.md) – postupy pro stavbu, instalace, kótování, zálohy a PDF
 - [Technická dokumentace](docs/technicka-dokumentace.md) – místní spuštění, struktura kódu, ukládání dat a ověření změn
+- [Plán integrace SolidCraftu](docs/solidcraft/plan-implementace.md) – návaznost na přepis do Rustu, první úprava v CADu a paralelní práce agentů
 
 ## První návrh
 
