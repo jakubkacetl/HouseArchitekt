@@ -14,10 +14,10 @@ tasks:
   role: worker
   goal: Zavést kontrolu sítí, soupis materiálu a zápis CSV.
   writes:
-  - crates/ha-reports/src/networks/
-  - crates/ha-reports/src/quantities/
-  - crates/ha-reports/src/csv/
-  - crates/ha-web/src/downloads/csv/
+  - crates/output/reports/src/networks/
+  - crates/output/reports/src/quantities/
+  - crates/output/reports/src/csv/
+  - crates/browser/src/downloads/csv/
   accept: Údaj 6 700 mm bez varování při chybném ID je chyba. Spoje se nezapočtou dvakrát a CSV souhlasí se soupisem.
 checks:
 - K4

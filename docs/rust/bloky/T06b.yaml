@@ -15,9 +15,9 @@ tasks:
   goal: Dekódovat trasy, koncové body, smyčky, podklady a fotografie. Uchovat neznámá pole u vlastníků a rozlišit
     chybějící a prázdné hodnoty.
   writes:
-  - crates/ha-v1/src/decode/networks/
-  - crates/ha-v1/src/decode/assets/
-  - crates/ha-v1/src/decode/extensions/
+  - crates/project/serialization/src/v1/decode/networks/
+  - crates/project/serialization/src/v1/decode/assets/
+  - crates/project/serialization/src/v1/decode/extensions/
   accept: Cíl cable-b.endLink i pořadí bodů souhlasí. Obrázek a neznámá pole jsou v paměti beze ztrát. Chyba načtení
     ponechá původní data.
 checks:

@@ -6,7 +6,7 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Převzít listy T32 a řez T33. Použít paper_length z ha-print. Ověřit velikost stránky a měřítko na papíře.
+prepare: Převzít listy T32 a řez T33. Použít paper_length z printing. Ověřit velikost stránky a měřítko na papíře.
 scope: Samostatný list před dělením.
 parallel_if_isolated: false
 tasks:
@@ -14,10 +14,10 @@ tasks:
   role: worker
   goal: Napojit paper_length na PDF včetně samostatného řezu, poznámky, verze a popisového pole.
   writes:
-  - crates/ha-web/src/print/export/
-  - crates/ha-print/src/scale.rs
-  - crates/ha-print/src/pdf/
-  - crates/ha-print/examples/meritko.rs
+  - crates/browser/src/print/export/
+  - crates/output/printing/src/scale.rs
+  - crates/output/printing/src/pdf/
+  - crates/output/printing/examples/meritko.rs
   accept: Při tisku na 100 % souhlasí délka kóty. Popisky a legenda se nepřekrývají.
 checks:
 - K12

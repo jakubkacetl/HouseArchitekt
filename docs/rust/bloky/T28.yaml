@@ -15,8 +15,8 @@ tasks:
   goal: Zachovat obrázky a fotografie, kalibraci podkladu a záznamy skutečného provedení. Napojit stávající PDF.js
     včetně workeru, fontů a map znaků pod /rust/.
   writes:
-  - crates/ha-web/src/assets/
-  - crates/ha-view/src/underlay/
+  - crates/browser/src/assets/
+  - crates/output/views/src/underlay/
   accept: Otevření uložené varianty zachová polohu podkladu i fotografii u trasy. Ověřit cesty ke zdrojům PDF.js.
 checks:
 - K10

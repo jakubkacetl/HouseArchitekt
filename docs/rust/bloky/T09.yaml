@@ -6,7 +6,7 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Připravit ha-editor pro projekt, jeho revize a historii. Určit mapování dat v1 a návratové hodnoty. Pravidla
+prepare: Připravit editor pro projekt, jeho revize a historii. Určit mapování dat v1 a návratové hodnoty. Pravidla
   zůstávají u nástrojů.
 scope: Model historie na jedné úpravě.
 parallel_if_isolated: false
@@ -15,10 +15,10 @@ tasks:
   role: worker
   goal: Oddělit náhled od potvrzení a zavést Zpět a Znovu.
   writes:
-  - crates/ha-editor/src/revision/
-  - crates/ha-editor/src/history/
-  - crates/ha-editor/src/project/
-  - crates/ha-v1/src/mapping/
+  - crates/project/editor/src/revision/
+  - crates/project/editor/src/history/
+  - crates/project/editor/src/project/
+  - crates/project/serialization/src/v1/mapping/
   accept: Zrušený, neplatný nebo opožděný příkaz nic nezmění. Limit jednoho zásobníku je 100 kroků a 32 MiB se
     zachováním nejnovějšího snímku. Přepnutí projektu vyčistí historii.
 checks:

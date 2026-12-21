@@ -15,10 +15,10 @@ tasks:
   goal: Započítat výluky, polohu rozdělovače, výšku i přívody. Obnovit výpočet po změně obrysu, fáze nebo polohy
     rozdělovače.
   writes:
-  - crates/ha-heating/src/loops/
-  - crates/ha-heating/src/manifolds/
-  - crates/ha-web/src/tools/floor_heating/
-  - crates/ha-view/src/floor_heating/
+  - crates/systems/heating/src/loops/
+  - crates/systems/heating/src/manifolds/
+  - crates/browser/src/tools/floor_heating/
+  - crates/output/views/src/floor_heating/
   accept: Výluka zůstane volná a přívody jsou započtené právě jednou. Původní heat-1 se nezmění.
 checks:
 - K10

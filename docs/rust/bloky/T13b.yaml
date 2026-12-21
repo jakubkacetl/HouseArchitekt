@@ -15,9 +15,9 @@ tasks:
   goal: Převést výběr, posun pohledu, Shift, úchyty, zrušení a ztrátu zachycení ukazatele. Volat stejná pravidla
     jako formulář.
   writes:
-  - crates/ha-web/src/gestures/
-  - crates/ha-web/src/tools/walls/
-  - crates/ha-view/src/walls/
+  - crates/browser/src/gestures/
+  - crates/browser/src/tools/walls/
+  - crates/output/views/src/walls/
   accept: Číselná změna a tažení dají stejnou délku i tloušťku. Dokončené tažení je jeden krok, zrušení nemění
     historii.
 checks:

@@ -15,8 +15,8 @@ tasks:
   goal: Složit sítě, zařízení a prostupy do téže scény. Zajistit obnovu dotčených částí při změně vrstev, podlaží
     nebo projektu.
   writes:
-  - crates/ha-view/src/scene/networks/
-  - crates/ha-web/src/webgl/networks/
+  - crates/output/views/src/scene/networks/
+  - crates/browser/src/webgl/networks/
   accept: Kabel E1 včetně vodorovné části prostupu odpovídá soupisu. Změny podlaží, stropů a viditelnosti rozvodů
     se projeví v modelu.
 checks:

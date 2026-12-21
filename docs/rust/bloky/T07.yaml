@@ -15,8 +15,8 @@ tasks:
   goal: Zkontrolovat strukturu, limity, ID, cíle tras, podlaží a starou position. Zachovat vazby, vypsat varování
     a zvolit první patro při chybějícím aktivním ID.
   writes:
-  - crates/ha-v1/src/validate/
-  - crates/ha-v1/src/legacy/
+  - crates/project/serialization/src/v1/validate/
+  - crates/project/serialization/src/v1/legacy/
   accept: Starší zápis vrátí přesahy 150 mm. Neplatný cíl zůstane viditelný. Duplicitní ID a neznámá verze se
     odmítnou.
 checks:

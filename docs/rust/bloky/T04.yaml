@@ -6,7 +6,7 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Dohodnout rozhraní ha-web a ha-lintels, chybové stavy a vstupní hodnoty. Jeden Sol předem připraví vazby
+prepare: Dohodnout rozhraní browser a lintels, chybové stavy a vstupní hodnoty. Jeden Sol předem připraví vazby
   a sestavení. Pak lze zadat A a B odděleně.
 scope: Výpočet a zobrazení z předaných hodnot. Bez čtení celého v1, historie a úložiště. Z K13 jen start a výpadek
   WASM.
@@ -16,14 +16,14 @@ tasks:
   role: worker
   goal: Rozlišit střet dvou překladů a přesah přes líc zdi.
   writes:
-  - crates/ha-lintels/src/collision.rs
+  - crates/construction/lintels/src/collision.rs
   accept: Šířky 240 a 310 mm způsobí dvě odlišné chyby po 10 mm. Neplatný výpočet nic nezapíše.
 - id: T04-B
   role: worker
   goal: Spustit samostatný náhled z malého vstupu T01 v paměti. Při výpadku WASM nabídnout původní editor bez
     zápisu do dat. Nespouštět původní skripty v náhledu.
   writes:
-  - crates/ha-web/src/pilot/
+  - crates/browser/src/pilot/
   - web/pilot/
   accept: Otevření náhledu a záměrné selhání inicializace nezmění původní data.
 checks:

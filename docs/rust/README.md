@@ -17,21 +17,22 @@ Na [výchozí revizi 7d51580](https://github.com/jakubkacetl/HouseArchitekt/tree
 | [commit(change)](../../dist/app.js#L226-L234) · 51 volání v 9 skriptech | Záznam historie, změna projektu, zneplatnění geometrie, uložení a obnova obrazovky | Nástroj navrhne změnu, editor ji jednou potvrdí. Úložiště a zobrazení pracují s konkrétní revizí. |
 | [Výkres PDF](../../dist/print.js#L326-L336) | Tisk dočasně přepíná společný kreslicí kontext `ctx` a vrací jej v `finally` | Obrazovka i tisk dostanou vlastní kontext a společnou geometrii bez zásahů do otevřeného pohledu. |
 
-**Praktická hranice změny.** Úprava vzhledu formuláře dveří patří do `web/ui/openings/`. Úprava výpočtu délky překladu patří do `crates/ha-lintels/src/span.rs`. Při změně vzorce se ověří i rozdělení zdi, protože závisí na uložení překladu. Modul elektroinstalace kvůli tomu nemusí nikdo přepisovat.
+**Praktická hranice změny.** Úprava vzhledu formuláře dveří patří do `web/ui/openings/`. Úprava výpočtu délky překladu patří do `crates/construction/lintels/src/span.rs`. Při změně vzorce se ověří i rozdělení zdi, protože závisí na uložení překladu. Modul elektroinstalace kvůli tomu nemusí nikdo přepisovat.
 
 ## Kam patří nový kód
 
-| Cesta v repozitáři | Co v ní vznikne |
-| --- | --- |
-| `crates/ha-core/`, `crates/ha-v1/`, `crates/ha-editor/` | Společné jednotky a ID, převod souborů, potvrzený projekt a historie |
-| `crates/ha-building/`, `ha-lintels/`, `ha-structure/`, `ha-exterior/` | Samostatná pravidla stavebních nástrojů, konstrukcí a exteriéru |
-| `crates/ha-routes/`, `ha-power/`, `ha-water/`, `ha-gas/`, `ha-heating/` | Trasy a vazby mezi patry, oddělené profese včetně vody a kanalizace |
-| `crates/ha-view/`, `ha-reports/`, `ha-print/` | Pohledy, výkazy, CSV, výkresy a PDF |
-| `crates/ha-web/`, `web/ui/` | Události, ovládací prvky, úložiště a vykreslení v prohlížeči. Styly po nástrojích. |
-| `dist/rust/` | Vygenerovaný web s WebAssembly. Starý vstup `dist/index.html` a knihovna PDF.js zůstávají při migraci zachované. |
-| `docs/rust/` | Tento návrh, karty bloků, kontrolní případy a stav pro další relaci |
+| Cesta v repozitáři | Balíčky Cargo | Odpovědnost |
+| --- | --- | --- |
+| `crates/project/` | `primitives`, `serialization`, `editor` | Společné jednotky a ID, formát souborů, potvrzený projekt a historie |
+| `crates/construction/` | `building`, `lintels`, `structure`, `exterior` | Pravidla stavebních nástrojů, konstrukcí a exteriéru |
+| `crates/systems/` | `routes`, `electrical`, `plumbing`, `gas`, `heating` | Trasy, vazby mezi patry a pravidla jednotlivých profesí |
+| `crates/output/` | `views`, `reports`, `printing` | Pohledy, výkazy, CSV, výkresy a PDF |
+| `crates/browser/` | `browser` | Události, úložiště, vykreslení a vazby WebAssembly |
+| `web/ui/` | | HTML, CSS a vzhled nástrojů |
+| `dist/rust/` | | Vygenerovaný web s WebAssembly |
+| `docs/rust/` | | Návrh, karty bloků, kontrolní případy a stav pro další relaci |
 
-Všechny adresáře `ha-*` jsou pod `crates/`. Knihovny vzniknou s první užitečnou funkcí. [Mapa modulů](MODULY.md) přiřazuje každému původnímu skriptu konkrétní cílová místa.
+Název balíčku Cargo odpovídá poslední složce jeho cesty. Knihovny vzniknou s první užitečnou funkcí. [Mapa modulů](MODULY.md) přiřazuje původním skriptům konkrétní cílová místa.
 
 ### Co se stane po změně šířky dveří
 

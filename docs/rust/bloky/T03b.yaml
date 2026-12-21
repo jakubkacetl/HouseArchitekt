@@ -14,8 +14,8 @@ tasks:
   role: worker
   goal: Použít lintel_span, porovnat přesahy a délky obou překladů se vstupy T01 a zachovat vazbu na ID.
   writes:
-  - crates/ha-lintels/src/span.rs
-  - crates/ha-lintels/examples/otvor.rs
+  - crates/construction/lintels/src/span.rs
+  - crates/construction/lintels/examples/otvor.rs
   accept: Pro otvor 1 000 a 1 100 mm vychází délka 1 300 a 1 400 mm. ID a odsazení obou dílů se zachovají.
 checks:
 - K2

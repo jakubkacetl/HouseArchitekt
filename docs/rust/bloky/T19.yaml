@@ -14,10 +14,10 @@ tasks:
   role: worker
   goal: Přenést plot, brány, cesty a vztah zařízení k plotu.
   writes:
-  - crates/ha-exterior/src/fences/
-  - crates/ha-exterior/src/surfaces/
-  - crates/ha-web/src/tools/exterior/
-  - crates/ha-view/src/exterior/
+  - crates/construction/exterior/src/fences/
+  - crates/construction/exterior/src/surfaces/
+  - crates/browser/src/tools/exterior/
+  - crates/output/views/src/exterior/
   accept: Poloha i orientace zůstanou navázané. Chodník a příjezdová cesta mají vlastní vzory. Do převodu tras
     zabránit částečné změně už připojené trasy.
 checks:

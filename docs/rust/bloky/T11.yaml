@@ -6,8 +6,8 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Předat oběma úlohám stejné ID, výstup ha-lintels, potvrzený snímek a odpověď náhledu. Sol připraví napojení
-  ha-building a ha-view.
+prepare: Předat oběma úlohám stejné ID, výstup lintels, potvrzený snímek a odpověď náhledu. Sol připraví napojení
+  building a views.
 scope: Ovládání a půdorys.
 parallel_if_isolated: true
 tasks:
@@ -15,16 +15,16 @@ tasks:
   role: worker
   goal: Napojit formulář dveří a druhého překladu na výběr podle ID.
   writes:
-  - crates/ha-building/src/openings/resize/
-  - crates/ha-web/src/tools/openings/
+  - crates/construction/building/src/openings/resize/
+  - crates/browser/src/tools/openings/
   - web/ui/openings/
   accept: Změnu lze potvrdit nebo zrušit. Neplatné rozměry se neuloží.
 - id: T11-B
   role: worker
   goal: Připravit půdorys z potvrzené revize i z náhledu.
   writes:
-  - crates/ha-view/src/openings/
-  - crates/ha-web/src/preview/openings/
+  - crates/output/views/src/openings/
+  - crates/browser/src/preview/openings/
   accept: Oba díly mají jeden popisek a jejich vazba S1 zůstává správná.
 checks:
 - K2

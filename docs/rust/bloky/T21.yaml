@@ -15,8 +15,8 @@ tasks:
   role: worker
   goal: Sjednotit ovládání vrstev, popisků a filtrů fází.
   writes:
-  - crates/ha-web/src/layers/
-  - crates/ha-view/src/visibility/
+  - crates/browser/src/layers/
+  - crates/output/views/src/visibility/
   - web/ui/layers/
   accept: Přepnutí viditelnosti nemění data v JSON. Vrstvy půdorysu a náhledu souhlasí.
 checks:

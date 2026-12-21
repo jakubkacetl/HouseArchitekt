@@ -6,26 +6,30 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Zkontrolovat změny proti výchozí revizi. Určit jediného Sol pro převzetí přesně vymezených souborů z
-  4e151ea207fa3794ae68211b813299d2eaed397c. Při nedostupnosti revize použít náhradní postup z START.md.
+prepare: Porovnat pracovní větev s dostupnou revizí 4e151ea207fa3794ae68211b813299d2eaed397c a určit jednoho agenta Sol.
+  Původních pět knihoven označují koncovky core, lintels, v1, routes a print. Převzít je jako primitives, lintels,
+  serialization, routes a printing. Při nedostupnosti revize použít náhradní postup ze START.md.
 scope: Pouze sestavení knihoven, převody, délka překladu, trasa a měřítko. Bez obnovení původní větve a bez změn
   v dist/.
 parallel_if_isolated: false
 tasks:
 - id: T03a-A
   role: worker
-  goal: Porovnat Cargo workspace a pět knihoven s aktuální větví. Převzít jen chybějící schválené cesty. Prověřit
-    ignorování target/ bez odstranění stávajících pravidel. Doložit verze nástrojů, sestavení a ukázky podle START.md.
+  goal: Převzít schválené knihovny do cest níže. Ve workspace.members uvést skutečně existující balíčky a nastavit
+    package.name podle poslední složky. Upravit relativní cesty a názvy závislostí, importy v Rustu, reexporty a příklady.
+    Zdroje formátu v1 umístit do crates/project/serialization/src/v1/ a zpřístupnit přes vstup knihovny. Příklady
+    ponechat v examples/. Aktualizovat Cargo.lock před prvním sestavením s --locked. Prověřit ignorování target/
+    bez odstranění stávajících pravidel v .gitignore. Doložit verze nástrojů, sestavení a ukázky podle START.md.
   writes:
   - Cargo.toml
   - Cargo.lock
   - rust-toolchain.toml
   - .gitignore
-  - crates/ha-core/
-  - crates/ha-lintels/
-  - crates/ha-v1/
-  - crates/ha-routes/
-  - crates/ha-print/
+  - crates/project/primitives/
+  - crates/construction/lintels/
+  - crates/project/serialization/
+  - crates/systems/routes/
+  - crates/output/printing/
   - docs/rust/reference/cargo.md
   accept: Pět knihoven lze sestavit ze zamčených závislostí pro počítač a wasm32. Čtyři ruční ukázky odpovídají
     referenci. Původní web a aktuální plán zůstávají beze změny.

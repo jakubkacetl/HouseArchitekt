@@ -6,8 +6,8 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Oddělit plyn v ha-gas a radiátory v ha-heating. Převzít veřejné rozhraní tras a ověřit zachování spádu
-  vody bez úprav ha-water.
+prepare: Oddělit plyn v gas a radiátory v heating. Převzít veřejné rozhraní tras a ověřit zachování spádu
+  vody bez úprav plumbing.
 scope: Plyn, radiátory a vazby na plot.
 parallel_if_isolated: true
 tasks:
@@ -15,18 +15,18 @@ tasks:
   role: worker
   goal: Převést žluté značení plynu, plynoměr a uchycení na plot.
   writes:
-  - crates/ha-gas/src/devices/
-  - crates/ha-gas/src/connections/
-  - crates/ha-web/src/tools/gas/
-  - crates/ha-view/src/gas/
+  - crates/systems/gas/src/devices/
+  - crates/systems/gas/src/connections/
+  - crates/browser/src/tools/gas/
+  - crates/output/views/src/gas/
   accept: Přesun, smazání i obnova plotu zachovají vazby zařízení včetně HDS.
 - id: T26-B
   role: worker
   goal: Převést radiátory, rozměry, výkony a napojení na rozvod.
   writes:
-  - crates/ha-heating/src/radiators/
-  - crates/ha-web/src/tools/radiators/
-  - crates/ha-view/src/radiators/
+  - crates/systems/heating/src/radiators/
+  - crates/browser/src/tools/radiators/
+  - crates/output/views/src/radiators/
   accept: Rozměry, výkon, poloha a připojení odpovídají údajům ve formuláři, uložené variantě i půdorysu.
 checks:
 - K7

@@ -14,10 +14,10 @@ tasks:
   role: worker
   goal: Přenést přichycení, zadávání kót a popisky ve výkresu.
   writes:
-  - crates/ha-building/src/dimensions/
-  - crates/ha-web/src/gestures/snapping/
-  - crates/ha-web/src/tools/dimensions/
-  - crates/ha-view/src/dimensions/
+  - crates/construction/building/src/dimensions/
+  - crates/browser/src/gestures/snapping/
+  - crates/browser/src/tools/dimensions/
+  - crates/output/views/src/dimensions/
   accept: Při zakládání se kóta přichytí k lícům, Shift odpovídá původní verzi, pravý klik ukončí nástroj a tažení
     posouvá pohled.
 checks:

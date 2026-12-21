@@ -14,9 +14,9 @@ tasks:
   role: worker
   goal: Převést značky E/V/K/P/T, přehled okruhů a legendu všech podlaží.
   writes:
-  - crates/ha-reports/src/legend/
-  - crates/ha-reports/src/circuits/
-  - crates/ha-web/src/network_overview/
+  - crates/output/reports/src/legend/
+  - crates/output/reports/src/circuits/
+  - crates/browser/src/network_overview/
   accept: Viditelnost vrstev i legenda odpovídají aktivnímu filtru a nesmažou skrytá data.
 checks:
 - K4

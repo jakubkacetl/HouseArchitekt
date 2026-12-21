@@ -15,8 +15,8 @@ tasks:
   role: worker
   goal: Zobrazit místní 3D náhled a řez upravenými překlady.
   writes:
-  - crates/ha-view/src/openings/
-  - crates/ha-web/src/preview/openings/
+  - crates/output/views/src/openings/
+  - crates/browser/src/preview/openings/
   accept: Horní hrany po změně výšky měří 2 210 a 2 230 mm. Zůstane S1, poznámka a tři tyče.
 checks:
 - K1

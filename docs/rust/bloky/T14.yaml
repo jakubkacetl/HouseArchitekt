@@ -15,9 +15,9 @@ tasks:
   goal: Přenést všechny druhy oken, dveří, pouzdra a balkonové sestavy. Při dělení stěny zachovat orientaci, ID,
     překlady i relativní polohu. Použít rozsah otvoru včetně uložení.
   writes:
-  - crates/ha-building/src/walls/split/
-  - crates/ha-building/src/openings/
-  - crates/ha-web/src/tools/openings/
+  - crates/construction/building/src/walls/split/
+  - crates/construction/building/src/openings/
+  - crates/browser/src/tools/openings/
   - web/ui/openings/
   accept: Dělení na 2 325 mm je před změnou možné, nový střed je 675 mm. Na druhé kopii po rozšíření na 1 100
     mm se dělení odmítne bez kroku historie. Po Zpět je opět možné.

@@ -15,10 +15,10 @@ tasks:
   goal: Zavést přímé a šikmé zdi, materiály, styky, délku, tloušťku a náhled změny. U jednoho rohu ověřit dopad
     na sousední zeď.
   writes:
-  - crates/ha-building/src/walls/
-  - crates/ha-web/src/tools/walls/
+  - crates/construction/building/src/walls/
+  - crates/browser/src/tools/walls/
   - web/ui/walls/
-  - crates/ha-view/src/walls/
+  - crates/output/views/src/walls/
   accept: Rohy zůstanou spojené a rozměry odpovídají původní kresbě. Číselnou změnu lze vrátit.
 checks:
 - K6

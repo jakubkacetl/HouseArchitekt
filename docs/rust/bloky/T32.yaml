@@ -14,7 +14,7 @@ tasks:
   role: worker
   goal: Připravit půdorysy, listy konstrukcí a listy profesí.
   writes:
-  - crates/ha-print/src/sheets/
+  - crates/output/printing/src/sheets/
   accept: Z každého podlaží vznikne jedna trojice. Rozměry a filtry odpovídají stejnému snímku jako ve 3D.
 checks:
 - K12

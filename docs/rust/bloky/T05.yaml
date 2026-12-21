@@ -6,7 +6,7 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Rozšířit existující ha-v1. Předat schéma v1 a použití převodů v units.rs. Určit mapu jednotek podle konkrétních
+prepare: Rozšířit existující serialization. Předat schéma v1 a použití převodů v units.rs. Určit mapu jednotek podle konkrétních
   polí a zachování neznámých údajů.
 scope: Mapa jednotek a datové typy.
 parallel_if_isolated: true
@@ -16,15 +16,15 @@ tasks:
   goal: Popsat datové typy v1 pro čtení i zápis, ID, volitelná a neznámá pole včetně příloh. Udržet odděleně od
     typů editoru.
   writes:
-  - crates/ha-v1/src/schema/
+  - crates/project/serialization/src/v1/schema/
   accept: Schéma pojme všechny druhy objektů, jejich pořadí a přílohy.
 - id: T05-B
   role: worker
   goal: Určit převody po polích a numerické tolerance.
   writes:
-  - crates/ha-v1/src/units.rs
-  - crates/ha-v1/src/fields/
-  - crates/ha-v1/examples/jednotky.rs
+  - crates/project/serialization/src/v1/units.rs
+  - crates/project/serialization/src/v1/fields/
+  - crates/project/serialization/examples/jednotky.rs
   accept: Rozteč trámů 0,8 m se změní na 800 mm. Rozteč topení 150 mm zůstane beze změny.
 checks:
 - K1

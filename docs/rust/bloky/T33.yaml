@@ -14,8 +14,8 @@ tasks:
   role: worker
   goal: Převést volbu roviny řezu, měřítko a popisky.
   writes:
-  - crates/ha-view/src/section/
-  - crates/ha-print/src/section/
+  - crates/output/views/src/section/
+  - crates/output/printing/src/section/
   accept: Řez v 50 % ve směru Y po úpravě druhého překladu ukáže oba díly podle stejné revize jako 3D.
 checks:
 - K2

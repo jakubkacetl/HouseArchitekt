@@ -14,10 +14,10 @@ tasks:
   role: worker
   goal: Převést elektroprvky, skupiny, rotaci, napojení a barvy okruhů.
   writes:
-  - crates/ha-power/src/circuits/
-  - crates/ha-power/src/devices/
-  - crates/ha-web/src/tools/power/
-  - crates/ha-view/src/power/
+  - crates/systems/electrical/src/circuits/
+  - crates/systems/electrical/src/devices/
+  - crates/browser/src/tools/power/
+  - crates/output/views/src/power/
   accept: Zásuvka nezasahuje do otvoru. HDS reaguje na změnu plotu. Okruh E1 vede přes obě podlaží.
 checks:
 - K7

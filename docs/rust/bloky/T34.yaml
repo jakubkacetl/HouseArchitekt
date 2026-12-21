@@ -15,9 +15,9 @@ tasks:
   role: worker
   goal: Přenést ovládání kamery, Canvas 2D a náhradní zobrazení.
   writes:
-  - crates/ha-web/src/camera/
-  - crates/ha-web/src/canvas/
-  - crates/ha-web/src/fallback/
+  - crates/browser/src/camera/
+  - crates/browser/src/canvas/
+  - crates/browser/src/fallback/
   accept: Přiblížení a posun nezmění výběr patra. Při výpadku WebGL lze dál otevřít použitelný pohled.
 checks:
 - K11

@@ -15,8 +15,8 @@ tasks:
   goal: Implementovat otevření, založení, přejmenování, duplikaci, přepnutí a odstranění zkušební varianty. Řadit
     zápisy podle projektu a revize.
   writes:
-  - crates/ha-web/src/storage/projects/
-  - crates/ha-web/src/storage/indexed_db/
+  - crates/browser/src/storage/projects/
+  - crates/browser/src/storage/indexed_db/
   - web/ui/projects/
   accept: Po obnovení stránky se otevře správná ze dvou variant se správným patrem. Původní databáze i aktivní
     ID jsou beze změny.

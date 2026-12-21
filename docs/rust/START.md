@@ -62,17 +62,25 @@ Navržené časy platí při plném okně a dostatečné zbývající kapacitě.
 
 ## Co ověřit v T03a
 
-[Dřívější revize 4e151ea](https://github.com/jakubkacetl/HouseArchitekt/tree/4e151ea207fa3794ae68211b813299d2eaed397c) obsahuje pět izolovaných knihoven. Vyzvedni vybrané cesty podle [karty T03a](bloky/T03a.yaml) a porovnej je s pracovní větví. Vynech starý stav, dokumentaci, README i obsah `dist/`. Celou větev nepřesouvej. Pokud původní revize přestane být dostupná, vytvoř stejné minimální knihovny podle [mapy modulů](MODULY.md) a níže uvedených hodnot. Rozdíl původu uveď do protokolu.
+[Dřívější revize 4e151ea](https://github.com/jakubkacetl/HouseArchitekt/tree/4e151ea207fa3794ae68211b813299d2eaed397c) obsahuje pět izolovaných knihoven. Podle [karty T03a](bloky/T03a.yaml) převezmi jen potřebné zdroje, příklady a konfiguraci. Starý stav, dokumentaci, README i obsah `dist/` vynech. Pokud revize přestane být dostupná, vytvoř stejné minimální knihovny podle [mapy modulů](MODULY.md) a změnu původu zaznamenej do protokolu.
 
-Až po přípravě zdrojů v T03a ručně ověř sestavení a čtyři příklady.
+| Koncová část původního názvu | Cílová cesta | Balíček Cargo |
+| --- | --- | --- |
+| `core` | `crates/project/primitives/` | `primitives` |
+| `v1` | `crates/project/serialization/` | `serialization` |
+| `lintels` | `crates/construction/lintels/` | `lintels` |
+| `routes` | `crates/systems/routes/` | `routes` |
+| `print` | `crates/output/printing/` | `printing` |
+
+V kořenovém `Cargo.toml` nastav `workspace.members` na cesty ke všem pěti knihovnám. Další členy přidávej s jejich vznikem. V manifestech uprav `package.name` a názvy i relativní cesty závislostí. Závislé balíčky odkazují na nové cesty relativně ke svému manifestu. V Rustu promítni názvy do importů (například `primitives::Mm`), reexportů a příkladů. Převzaté zdroje formátu v1 umísti do `crates/project/serialization/src/v1/` a zpřístupni je přes kořenový modul knihovny. Příklady ponech v `examples/` příslušného balíčku. Aktualizuj `Cargo.lock` podle nových manifestů, například prvním `cargo check --workspace --all-targets` bez `--locked`. Zkontroluj změnu zámku a pak ověř sestavení a čtyři příklady s `--locked`.
 
 ```sh
 cargo check --locked --workspace --all-targets
 cargo build --locked --release --workspace --target wasm32-unknown-unknown
-cargo run --locked -p ha-lintels --example otvor
-cargo run --locked -p ha-routes --example prostup
-cargo run --locked -p ha-v1 --example jednotky
-cargo run --locked -p ha-print --example meritko
+cargo run --locked -p lintels --example otvor
+cargo run --locked -p routes --example prostup
+cargo run --locked -p serialization --example jednotky
+cargo run --locked -p printing --example meritko
 ```
 
 Očekávej délky překladu 1 300 a 1 400 mm, prostup 2 900 mm a celý kabel 9 600 mm. Ukázka jednotek zachová střed okna 3 000,25 mm i rozteč smyčky 150 mm. Délka 6 000 mm má při měřítku 1 ku 50 na papíře 120 mm. To ověřuje knihovny. První spustitelný web v Rustu připraví až T04.

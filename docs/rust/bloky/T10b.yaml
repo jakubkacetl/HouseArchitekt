@@ -16,9 +16,9 @@ tasks:
   goal: Ošetřit konflikt revizí uvnitř jedné transakce, pozdní odpovědi, poškozený záznam, výpadek databáze a
     plné úložiště. Nabídnout kopii nebo stažení JSON.
   writes:
-  - crates/ha-web/src/storage/indexed_db/
-  - crates/ha-web/src/storage/recovery/
-  - crates/ha-web/src/storage/projects/
+  - crates/browser/src/storage/indexed_db/
+  - crates/browser/src/storage/recovery/
+  - crates/browser/src/storage/projects/
   accept: Starší karta nepřepíše novější data. Selhání obou úložišť je viditelné. Platnou kopii lze stáhnout a
     otevřít. Poškozený originál zůstane.
 checks:

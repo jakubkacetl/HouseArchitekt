@@ -14,9 +14,9 @@ tasks:
   role: worker
   goal: Doplnit rastry SDK, typy desek, skladby a hmotnost.
   writes:
-  - crates/ha-structure/src/drywall/
-  - crates/ha-view/src/drywall/
-  - crates/ha-web/src/tools/drywall/
+  - crates/construction/structure/src/drywall/
+  - crates/output/views/src/drywall/
+  - crates/browser/src/tools/drywall/
   accept: Při změně rozměrů odpovídají rozteče, otvory a vypočtené množství původnímu editoru.
 checks:
 - K7

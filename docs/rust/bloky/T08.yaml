@@ -14,7 +14,7 @@ tasks:
   role: worker
   goal: Zapsat v1, přenést soubor oběma směry a porovnat data.
   writes:
-  - crates/ha-v1/src/encode/
+  - crates/project/serialization/src/v1/encode/
   - docs/rust/reference/roundtrip.md
   accept: Cizí pole, podklady i přesnost přežijí dva přenosy. Výsledek se otevře v původní aplikaci.
 checks:

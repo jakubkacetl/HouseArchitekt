@@ -6,7 +6,7 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Předat geometrii trasy a rozdělit vodu a odpady uvnitř ha-water. Sklon se ukládá v procentech, prostorové
+prepare: Předat geometrii trasy a rozdělit vodu a odpady uvnitř plumbing. Sklon se ukládá v procentech, prostorové
   délky v mm.
 scope: Voda a kanalizace.
 parallel_if_isolated: false
@@ -15,10 +15,10 @@ tasks:
   role: worker
   goal: Převést vodu, odpady, výšky bodů, spád a koncové prvky.
   writes:
-  - crates/ha-water/src/supply/
-  - crates/ha-water/src/drain/
-  - crates/ha-web/src/tools/water/
-  - crates/ha-view/src/water/
+  - crates/systems/plumbing/src/supply/
+  - crates/systems/plumbing/src/drain/
+  - crates/browser/src/tools/water/
+  - crates/output/views/src/water/
   accept: Ukončení na zařízení i pravým klikem funguje. Neslučitelné konce se nespojí.
 checks:
 - K9

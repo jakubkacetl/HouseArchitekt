@@ -14,16 +14,16 @@ tasks:
   role: worker
   goal: Odvodit obrysy místností, jejich názvy a plochy.
   writes:
-  - crates/ha-building/src/rooms/
-  - crates/ha-view/src/rooms/
-  - crates/ha-web/src/tools/rooms/
+  - crates/construction/building/src/rooms/
+  - crates/output/views/src/rooms/
+  - crates/browser/src/tools/rooms/
   accept: Obrys mezi líci se po posunu zdi přepočítá. Lze jej předat konstrukcím a topení.
 - id: T17-B
   role: worker
   goal: Převést stávající schodiště a otvor ve stropě.
   writes:
-  - crates/ha-building/src/stairs/
-  - crates/ha-web/src/tools/stairs/
+  - crates/construction/building/src/stairs/
+  - crates/browser/src/tools/stairs/
   accept: Schody mají správné cílové podlaží a otvor odpovídá rameni.
 checks:
 - K1

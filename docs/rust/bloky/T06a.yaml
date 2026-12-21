@@ -15,8 +15,8 @@ tasks:
   goal: Načíst obálku v1, podlaží, skladby, konstrukce, otvory, kóty, schody a exteriér. Nezpracované sekce uchovat
     beze ztrát.
   writes:
-  - crates/ha-v1/src/decode/building/
-  - crates/ha-v1/src/decode/project/
+  - crates/project/serialization/src/v1/decode/building/
+  - crates/project/serialization/src/v1/decode/project/
   accept: Pořadí pater a ID souhlasí. Výšky jsou −2 600, 0 a 3 000 mm. Střed okna zůstane na 3 000,25 mm.
 checks:
 - K1

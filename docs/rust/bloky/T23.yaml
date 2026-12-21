@@ -15,9 +15,9 @@ tasks:
   role: worker
   goal: Napojit floor_link a path_length na skutečné body a kontrolu odkazů mezi dvěma trasami.
   writes:
-  - crates/ha-routes/src/links/
-  - crates/ha-routes/src/path.rs
-  - crates/ha-routes/examples/prostup.rs
+  - crates/systems/routes/src/links/
+  - crates/systems/routes/src/path.rs
+  - crates/systems/routes/examples/prostup.rs
   accept: Započítat 2 000 + 2 600 + 300 + 4 700 mm. Neplatný cíl zůstane označený.
 checks:
 - K8

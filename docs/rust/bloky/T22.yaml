@@ -6,7 +6,7 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Využít existující ha-routes. Vymezit operace nad body a napojení na zařízení. Geometrii prostupu ponechat
+prepare: Využít existující routes. Vymezit operace nad body a napojení na zařízení. Geometrii prostupu ponechat
   v path.rs.
 scope: Z K8 úprava trasy v podlaží. Z K7 provázaný přesun plotu, zařízení a konce již existující trasy. Použít
   kopii s napojeným zařízením.
@@ -17,9 +17,9 @@ tasks:
   goal: Přenést kreslení a ukončení trasy, uzly, vkládání bodu a posun úseku. Napojit změnu konců existující trasy
     na posun plotu jako společnou změnu. Odmítnout zkrácení pod 20 mm.
   writes:
-  - crates/ha-routes/src/edit/
-  - crates/ha-web/src/tools/routes/
-  - crates/ha-editor/src/changes/fence_routes/
+  - crates/systems/routes/src/edit/
+  - crates/browser/src/tools/routes/
+  - crates/project/editor/src/changes/fence_routes/
   accept: Posun svislé části o 200 mm doprava nepřidá nový bod. Vložení bodu lze vrátit. Při platném posunu se
     přemístí plot, zařízení i konec trasy. Neplatný posun pod 20 mm nezmění nic včetně historie.
 checks:

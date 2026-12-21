@@ -6,7 +6,7 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Ověřit obrys místnosti a rozhraní vrstev. Spřažení zůstane v ha-lintels, trámy a komíny v ha-structure.
+prepare: Ověřit obrys místnosti a rozhraní vrstev. Spřažení zůstane v lintels, trámy a komíny v structure.
   Změnu vzorce délky v této etapě neplánovat.
 scope: Konstrukce a jejich kolize.
 parallel_if_isolated: false
@@ -15,11 +15,11 @@ tasks:
   role: worker
   goal: Převést trámy, komíny, skupiny překladů a jejich spřažení.
   writes:
-  - crates/ha-structure/src/beams/
-  - crates/ha-structure/src/chimneys/
-  - crates/ha-lintels/src/coupling/
-  - crates/ha-web/src/tools/structure/
-  - crates/ha-view/src/structure/
+  - crates/construction/structure/src/beams/
+  - crates/construction/structure/src/chimneys/
+  - crates/construction/lintels/src/coupling/
+  - crates/browser/src/tools/structure/
+  - crates/output/views/src/structure/
   accept: Počet tyčí, vazba na otvor, střet s lícem a popisky se chovají jako v předloze.
 checks:
 - K2
