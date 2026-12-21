@@ -16,6 +16,8 @@ tasks:
   writes:
   - crates/output/views/src/section/
   - crates/output/printing/src/section/
+  - crates/browser/src/printing/section/
+  - web/ui/printing/section/
   accept: Řez v 50 % ve směru Y po úpravě druhého překladu ukáže oba díly podle stejné revize jako 3D.
 checks:
 - K2

@@ -16,6 +16,8 @@ tasks:
     včetně workeru, fontů a map znaků pod /rust/.
   writes:
   - crates/browser/src/assets/
+  - web/ui/underlay/
+  - web/ui/route_records/
   - crates/output/views/src/underlay/
   accept: Otevření uložené varianty zachová polohu podkladu i fotografii u trasy. Ověřit cesty ke zdrojům PDF.js.
 checks:

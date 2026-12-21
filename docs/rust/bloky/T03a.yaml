@@ -26,7 +26,7 @@ tasks:
   - rust-toolchain.toml
   - .gitignore
   - crates/project/primitives/
-  - crates/construction/lintels/
+  - crates/building/lintels/
   - crates/project/serialization/
   - crates/systems/routes/
   - crates/output/printing/

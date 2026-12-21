@@ -6,7 +6,8 @@ needs:
 instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
-prepare: Zveřejnit typy rastru, viditelnosti, otvorů ve stropě a výkazů pro konstrukce.
+prepare: V T20 založit drywall s první funkcí jako jeden ze 17 plánovaných balíčků.
+  Určený Sol připraví manifest, registraci ve workspace, zámek a společné rozhraní pro rastry, otvory, vrstvy a výkazy.
 scope: Rastry a vlastnosti desek.
 parallel_if_isolated: false
 tasks:
@@ -14,9 +15,11 @@ tasks:
   role: worker
   goal: Doplnit rastry SDK, typy desek, skladby a hmotnost.
   writes:
-  - crates/construction/structure/src/drywall/
+  - crates/building/drywall/src/partitions/
+  - crates/building/drywall/src/ceilings/
   - crates/output/views/src/drywall/
   - crates/browser/src/tools/drywall/
+  - web/ui/drywall/
   accept: Při změně rozměrů odpovídají rozteče, otvory a vypočtené množství původnímu editoru.
 checks:
 - K7

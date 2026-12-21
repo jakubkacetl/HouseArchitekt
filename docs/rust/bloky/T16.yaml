@@ -16,9 +16,11 @@ tasks:
   goal: Přenést výšky, skladby podlah a stropů, základy a přepínání pater. Ověřit přidání, úpravu i odstranění
     patra včetně dotčených vazeb.
   writes:
-  - crates/construction/building/src/levels/
-  - crates/construction/building/src/foundations/
+  - crates/building/architecture/src/levels/
+  - crates/building/architecture/src/foundations/
   - crates/browser/src/tools/levels/
+  - crates/output/views/src/levels/
+  - web/ui/levels/
   accept: Výchozí výška stěny se odvodí z podlaží. Skladba stropu zůstane 160 + 40 mm.
 checks:
 - K1

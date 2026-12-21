@@ -15,9 +15,10 @@ tasks:
   goal: Převést výpočet řad, oblouků, limitů a délek pro ručně zadanou obdélníkovou plochu. Vrátit chybu pro nepoužitelný
     rozměr.
   writes:
-  - crates/systems/heating/src/loops/
-  - crates/browser/src/tools/floor_heating/
-  - crates/output/views/src/floor_heating/
+  - crates/systems/heating/src/underfloor/loops/
+  - crates/browser/src/tools/heating/underfloor/
+  - web/ui/heating/underfloor/
+  - crates/output/views/src/heating/underfloor/
   accept: Na 6 m² vznikne jedna smyčka se 14 řadami. Délka včetně přívodů je 46 917,193178 mm.
 checks:
 - K10

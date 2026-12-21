@@ -14,9 +14,10 @@ tasks:
   role: worker
   goal: Přenést přichycení, zadávání kót a popisky ve výkresu.
   writes:
-  - crates/construction/building/src/dimensions/
+  - crates/building/architecture/src/dimensions/
   - crates/browser/src/gestures/snapping/
   - crates/browser/src/tools/dimensions/
+  - web/ui/dimensions/
   - crates/output/views/src/dimensions/
   accept: Při zakládání se kóta přichytí k lícům, Shift odpovídá původní verzi, pravý klik ukončí nástroj a tažení
     posouvá pohled.

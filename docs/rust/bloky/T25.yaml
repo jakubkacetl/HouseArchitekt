@@ -17,8 +17,9 @@ tasks:
   writes:
   - crates/systems/plumbing/src/supply/
   - crates/systems/plumbing/src/drain/
-  - crates/browser/src/tools/water/
-  - crates/output/views/src/water/
+  - crates/browser/src/tools/plumbing/
+  - web/ui/plumbing/
+  - crates/output/views/src/plumbing/
   accept: Ukončení na zařízení i pravým klikem funguje. Neslučitelné konce se nespojí.
 checks:
 - K9

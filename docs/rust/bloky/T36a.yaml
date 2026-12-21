@@ -15,8 +15,9 @@ tasks:
   goal: Rozdělit velké výkresy, ošetřit okraje, překryvy a kompletaci sady. Při změně revize nevytvářet směs různých
     stavů.
   writes:
-  - crates/browser/src/print/tiling/
-  - crates/output/printing/src/tiles/
+  - crates/browser/src/printing/tiling/
+  - web/ui/printing/tiling/
+  - crates/output/printing/src/tiling/
   - crates/output/printing/src/pdf/
   accept: Při dělení A2 na A4 je překryv 10 mm. Po složení nechybějí části a měřítko zůstává stejné. Řez se exportuje
     samostatně.

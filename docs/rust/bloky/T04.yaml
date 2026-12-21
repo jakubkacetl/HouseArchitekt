@@ -16,7 +16,7 @@ tasks:
   role: worker
   goal: Rozlišit střet dvou překladů a přesah přes líc zdi.
   writes:
-  - crates/construction/lintels/src/collision.rs
+  - crates/building/lintels/src/collision.rs
   accept: Šířky 240 a 310 mm způsobí dvě odlišné chyby po 10 mm. Neplatný výpočet nic nezapíše.
 - id: T04-B
   role: worker

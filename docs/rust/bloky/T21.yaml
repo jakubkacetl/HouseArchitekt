@@ -16,7 +16,7 @@ tasks:
   goal: Sjednotit ovládání vrstev, popisků a filtrů fází.
   writes:
   - crates/browser/src/layers/
-  - crates/output/views/src/visibility/
+  - crates/output/views/src/layers/
   - web/ui/layers/
   accept: Přepnutí viditelnosti nemění data v JSON. Vrstvy půdorysu a náhledu souhlasí.
 checks:

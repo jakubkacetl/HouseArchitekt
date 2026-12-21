@@ -14,9 +14,10 @@ tasks:
   role: worker
   goal: Přenést plot, brány, cesty a vztah zařízení k plotu.
   writes:
-  - crates/construction/exterior/src/fences/
-  - crates/construction/exterior/src/surfaces/
+  - crates/building/exterior/src/fences/
+  - crates/building/exterior/src/surfaces/
   - crates/browser/src/tools/exterior/
+  - web/ui/exterior/
   - crates/output/views/src/exterior/
   accept: Poloha i orientace zůstanou navázané. Chodník a příjezdová cesta mají vlastní vzory. Do převodu tras
     zabránit částečné změně už připojené trasy.

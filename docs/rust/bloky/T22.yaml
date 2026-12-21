@@ -19,6 +19,8 @@ tasks:
   writes:
   - crates/systems/routes/src/edit/
   - crates/browser/src/tools/routes/
+  - crates/output/views/src/routes/
+  - web/ui/routes/
   - crates/project/editor/src/changes/fence_routes/
   accept: Posun svislé části o 200 mm doprava nepřidá nový bod. Vložení bodu lze vrátit. Při platném posunu se
     přemístí plot, zařízení i konec trasy. Neplatný posun pod 20 mm nezmění nic včetně historie.

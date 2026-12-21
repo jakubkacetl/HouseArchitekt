@@ -57,7 +57,7 @@ Původní označení T01 až T40 zůstává pro dohledání rozsahu. [T01](refer
 | --- | --- | --- | --- |
 | [T18](bloky/T18.yaml) | Trámy a překlady | 1 | Po změně otvoru souhlasí průřezy, spřažení i společný popis. |
 | [T19](bloky/T19.yaml) | Plot a venkovní plochy | 1 | Při posunu plotu se přesune napojený prvek. Vzory cest se liší. |
-| [T20](bloky/T20.yaml) | Sádrokarton | 1 | Rastry příček a podhledů reagují na obrys místnosti a otvory. |
+| [T20](bloky/T20.yaml) | Sádrokarton | 1 | Vznikne balíček `drywall`. Rastry příček a podhledů reagují na obrys místnosti a otvory. |
 | [T21](bloky/T21.yaml) | Vrstvy a fáze | 1 + kontrola | Trámy, překlady, SDK a exteriér lze skrýt každý zvlášť. |
 
 ## Instalace a výkazy

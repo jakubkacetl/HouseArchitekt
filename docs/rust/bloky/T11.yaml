@@ -7,7 +7,7 @@ instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
 prepare: Předat oběma úlohám stejné ID, výstup lintels, potvrzený snímek a odpověď náhledu. Sol připraví napojení
-  building a views.
+  architecture a views.
 scope: Ovládání a půdorys.
 parallel_if_isolated: true
 tasks:
@@ -15,7 +15,7 @@ tasks:
   role: worker
   goal: Napojit formulář dveří a druhého překladu na výběr podle ID.
   writes:
-  - crates/construction/building/src/openings/resize/
+  - crates/building/architecture/src/openings/resize/
   - crates/browser/src/tools/openings/
   - web/ui/openings/
   accept: Změnu lze potvrdit nebo zrušit. Neplatné rozměry se neuloží.

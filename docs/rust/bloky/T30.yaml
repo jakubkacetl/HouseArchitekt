@@ -17,6 +17,7 @@ tasks:
   - crates/output/reports/src/legend/
   - crates/output/reports/src/circuits/
   - crates/browser/src/network_overview/
+  - web/ui/network_overview/
   accept: Viditelnost vrstev i legenda odpovídají aktivnímu filtru a nesmažou skrytá data.
 checks:
 - K4

@@ -15,11 +15,15 @@ tasks:
   role: worker
   goal: Převést trámy, komíny, skupiny překladů a jejich spřažení.
   writes:
-  - crates/construction/structure/src/beams/
-  - crates/construction/structure/src/chimneys/
-  - crates/construction/lintels/src/coupling/
+  - crates/building/structure/src/beams/
+  - crates/building/structure/src/chimneys/
+  - crates/building/lintels/src/coupling/
   - crates/browser/src/tools/structure/
+  - crates/browser/src/tools/lintels/
+  - web/ui/structure/
+  - web/ui/lintels/
   - crates/output/views/src/structure/
+  - crates/output/views/src/lintels/
   accept: Počet tyčí, vazba na otvor, střet s lícem a popisky se chovají jako v předloze.
 checks:
 - K2

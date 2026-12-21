@@ -15,7 +15,7 @@ tasks:
   goal: Zavést přímé a šikmé zdi, materiály, styky, délku, tloušťku a náhled změny. U jednoho rohu ověřit dopad
     na sousední zeď.
   writes:
-  - crates/construction/building/src/walls/
+  - crates/building/architecture/src/walls/
   - crates/browser/src/tools/walls/
   - web/ui/walls/
   - crates/output/views/src/walls/

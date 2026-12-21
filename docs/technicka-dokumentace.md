@@ -29,6 +29,23 @@ Přejdi na [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Soubor `dist/index.
 
 Půdorys používá Canvas 2D. Pro model aplikace zkouší WebGL a při jeho nedostupnosti nebo ztrátě kontextu umí použít vykreslení přes Canvas 2D. PDF výkresy jsou složené z rastrových listů. Ve 2D lze zachovat zvolené fyzické měřítko při tisku ve skutečné velikosti.
 
+## Vývojová větev Rustu
+
+Přepis probíhá na větvi [`feauture/HouseArchitekt-Rust`](https://github.com/jakubkacetl/HouseArchitekt/tree/feauture/HouseArchitekt-Rust) podle [pravidel repozitáře](../AGENTS.md), [návodu](rust/START.md) a [uloženého stavu](rust/stav.yaml). Kartu spouští výslovné zadání, které řídí jeden GPT-6.3 Astra `medium` s pracovníky GPT-6.2 Sol `medium`. Běžnou opravu řeš v příslušných zdrojích přímo podle [mapy modulů](rust/MODULY.md).
+
+Cílové členění zahrnuje 17 balíčků pod [crates/](../crates/README.md). Skupina `crates/building/` obsahuje `architecture`, `lintels`, `structure`, `exterior` a `drywall`. Příčky a podhledy mají v `drywall` vlastní `src/partitions/` a `src/ceilings/`. Společné vlastní ikony, symboly a textury patří do [assets/](../assets/README.md), vývojové nástroje do [tools/](../tools/README.md). Sestavení přepisu generuje pouze `dist/rust/`.
+
+Elektro v [T24](rust/bloky/T24.yaml) používá název `electrical` ve všech vrstvách. Uspořádání cest zachovává klíče projektu a původní JavaScript.
+
+| Vrstva | Umístění |
+| --- | --- |
+| Doménová pravidla | `crates/systems/electrical/src/circuits.rs`, `devices.rs` a `connections.rs` |
+| Ovládání v prohlížeči | `crates/browser/src/tools/electrical/` |
+| Zobrazení | `crates/output/views/src/electrical/` |
+| Vzhled a ovládací prvky | `web/ui/electrical/` podle [členění webového rozhraní](../web/ui/README.md) |
+
+V doménovém balíčku přidej `model.rs`, `commands.rs`, `validation.rs` a `geometry.rs`, pokud je potřebuješ. Společný `lib.rs` upravuje integrátor. Pravidlo elektroinstalace má jediného vlastníka v doméně. Ovládání i zobrazení používají jeho výstup přes veřejné rozhraní.
+
 ## Data, rozměry a změny
 
 - Export JSON používá formát s `version: 1`. V kořeni projektu jsou mimo jiné `name`, `floors` a `active` (ID vybraného podlaží). Podlaží uchovává úroveň `z`, světlou výšku `height`, zdi, kóty, skladby, schodiště a případné instalace.
@@ -54,7 +71,7 @@ Po spuštění aplikace přes HTTP lze změnu ověřit na ukázkovém domě nebo
 
 ## Verzování a nasazení
 
-[GitHub `jakubkacetl/HouseArchitekt`](https://github.com/jakubkacetl/HouseArchitekt) je hlavní repozitář. Před úpravou si ověř aktuální větev `main`. Každá verze má vlastní commit podle [pokynů repozitáře](../AGENTS.md).
+[GitHub `jakubkacetl/HouseArchitekt`](https://github.com/jakubkacetl/HouseArchitekt) je hlavní repozitář. Před úpravou si ověř aktuální stav zadané cílové větve. Pro plánovaný přepis do Rustu použij `feauture/HouseArchitekt-Rust`. Každá verze má vlastní commit podle [pokynů repozitáře](../AGENTS.md).
 
 Při vydání aplikace do ChatGPT Sites použij stejný commit jako na GitHubu. [Konfigurace nasazení](../.openai/hosting.json) určuje statický adresář `dist`. Po nasazení ověř, že uložená verze Sites odkazuje na SHA vydaného commitu.
 

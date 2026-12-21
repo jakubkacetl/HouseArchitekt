@@ -17,22 +17,24 @@ Na [výchozí revizi 7d51580](https://github.com/jakubkacetl/HouseArchitekt/tree
 | [commit(change)](../../dist/app.js#L226-L234) · 51 volání v 9 skriptech | Záznam historie, změna projektu, zneplatnění geometrie, uložení a obnova obrazovky | Nástroj navrhne změnu, editor ji jednou potvrdí. Úložiště a zobrazení pracují s konkrétní revizí. |
 | [Výkres PDF](../../dist/print.js#L326-L336) | Tisk dočasně přepíná společný kreslicí kontext `ctx` a vrací jej v `finally` | Obrazovka i tisk dostanou vlastní kontext a společnou geometrii bez zásahů do otevřeného pohledu. |
 
-**Praktická hranice změny.** Úprava vzhledu formuláře dveří patří do `web/ui/openings/`. Úprava výpočtu délky překladu patří do `crates/construction/lintels/src/span.rs`. Při změně vzorce se ověří i rozdělení zdi, protože závisí na uložení překladu. Modul elektroinstalace kvůli tomu nemusí nikdo přepisovat.
+**Praktická hranice změny.** Úprava vzhledu formuláře dveří patří do `web/ui/openings/`. Úprava výpočtu délky překladu patří do `crates/building/lintels/src/span.rs`. Při změně vzorce se ověří i rozdělení zdi, protože závisí na uložení překladu. Modul elektroinstalace kvůli tomu nemusí nikdo přepisovat.
 
 ## Kam patří nový kód
 
 | Cesta v repozitáři | Balíčky Cargo | Odpovědnost |
 | --- | --- | --- |
 | `crates/project/` | `primitives`, `serialization`, `editor` | Společné jednotky a ID, formát souborů, potvrzený projekt a historie |
-| `crates/construction/` | `building`, `lintels`, `structure`, `exterior` | Pravidla stavebních nástrojů, konstrukcí a exteriéru |
+| `crates/building/` | `architecture`, `lintels`, `structure`, `exterior`, `drywall` | Pravidla stavebních nástrojů, konstrukcí a exteriéru |
 | `crates/systems/` | `routes`, `electrical`, `plumbing`, `gas`, `heating` | Trasy, vazby mezi patry a pravidla jednotlivých profesí |
 | `crates/output/` | `views`, `reports`, `printing` | Pohledy, výkazy, CSV, výkresy a PDF |
 | `crates/browser/` | `browser` | Události, úložiště, vykreslení a vazby WebAssembly |
-| `web/ui/` | | HTML, CSS a vzhled nástrojů |
+| [`web/ui/`](../../web/ui/README.md) | | HTML, CSS a vzhled jednotlivých nástrojů |
+| [`assets/`](../../assets/README.md) | | Vlastní sdílené ikony, symboly a textury |
+| [`tools/`](../../tools/README.md) | | Vývojové a sestavovací nástroje |
 | `dist/rust/` | | Vygenerovaný web s WebAssembly |
 | `docs/rust/` | | Návrh, karty bloků, kontrolní případy a stav pro další relaci |
 
-Název balíčku Cargo odpovídá poslední složce jeho cesty. Knihovny vzniknou s první užitečnou funkcí. [Mapa modulů](MODULY.md) přiřazuje původním skriptům konkrétní cílová místa.
+Název [balíčku Cargo](../../crates/README.md) odpovídá poslední složce jeho cesty. Plán počítá se 17 balíčky. Každý vznikne s první funkcí ve své oblasti. Samostatný `drywall` přibude v T20. [Mapa modulů](MODULY.md) přiřazuje původním skriptům konkrétní cílová místa.
 
 ### Co se stane po změně šířky dveří
 
@@ -52,7 +54,7 @@ U [referenčního domu](reference/dum-v1.json) se dveře rozšíří z 1 000 na 
 
 ## Rozsah a pořadí
 
-Jeden orchestrátor **GPT-6.3 Astra · medium** určuje rozhraní, přiděluje cesty a rozhoduje o převzetí. **GPT-6.2 Sol · medium** provádí změny včetně integrace. Kontrolu dostává další instance Sol, která kontrolovanou část nepsala.
+Jeden orchestrátor **GPT-6.3 Astra · medium** určuje rozhraní, přiděluje cesty a rozhoduje o převzetí. **GPT-6.2 Sol · medium** provádí změny včetně integrace. Kontrolu dostává další instance Sol, která kontrolovanou část nepsala. Migrace se spouští na pokyn podle [START.md](START.md) a [stav.yaml](stav.yaml). Běžná oprava začíná u dotčeného modulu a nevyžaduje spuštění migračního bloku.
 
 | Oblast | Zbývající bloky | Výsledek na konci oblasti |
 | --- | ---: | --- |

@@ -7,17 +7,24 @@ instructions: docs/rust/START.md
 state: docs/rust/stav.yaml
 sample: docs/rust/reference/dum-v1.json
 prepare: Předat stabilní rozhraní tras a napojení na zeď i plot. Rozdělit typy instalací podle profese.
-scope: Elektro a připojení HDS.
+scope: Elektro a připojení HDS. Společný lib.rs zůstává určenému Sol pro integraci.
+  Další uvedené soubory použít podle potřeby.
 parallel_if_isolated: false
 tasks:
 - id: T24-A
   role: worker
   goal: Převést elektroprvky, skupiny, rotaci, napojení a barvy okruhů.
   writes:
-  - crates/systems/electrical/src/circuits/
-  - crates/systems/electrical/src/devices/
-  - crates/browser/src/tools/power/
-  - crates/output/views/src/power/
+  - crates/systems/electrical/src/circuits.rs
+  - crates/systems/electrical/src/devices.rs
+  - crates/systems/electrical/src/connections.rs
+  - crates/systems/electrical/src/model.rs
+  - crates/systems/electrical/src/commands.rs
+  - crates/systems/electrical/src/validation.rs
+  - crates/systems/electrical/src/geometry.rs
+  - crates/browser/src/tools/electrical/
+  - web/ui/electrical/
+  - crates/output/views/src/electrical/
   accept: Zásuvka nezasahuje do otvoru. HDS reaguje na změnu plotu. Okruh E1 vede přes obě podlaží.
 checks:
 - K7

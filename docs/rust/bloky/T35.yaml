@@ -14,7 +14,8 @@ tasks:
   role: worker
   goal: Napojit paper_length na PDF včetně samostatného řezu, poznámky, verze a popisového pole.
   writes:
-  - crates/browser/src/print/export/
+  - crates/browser/src/printing/export/
+  - web/ui/printing/export/
   - crates/output/printing/src/scale.rs
   - crates/output/printing/src/pdf/
   - crates/output/printing/examples/meritko.rs
