@@ -3,16 +3,16 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: BLOCKED
-next_block: T02
-card: docs/rust/bloky/T02.yaml
-next_step: work
-next_task: T02-A
-next_action: V ověřené čisté kopii s úplným dist/ otevřít funkční místní prohlížeč s čistým profilem a zahájit první měření podle docs/rust/reference/web.md.
-accepted_blocks: [T01]
+status: READY
+next_block: T03a
+card: docs/rust/bloky/T03a.yaml
+next_step: prepare
+next_task: T03a-A
+next_action: Po zadání T03a porovnat aktuální větev s revizí 4e151ea207fa3794ae68211b813299d2eaed397c a určit jednoho pracovníka pro převzetí pěti knihoven.
+accepted_blocks: [T01, T02]
 accepted_tasks: []
 active_tasks: []
-blocker: Dostupné prostředí nemá funkční prohlížeč dosažitelný pro místní HTTP server. Místní Chromium postrádá binárku, stažení přes Playwright vrací HTTP 403 a cloudový prohlížeč na jiném hostu místní server nedosáhne.
+blocker: null
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
   worker: {model: gpt-6.2-sol, reasoning_effort: medium}
@@ -42,30 +42,17 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T01
-  code_sha: 7d51580902f8415e259e5449b5a6b9addac84a23
-  evidence: docs/rust/reference/T01.md
-  scope: Výchozí hodnoty JavaScriptu z archivního měření při shodě celého dist/. Bez potvrzení chování v prohlížeči.
+  block: T02
+  code_sha: d19850c9d8a9acbd667480cc5f75a8dcf61fd043
+  evidence: docs/rust/protokoly/T02.md
+  scope: Výchozí měření původního editoru v prohlížeči na A a umělých náhradách B a C. Fyzický tisk při 100 % zůstává UNVERIFIED.
 work_in_progress:
-  base_sha: 3d2bd5f594416cca9aef462e2c18cb42f6a6ac56
-  contract_revision: Schéma plánu 4 a projektový JSON v1 beze změny
-  artifacts:
-  - path: docs/rust/reference/web.md
-    sha256: 33f34a2dc19d1cb6aedf7d3d7795cc426b1aa3a2529c0a70b798b7b77d523c46
-  - path: docs/rust/reference/synthetic/t02-kalibrace.pdf
-    sha256: bb742cb10b8d5046efc10b93640531603ea40531f0be8c8cd3db559727849ef9
-  - path: docs/rust/reference/synthetic/t02-snimek-trasy.png
-    sha256: 69a482f6efb31301de33bb399dc6cfa6d69269f9a6e3108c6abd3e4987493317
-  checks:
-  - {id: K1, status: UNVERIFIED}
-  - {id: K2, status: UNVERIFIED}
-  - {id: K8, status: UNVERIFIED}
-  - {id: K11, status: UNVERIFIED}
-  - {id: K12, status: UNVERIFIED}
-  - {id: K13, status: UNVERIFIED}
-  issues:
-  - Měření gest, výkresů a výkonu v prohlížeči chybí. T02-Q následuje až po doložení měření T02-A.
-  protocol: docs/rust/protokoly/T02.md
+  base_sha: null
+  contract_revision: null
+  artifacts: []
+  checks: []
+  issues: []
+  protocol: null
 candidate:
   source_block: T36b
   code_sha: null
