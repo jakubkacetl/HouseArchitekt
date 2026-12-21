@@ -1,0 +1,33 @@
+plan_version: 4
+block: T22
+title: Úprava trasy
+needs:
+- T21
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Využít existující ha-routes. Vymezit operace nad body a napojení na zařízení. Geometrii prostupu ponechat
+  v path.rs.
+scope: Z K8 úprava trasy v podlaží. Z K7 provázaný přesun plotu, zařízení a konce již existující trasy. Použít
+  kopii s napojeným zařízením.
+parallel_if_isolated: false
+tasks:
+- id: T22-A
+  role: worker
+  goal: Přenést kreslení a ukončení trasy, uzly, vkládání bodu a posun úseku. Napojit změnu konců existující trasy
+    na posun plotu jako společnou změnu. Odmítnout zkrácení pod 20 mm.
+  writes:
+  - crates/ha-routes/src/edit/
+  - crates/ha-web/src/tools/routes/
+  - crates/ha-editor/src/changes/fence_routes/
+  accept: Posun svislé části o 200 mm doprava nepřidá nový bod. Vložení bodu lze vrátit. Při platném posunu se
+    přemístí plot, zařízení i konec trasy. Neplatný posun pod 20 mm nezmění nic včetně historie.
+checks:
+- K8
+- K7
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Po posunu mají oba vnitřní body X = 3 500 mm. Konce se nehýbou. Všechny části přesunu plotu se potvrdí
+  nebo odmítnou společně.
+next_if_accepted: T23
+next_if_paused: T22

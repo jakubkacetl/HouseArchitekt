@@ -1,0 +1,30 @@
+plan_version: 4
+block: T16
+title: Výšky podlaží
+needs:
+- T15
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít obrysy z T13a až T15. Ověřit vliv výšek na původní otvory, horní hrany překladů, schody a propojení
+  tras. Odlišné chování popsat zvlášť.
+scope: Výšky a skladby v aktivním podlaží.
+parallel_if_isolated: false
+tasks:
+- id: T16-A
+  role: worker
+  goal: Přenést výšky, skladby podlah a stropů, základy a přepínání pater. Ověřit přidání, úpravu i odstranění
+    patra včetně dotčených vazeb.
+  writes:
+  - crates/ha-building/src/levels/
+  - crates/ha-building/src/foundations/
+  - crates/ha-web/src/tools/levels/
+  accept: Výchozí výška stěny se odvodí z podlaží. Skladba stropu zůstane 160 + 40 mm.
+checks:
+- K1
+- K6
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Úrovně sklepa, přízemí a patra jsou −2 600, 0 a 3 000 mm.
+next_if_accepted: T17
+next_if_paused: T16

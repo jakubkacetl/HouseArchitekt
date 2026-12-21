@@ -1,0 +1,28 @@
+plan_version: 4
+block: T35
+title: PDF v měřítku
+needs:
+- T34
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít listy T32 a řez T33. Použít paper_length z ha-print. Ověřit velikost stránky a měřítko na papíře.
+scope: Samostatný list před dělením.
+parallel_if_isolated: false
+tasks:
+- id: T35-A
+  role: worker
+  goal: Napojit paper_length na PDF včetně samostatného řezu, poznámky, verze a popisového pole.
+  writes:
+  - crates/ha-web/src/print/export/
+  - crates/ha-print/src/scale.rs
+  - crates/ha-print/src/pdf/
+  - crates/ha-print/examples/meritko.rs
+  accept: Při tisku na 100 % souhlasí délka kóty. Popisky a legenda se nepřekrývají.
+checks:
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: 'V měřítku 1 : 50 měří 6 000 mm na papíře 120 mm.'
+next_if_accepted: T36a
+next_if_paused: T35

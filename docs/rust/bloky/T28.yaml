@@ -1,0 +1,28 @@
+plan_version: 4
+block: T28
+title: Podklady a fotografie
+needs:
+- T27b
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Připravit kopii s podkladem a fotografií. Zachovat oddělené úložiště.
+scope: Přílohy a kalibrace podkladu před tiskem.
+parallel_if_isolated: false
+tasks:
+- id: T28-A
+  role: worker
+  goal: Zachovat obrázky a fotografie, kalibraci podkladu a záznamy skutečného provedení. Napojit stávající PDF.js
+    včetně workeru, fontů a map znaků pod /rust/.
+  writes:
+  - crates/ha-web/src/assets/
+  - crates/ha-view/src/underlay/
+  accept: Otevření uložené varianty zachová polohu podkladu i fotografii u trasy. Ověřit cesty ke zdrojům PDF.js.
+checks:
+- K10
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Kalibrace, průhlednost, fotografie a poznámka přežijí načtení.
+next_if_accepted: T29
+next_if_paused: T28

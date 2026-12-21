@@ -1,0 +1,32 @@
+plan_version: 4
+block: T14
+title: Dělení a otvory
+needs:
+- T13b
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Použít výsledky T11, T13a a T13b. Připravit dvě čisté kopie zdi ground-w1 ze vzorku.
+scope: Otvory a vazby při dělení zdi.
+parallel_if_isolated: false
+tasks:
+- id: T14-A
+  role: worker
+  goal: Přenést všechny druhy oken, dveří, pouzdra a balkonové sestavy. Při dělení stěny zachovat orientaci, ID,
+    překlady i relativní polohu. Použít rozsah otvoru včetně uložení.
+  writes:
+  - crates/ha-building/src/walls/split/
+  - crates/ha-building/src/openings/
+  - crates/ha-web/src/tools/openings/
+  - web/ui/openings/
+  accept: Dělení na 2 325 mm je před změnou možné, nový střed je 675 mm. Na druhé kopii po rozšíření na 1 100
+    mm se dělení odmítne bez kroku historie. Po Zpět je opět možné.
+checks:
+- K2
+- K3
+- K6
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Rozdělení zdi zachová otvor, směr dveří a vazbu překladu.
+next_if_accepted: T15
+next_if_paused: T14

@@ -1,0 +1,53 @@
+# HouseArchitekt | Mapa modulů
+
+Při změně pravidla začni v modulu, který vlastní výpočet nebo úpravu projektu. Překlad odvozuje rozměry z otvoru a přesahů. Půdorys, 3D a řez přebírají jeho geometrii ze stejné revize projektu. Tisk k ní přidává měřítko, popisy a rozvržení listu.
+
+## Výchozí zdroje a cílové cesty
+
+Výchozí větev obsluhuje editor přímo z `dist/`. Jeho HTML načítá 14 klasických skriptů v pevném pořadí a `app.js` spouští editor. Při přepisu ukládej ruční změny do `crates/` a `web/`, sestavení vytváří `dist/rust/`. Zachovej původní vstup a přibalené PDF.js. Pro nový vstup nastav umístění PDF.js výslovně, protože import podkladu odvozuje cestu k modulu, workeru, WASM, mapám znaků a písmům od adresy dokumentu. [Pořadí skriptů](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/index.html#L8-L22) · [Načtení PDF podkladu](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/project-tools.js#L189-L197)
+
+V T03a se převezme pět knihoven z [dřívější revize](https://github.com/jakubkacetl/HouseArchitekt/tree/4e151ea207fa3794ae68211b813299d2eaed397c), která má shodné `dist/`. Pod `crates/` začni u `ha-core/src/units.rs` pro typ `Mm`, `ha-v1/src/units.rs` pro převody formátu v1, `ha-lintels/src/span.rs` pro rozsah překladu, `ha-routes/src/path.rs` pro prostorovou délku a `ha-print/src/scale.rs` pro měřítko. T03b použije převzatý výpočet na vstupu s dveřmi a T04 jej zpřístupní v samostatném pilotu.
+
+| Původní skript a řešená oblast | Navržené cesty pod `crates/` |
+| --- | --- |
+| [app.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/app.js#L222-L246) · formát, potvrzení změn, historie, kóty, 2D a 3D | `ha-v1/src/decode/project/`, `ha-editor/src/history/`, `ha-building/src/dimensions/`, `ha-view/src/scene/`, `ha-web/src/tools/` |
+| [architecture.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/architecture.js#L217-L245) · stěny, otvory, názvy místností, schody a komíny | `ha-building/src/{walls,openings,rooms,stairs}/`, `ha-structure/src/chimneys/` |
+| [building-options.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/building-options.js#L28-L73) · dveřní pouzdra, materiály a rastry | `ha-building/src/openings/`, `ha-structure/src/drywall/` |
+| [ceiling-design.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/ceiling-design.js#L124-L185) · návrh a výkaz podhledu | `ha-structure/src/drywall/ceilings/` |
+| [fences.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/fences.js#L61-L98) · plot, brány a montáž zařízení | `ha-exterior/src/fences/` |
+| [installation-model.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/installation-model.js#L37-L73) · prostorová trasa a geometrie sítě | `ha-routes/src/path.rs`, `ha-view/src/scene/networks/` |
+| [installations.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/installations.js#L98-L123) · editace tras, prvky a pravidla profesí | `ha-routes/src/edit/`, `ha-power/src/`, `ha-water/src/`, `ha-gas/src/`, `ha-heating/src/` |
+| [network-review.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/network-review.js#L214-L233) · kontroly sítí a výkazy | `ha-reports/src/{networks,quantities,csv}/` |
+| [outdoor.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/outdoor.js#L86-L112) · venkovní plochy a povrchy | `ha-exterior/src/surfaces/` |
+| [planning.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/planning.js#L53-L75) · fáze, místnosti a vytápění | `ha-view/src/visibility/`, `ha-building/src/rooms/`, `ha-heating/src/loops/rooms/` |
+| [print.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/print.js#L380-L399) · listy, měřítko, dělení a PDF | `ha-print/src/scale.rs`, `ha-print/src/{sheets,tiles,pdf}/` |
+| [print-section.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/print-section.js#L151-L215) · geometrie řezu a jeho výkres | `ha-view/src/section/`, `ha-print/src/section/` |
+| [project-tools.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/project-tools.js#L89-L149) · varianty, úložiště, podklady a přílohy | `ha-web/src/storage/`, `ha-web/src/assets/`, `ha-view/src/underlay/` |
+| [structure.js](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/structure.js#L63-L110) · překlady, spřažení a trámy | `ha-lintels/src/span.rs`, `ha-lintels/src/collision.rs`, `ha-lintels/src/coupling/`, `ha-structure/src/beams/` |
+
+Složené závorky zkracují seznam samostatných adresářů. Přesné cesty jednotlivých úloh vymezují [karty bloků](BLOKY.md).
+
+## Pravidla změn
+
+- Moduly nástrojů vlastní příkazy a jejich validaci. `ha-editor` potvrzuje změny společně, eviduje revize a historii. Náhled při tažení pracuje s návrhem změny, potvrzené gesto vytváří jediný záznam. Zrušení zahodí návrh. [Potvrzení tažení](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/app.js#L1985-L1998)
+- Rozhraní používej s konkrétními typy a jednotkami. Formulář dveří patří do `ha-web/src/tools/openings/`, jeho vzhled do `web/ui/openings/`. Export dostane neměnnou revizi i nastavení vrstev a fází. Při změně výšky podlaží prověř schody, mezilehlé spoje sítí i horní hrany překladů. [Kontrola podlaží](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/app.js#L620-L647) · [Revize při PDF exportu](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/print.js#L562-L599)
+- Pilot zavádí vlastní vstup a pracuje s kopií po výslovném importu. Dvě cesty pod stejným originem sdílejí úložiště. Původní editor při otevření nastavuje aktivní projekt a zapisuje do IndexedDB nebo zálohy. Samostatný origin oddělí data prohlížeče. Pokud pilot potřebuje ukládat, použije vlastní databázi, vlastní klíče a kontrolu souběžného zápisu. [Start úložiště](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/project-tools.js#L89-L124)
+- Astra určí veřejné rozhraní a očekávaný výsledek. Každou změnu kódu včetně integrace provede Sol. Běžná oprava začíná u vlastníka pravidla a ověřuje dotčené chování. Při změně jednotek, významu nebo chyb zkontroluj všechny odběratele. Sol předá soubory a doklady, Astra výsledek převezme. T36b uzamkne kandidáta pro T37–T40.
+
+## Kde začít při běžné opravě
+
+| Zadání | První místo změny | Co při kontrole hlídat |
+| --- | --- | --- |
+| Změnit délku navázaného překladu | `crates/ha-lintels/src/span.rs` | Šířka dveří, uložení, dělení stěny, půdorys, 3D a řez. |
+| Opravit posun svislého úseku kabelu | `crates/ha-routes/src/edit/` | Pevné konce, počet bodů, prostup a délka ve výkazu. |
+| Změnit výpočet topné smyčky | `crates/ha-heating/src/loops/` | Výluka, přívody, 3D a soupis. Výpočet si znovu nepíše tisk ani 3D. |
+| Upravit měřítko výkresu | `crates/ha-print/src/scale.rs` | Rozměr na výstupu, dělení a čitelnost. Rozměry stavby v JSON se nemění. |
+| Změnit vzhled pole šířky dveří | `web/ui/openings/` | Vzhled formuláře, ovladatelnost a stejné hodnoty odeslané nástroji. |
+
+Po převzetí knihoven lze pro konkrétní opravu použít například `cargo check --locked -p ha-lintels` a pro dohledání odběratelů `cargo tree --locked -i ha-lintels`. Při změně významu hodnoty prověř i odběratele se stejnou signaturou. V přehledu změn zdůvodni každý další dotčený modul. Znovusestavení závislé knihovny samo o sobě nevyžaduje zásah do jejího kódu.
+
+## Dva příklady změn
+
+**Dveře a dělení zdi.** Dveře mají střed 3 000 mm, šířku 1 000 mm a dva překlady s přesahy po 150 mm. V T12 ověř, že zvýšení druhého překladu ze 160 na 180 mm zachová spodní hranu 2 050 mm a nastaví horní hranu druhého dílu na 2 230 mm. Po rozšíření dveří na 1 100 mm se rozsah obou překladů změní z 2 350–3 650 na 2 300–3 700 mm. V T14 ověř dělení ve 2 325 mm ve dvou samostatných variantách. Před rozšířením projde a druhý úsek zachová ID otvoru i překladů s novým středem 675 mm. Po rozšíření dělení zasáhne uložení překladu a editor je odmítne bez zápisu do historie. Jedním krokem Zpět se dveře vrátí na původní šířku a dělení bude opět možné. [Výpočet rozsahu](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/structure.js#L63-L84) · [Dělení stěny](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/architecture.js#L223-L245)
+
+**Elektrický kabel mezi podlažími.** Posun prostředního úseku `cable-g` o 200 mm zachová konce a vazbu ze sklepa. Délka se skládá z 2 000 mm ve sklepě, 2 600 mm svisle, 300 mm vodorovně od prostupu v přízemí a 4 700 mm v přízemí. Očekávaných 9 600 mm ověř v prostorové scéně i ve výkazu po potvrzení změny. Při neexistujícím cíli import zachová odkaz a výkaz výslovně označí neúplnost. [Napojení trasy](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/installations.js#L98-L123) · [Geometrie prostupu](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/installation-model.js#L57-L73) · [Délky ve výkazu](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/network-review.js#L214-L233)

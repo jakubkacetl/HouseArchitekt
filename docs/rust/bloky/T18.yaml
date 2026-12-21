@@ -1,0 +1,31 @@
+plan_version: 4
+block: T18
+title: Trámy a překlady
+needs:
+- T17
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Ověřit obrys místnosti a rozhraní vrstev. Spřažení zůstane v ha-lintels, trámy a komíny v ha-structure.
+  Změnu vzorce délky v této etapě neplánovat.
+scope: Konstrukce a jejich kolize.
+parallel_if_isolated: false
+tasks:
+- id: T18-A
+  role: worker
+  goal: Převést trámy, komíny, skupiny překladů a jejich spřažení.
+  writes:
+  - crates/ha-structure/src/beams/
+  - crates/ha-structure/src/chimneys/
+  - crates/ha-lintels/src/coupling/
+  - crates/ha-web/src/tools/structure/
+  - crates/ha-view/src/structure/
+  accept: Počet tyčí, vazba na otvor, střet s lícem a popisky se chovají jako v předloze.
+checks:
+- K2
+- K7
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Po změně otvoru souhlasí průřezy, spřažení i společný popis.
+next_if_accepted: T19
+next_if_paused: T18

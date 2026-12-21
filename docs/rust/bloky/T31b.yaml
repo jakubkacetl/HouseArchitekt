@@ -1,0 +1,30 @@
+plan_version: 4
+block: T31b
+title: Rozvody a vrstvy v modelu
+needs:
+- T31a
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít scénu T31a, výpočty tras T23 a smyček T27a a T27b.
+scope: Úplná scéna před dokončením kamery a náhradního zobrazení.
+parallel_if_isolated: false
+tasks:
+- id: T31b-A
+  role: worker
+  goal: Složit sítě, zařízení a prostupy do téže scény. Zajistit obnovu dotčených částí při změně vrstev, podlaží
+    nebo projektu.
+  writes:
+  - crates/ha-view/src/scene/networks/
+  - crates/ha-web/src/webgl/networks/
+  accept: Kabel E1 včetně vodorovné části prostupu odpovídá soupisu. Změny podlaží, stropů a viditelnosti rozvodů
+    se projeví v modelu.
+checks:
+- K8
+- K11
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Kabel E1 včetně vodorovné části prostupu odpovídá soupisu. Změny podlaží, stropů a viditelnosti rozvodů
+  se projeví v modelu.
+next_if_accepted: T32
+next_if_paused: T31b

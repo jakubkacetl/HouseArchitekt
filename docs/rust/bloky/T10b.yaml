@@ -1,0 +1,31 @@
+plan_version: 4
+block: T10b
+title: Zálohy a souběh karet
+needs:
+- T10a
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Dvě karty stejného zkušebního profilu musí sdílet stejnou zkušební databázi. Pro původní projekty použít
+  jiný profil.
+scope: Obnova a konflikty pouze v testovacích kopiích.
+parallel_if_isolated: false
+tasks:
+- id: T10b-A
+  role: worker
+  goal: Ošetřit konflikt revizí uvnitř jedné transakce, pozdní odpovědi, poškozený záznam, výpadek databáze a
+    plné úložiště. Nabídnout kopii nebo stažení JSON.
+  writes:
+  - crates/ha-web/src/storage/indexed_db/
+  - crates/ha-web/src/storage/recovery/
+  - crates/ha-web/src/storage/projects/
+  accept: Starší karta nepřepíše novější data. Selhání obou úložišť je viditelné. Platnou kopii lze stáhnout a
+    otevřít. Poškozený originál zůstane.
+checks:
+- K5
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Starší karta nepřepíše novější data. Selhání obou úložišť je viditelné. Platnou kopii lze stáhnout a otevřít.
+  Poškozený originál zůstane.
+next_if_accepted: T11
+next_if_paused: T10b

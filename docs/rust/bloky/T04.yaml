@@ -1,0 +1,48 @@
+plan_version: 4
+block: T04
+title: První výpočet přes WebAssembly
+needs:
+- T03b
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Dohodnout rozhraní ha-web a ha-lintels, chybové stavy a vstupní hodnoty. Jeden Sol předem připraví vazby
+  a sestavení. Pak lze zadat A a B odděleně.
+scope: Výpočet a zobrazení z předaných hodnot. Bez čtení celého v1, historie a úložiště. Z K13 jen start a výpadek
+  WASM.
+parallel_if_isolated: true
+tasks:
+- id: T04-A
+  role: worker
+  goal: Rozlišit střet dvou překladů a přesah přes líc zdi.
+  writes:
+  - crates/ha-lintels/src/collision.rs
+  accept: Šířky 240 a 310 mm způsobí dvě odlišné chyby po 10 mm. Neplatný výpočet nic nezapíše.
+- id: T04-B
+  role: worker
+  goal: Spustit samostatný náhled z malého vstupu T01 v paměti. Při výpadku WASM nabídnout původní editor bez
+    zápisu do dat. Nespouštět původní skripty v náhledu.
+  writes:
+  - crates/ha-web/src/pilot/
+  - web/pilot/
+  accept: Otevření náhledu a záměrné selhání inicializace nezmění původní data.
+checks:
+- K2
+- K3
+- K13
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T04-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K2
+  - K3
+  - K13
+  scope: Pouze výpočet a zobrazení prototypu. Z K13 ověřit selhání startu WASM. Celý postup se zopakuje v závěrečné
+    kontrole.
+  accept: Na skutečném WASM mají oba díly délku 1 300 mm, po rozšíření dveří 1 400 mm. Chybné šířky jsou odmítnuty.
+accept: WASM zobrazí oba výsledky a odmítne kolizi i přesah líce.
+next_if_accepted: T05
+next_if_paused: T04

@@ -1,0 +1,26 @@
+plan_version: 4
+block: T03b
+title: Překlady v Rustu
+needs:
+- T03a
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Ověřit, že T03a předal použitelné balíčky. Použít stejnou geometrii jako T01, neměnit formát projektu.
+scope: Výpočet bez historie a rozhraní editoru.
+parallel_if_isolated: false
+tasks:
+- id: T03b-A
+  role: worker
+  goal: Použít lintel_span, porovnat přesahy a délky obou překladů se vstupy T01 a zachovat vazbu na ID.
+  writes:
+  - crates/ha-lintels/src/span.rs
+  - crates/ha-lintels/examples/otvor.rs
+  accept: Pro otvor 1 000 a 1 100 mm vychází délka 1 300 a 1 400 mm. ID a odsazení obou dílů se zachovají.
+checks:
+- K2
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Při rozšíření dveří o 100 mm se oba díly prodlouží o 100 mm.
+next_if_accepted: T04
+next_if_paused: T03b

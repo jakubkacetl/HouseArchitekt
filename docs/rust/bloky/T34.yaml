@@ -1,0 +1,28 @@
+plan_version: 4
+block: T34
+title: Kamera a náhradní pohled
+needs:
+- T33
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Určit rozhraní vykreslení a zápisu stránek, předat shodné rozměry listu i snímek dat.
+scope: Z K11 přepnutí podlaží, pohledy, pohyby kamery, stropy a sítě, viditelnost a řez v modelu. Ověřit i přechod
+  na náhradní zobrazení.
+parallel_if_isolated: false
+tasks:
+- id: T34-A
+  role: worker
+  goal: Přenést ovládání kamery, Canvas 2D a náhradní zobrazení.
+  writes:
+  - crates/ha-web/src/camera/
+  - crates/ha-web/src/canvas/
+  - crates/ha-web/src/fallback/
+  accept: Přiblížení a posun nezmění výběr patra. Při výpadku WebGL lze dál otevřít použitelný pohled.
+checks:
+- K11
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Funguje posun pravým tlačítkem, otočení i pohled bez WebGL.
+next_if_accepted: T35
+next_if_paused: T34

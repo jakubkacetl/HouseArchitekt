@@ -1,0 +1,37 @@
+plan_version: 4
+block: T21
+title: Vrstvy a fáze
+needs:
+- T20
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Zapojit obrysy a konstrukce T17 až T20 do společného výběru.
+scope: Z K7 ověřit vrstvy, fáze, použité rastry, povrchy a plot bez napojené trasy. Přesun připojeného konce a
+  limit 20 mm se ověří v T22.
+parallel_if_isolated: false
+tasks:
+- id: T21-A
+  role: worker
+  goal: Sjednotit ovládání vrstev, popisků a filtrů fází.
+  writes:
+  - crates/ha-web/src/layers/
+  - crates/ha-view/src/visibility/
+  - web/ui/layers/
+  accept: Přepnutí viditelnosti nemění data v JSON. Vrstvy půdorysu a náhledu souhlasí.
+checks:
+- K7
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T21-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K7
+  scope: Z K7 ověřit vrstvy, fáze, použité rastry, povrchy a plot bez napojené trasy. Přesun připojeného konce
+    a limit 20 mm se ověří v T22.
+  accept: Společná scéna respektuje fáze i samostatné vrstvy. Rastry reagují na změnu obrysu.
+accept: Trámy, překlady, SDK a exteriér lze skrýt každý zvlášť.
+next_if_accepted: T22
+next_if_paused: T21

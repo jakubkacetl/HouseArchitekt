@@ -1,0 +1,25 @@
+plan_version: 4
+block: T32
+title: Sestava výkresů
+needs:
+- T31b
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít jediný snímek z T31b. Měřítko zůstává v scale.rs. Oddělit vzhled obrazovky od zadání výkresu.
+scope: Obsah před tiskem.
+parallel_if_isolated: false
+tasks:
+- id: T32-A
+  role: worker
+  goal: Připravit půdorysy, listy konstrukcí a listy profesí.
+  writes:
+  - crates/ha-print/src/sheets/
+  accept: Z každého podlaží vznikne jedna trojice. Rozměry a filtry odpovídají stejnému snímku jako ve 3D.
+checks:
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Ze tří podlaží vznikne devět základních listů před dělením.
+next_if_accepted: T33
+next_if_paused: T32

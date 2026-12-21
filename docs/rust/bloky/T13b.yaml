@@ -1,0 +1,29 @@
+plan_version: 4
+block: T13b
+title: Výběr a tažení zdí
+needs:
+- T13a
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat obsluze gest geometrii a číselný příkaz z T13a.
+scope: Pouze gesta a úprava zdi.
+parallel_if_isolated: false
+tasks:
+- id: T13b-A
+  role: worker
+  goal: Převést výběr, posun pohledu, Shift, úchyty, zrušení a ztrátu zachycení ukazatele. Volat stejná pravidla
+    jako formulář.
+  writes:
+  - crates/ha-web/src/gestures/
+  - crates/ha-web/src/tools/walls/
+  - crates/ha-view/src/walls/
+  accept: Číselná změna a tažení dají stejnou délku i tloušťku. Dokončené tažení je jeden krok, zrušení nemění
+    historii.
+checks:
+- K6
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Číselná změna a tažení dají stejnou délku i tloušťku. Dokončené tažení je jeden krok, zrušení nemění historii.
+next_if_accepted: T14
+next_if_paused: T13b

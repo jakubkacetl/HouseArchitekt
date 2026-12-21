@@ -1,0 +1,45 @@
+plan_version: 4
+block: T36b
+title: Sestavení k závěrečnému ověření
+needs:
+- T36a
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Zkontrolovat úplnost převodu všech čtrnácti skriptů, postup návratu a záznamy z T36a. Vytvořit samostatný
+  commit zdrojů před záznamem jeho SHA.
+scope: Společný kandidát pro T37 až T40. Změna kódu či balíčku znamená novou kontrolu kandidáta.
+parallel_if_isolated: false
+tasks:
+- id: T36b-A
+  role: worker
+  goal: Doložit čisté sestavení, verze nástrojů, výčet souborů, způsob spuštění a návratu. Uložit dohledatelný
+    neměnný výstup včetně součástí PDF.js. Ověřit shodu výstupu po novém načtení.
+  writes:
+  - docs/rust/reference/sestaveni.md
+  - docs/rust/MODULY.md
+  - docs/technicka-dokumentace.md
+  - docs/uzivatelska-prirucka.md
+  accept: Zdrojový commit, uložený balíček a jeho SHA-256 jsou dostupné v nové relaci. Součástí je návod k sestavení
+    a návratu.
+checks:
+- K2
+- K11
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T36b-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K2
+  - K11
+  - K12
+  scope: K2 ověřit i na řezu po úpravě.
+  accept: 'V měřítku 1 : 50 má 6 m délku 120 mm na papíře. Ověřit také samostatný řez, společný popis a náhradní
+    vykreslení.'
+accept: Zdrojový commit, uložený balíček a jeho SHA-256 jsou dostupné v nové relaci. Kontrolor ověřil řez, tisk
+  a náhradní 3D. Aplikace se nenasazuje.
+next_if_accepted: T37
+next_if_paused: T36b

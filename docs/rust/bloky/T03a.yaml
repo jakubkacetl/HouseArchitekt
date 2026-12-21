@@ -1,0 +1,42 @@
+plan_version: 4
+block: T03a
+title: Obnova základu Rustu
+needs:
+- T02
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Zkontrolovat změny proti výchozí revizi. Určit jediného Sol pro převzetí přesně vymezených souborů z
+  4e151ea207fa3794ae68211b813299d2eaed397c. Při nedostupnosti revize použít náhradní postup z START.md.
+scope: Pouze sestavení knihoven, převody, délka překladu, trasa a měřítko. Bez obnovení původní větve a bez změn
+  v dist/.
+parallel_if_isolated: false
+tasks:
+- id: T03a-A
+  role: worker
+  goal: Porovnat Cargo workspace a pět knihoven s aktuální větví. Převzít jen chybějící schválené cesty. Prověřit
+    ignorování target/ bez odstranění stávajících pravidel. Doložit verze nástrojů, sestavení a ukázky podle START.md.
+  writes:
+  - Cargo.toml
+  - Cargo.lock
+  - rust-toolchain.toml
+  - .gitignore
+  - crates/ha-core/
+  - crates/ha-lintels/
+  - crates/ha-v1/
+  - crates/ha-routes/
+  - crates/ha-print/
+  - docs/rust/reference/cargo.md
+  accept: Pět knihoven lze sestavit ze zamčených závislostí pro počítač a wasm32. Čtyři ruční ukázky odpovídají
+    referenci. Původní web a aktuální plán zůstávají beze změny.
+checks:
+- K1
+- K2
+- K8
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Pět knihoven lze sestavit ze zamčených závislostí pro počítač a wasm32. Čtyři ruční ukázky odpovídají
+  referenci. Původní web a aktuální plán zůstávají beze změny.
+next_if_accepted: T03b
+next_if_paused: T03a

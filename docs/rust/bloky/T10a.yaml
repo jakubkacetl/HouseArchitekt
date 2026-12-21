@@ -1,0 +1,30 @@
+plan_version: 4
+block: T10a
+title: Uložení oddělené varianty
+needs:
+- T09
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Použít vlastní databázi, vlastní klíče a zahájit práci s čistým profilem.
+scope: Běžný průchod ve zkušební databázi. Bez převodu ostrých dat.
+parallel_if_isolated: false
+tasks:
+- id: T10a-A
+  role: worker
+  goal: Implementovat otevření, založení, přejmenování, duplikaci, přepnutí a odstranění zkušební varianty. Řadit
+    zápisy podle projektu a revize.
+  writes:
+  - crates/ha-web/src/storage/projects/
+  - crates/ha-web/src/storage/indexed_db/
+  - web/ui/projects/
+  accept: Po obnovení stránky se otevře správná ze dvou variant se správným patrem. Původní databáze i aktivní
+    ID jsou beze změny.
+checks:
+- K5
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Po obnovení stránky se otevře správná ze dvou variant se správným patrem. Původní databáze i aktivní ID
+  jsou beze změny.
+next_if_accepted: T10b
+next_if_paused: T10a

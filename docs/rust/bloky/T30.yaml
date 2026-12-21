@@ -1,0 +1,44 @@
+plan_version: 4
+block: T30
+title: Legendy a okruhy
+needs:
+- T29
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít z T29 seznam profesí i chybných odkazů. Současně ověřit přesun zařízení na plotě a Zpět.
+scope: Celý uvedený scénář nebo skupina scénářů.
+parallel_if_isolated: false
+tasks:
+- id: T30-A
+  role: worker
+  goal: Převést značky E/V/K/P/T, přehled okruhů a legendu všech podlaží.
+  writes:
+  - crates/ha-reports/src/legend/
+  - crates/ha-reports/src/circuits/
+  - crates/ha-web/src/network_overview/
+  accept: Viditelnost vrstev i legenda odpovídají aktivnímu filtru a nesmažou skrytá data.
+checks:
+- K4
+- K7
+- K8
+- K9
+- K10
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T30-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K4
+  - K7
+  - K8
+  - K9
+  - K10
+  scope: K7 zahrnuje vazbu na plot, její smazání a Zpět.
+  accept: Výkaz, popisky a trasy se shodují včetně prostupu. Ověřit i výluku topení, záznam s fotografií a nevyřešený
+    cíl.
+accept: Legenda, filtry profesí a výkazy souhlasí i přes více pater.
+next_if_accepted: T31a
+next_if_paused: T30

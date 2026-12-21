@@ -1,0 +1,29 @@
+plan_version: 4
+block: T15
+title: Kóty a přichycení
+needs:
+- T14
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Zajistit stejný převod souřadnic pro úchyty a kóty.
+scope: Pouze nástroje kótování.
+parallel_if_isolated: false
+tasks:
+- id: T15-A
+  role: worker
+  goal: Přenést přichycení, zadávání kót a popisky ve výkresu.
+  writes:
+  - crates/ha-building/src/dimensions/
+  - crates/ha-web/src/gestures/snapping/
+  - crates/ha-web/src/tools/dimensions/
+  - crates/ha-view/src/dimensions/
+  accept: Při zakládání se kóta přichytí k lícům, Shift odpovídá původní verzi, pravý klik ukončí nástroj a tažení
+    posouvá pohled.
+checks:
+- K6
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Kóta se přichytí k líci. Pravé tlačítko ukončí kreslení.
+next_if_accepted: T16
+next_if_paused: T15

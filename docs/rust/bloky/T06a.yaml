@@ -1,0 +1,27 @@
+plan_version: 4
+block: T06a
+title: Načtení stavby a podlaží
+needs:
+- T05
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Použít mapu polí T05. Zapisovat jen do pracovní kopie v paměti.
+scope: Pouze načtení stavby. Vstup s nepodporovanou verzí se nestane aktivním projektem.
+parallel_if_isolated: false
+tasks:
+- id: T06a-A
+  role: worker
+  goal: Načíst obálku v1, podlaží, skladby, konstrukce, otvory, kóty, schody a exteriér. Nezpracované sekce uchovat
+    beze ztrát.
+  writes:
+  - crates/ha-v1/src/decode/building/
+  - crates/ha-v1/src/decode/project/
+  accept: Pořadí pater a ID souhlasí. Výšky jsou −2 600, 0 a 3 000 mm. Střed okna zůstane na 3 000,25 mm.
+checks:
+- K1
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Pořadí pater a ID souhlasí. Výšky jsou −2 600, 0 a 3 000 mm. Střed okna zůstane na 3 000,25 mm.
+next_if_accepted: T06b
+next_if_paused: T06a

@@ -1,0 +1,30 @@
+plan_version: 4
+block: T24
+title: Elektroinstalace
+needs:
+- T23
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat stabilní rozhraní tras a napojení na zeď i plot. Rozdělit typy instalací podle profese.
+scope: Elektro a připojení HDS.
+parallel_if_isolated: false
+tasks:
+- id: T24-A
+  role: worker
+  goal: Převést elektroprvky, skupiny, rotaci, napojení a barvy okruhů.
+  writes:
+  - crates/ha-power/src/circuits/
+  - crates/ha-power/src/devices/
+  - crates/ha-web/src/tools/power/
+  - crates/ha-view/src/power/
+  accept: Zásuvka nezasahuje do otvoru. HDS reaguje na změnu plotu. Okruh E1 vede přes obě podlaží.
+checks:
+- K7
+- K8
+- K9
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Zásuvky a rozvaděče patří ke správnému okruhu i podlaží.
+next_if_accepted: T25
+next_if_paused: T24

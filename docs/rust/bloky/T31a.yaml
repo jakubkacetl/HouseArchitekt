@@ -1,0 +1,29 @@
+plan_version: 4
+block: T31a
+title: 3D geometrie stavby
+needs:
+- T30
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat potvrzenou revizi, rozsah podlaží, fázi a viditelné vrstvy.
+scope: Geometrie a základní zobrazení stavby.
+parallel_if_isolated: false
+tasks:
+- id: T31a-A
+  role: worker
+  goal: Sestavit scénu stavby z již vypočtené geometrie včetně otvorů, stropů, SDK, schodů, trámů, překladů a
+    exteriéru.
+  writes:
+  - crates/ha-view/src/scene/building/
+  - crates/ha-web/src/webgl/building/
+  accept: Přepínání jednoho patra, všech pater a stropů respektuje stejnou revizi a správné výšky. U otvorů nezůstávají
+    plné zdi.
+checks:
+- K11
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Přepínání jednoho patra, všech pater a stropů respektuje stejnou revizi a správné výšky. U otvorů nezůstávají
+  plné zdi.
+next_if_accepted: T31b
+next_if_paused: T31a

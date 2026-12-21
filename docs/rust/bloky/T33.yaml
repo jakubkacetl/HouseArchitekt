@@ -1,0 +1,27 @@
+plan_version: 4
+block: T33
+title: Samostatný řez
+needs:
+- T32
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít scénu a rozměry z T31b a T32. Rozlišit řez a sadu běžných výkresů.
+scope: Samostatná geometrie řezu.
+parallel_if_isolated: false
+tasks:
+- id: T33-A
+  role: worker
+  goal: Převést volbu roviny řezu, měřítko a popisky.
+  writes:
+  - crates/ha-view/src/section/
+  - crates/ha-print/src/section/
+  accept: Řez v 50 % ve směru Y po úpravě druhého překladu ukáže oba díly podle stejné revize jako 3D.
+checks:
+- K2
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Řez A–A ukáže obě hrany překladů ve výškách 2 210 a 2 230 mm.
+next_if_accepted: T34
+next_if_paused: T33

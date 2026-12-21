@@ -1,0 +1,30 @@
+plan_version: 4
+block: T40
+title: Výkon a předání
+needs:
+- T39
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Porovnat s T02 a uživatelskou příručkou. Prověřit rozsah závislostí, mapu modulů a všech 13 výsledků.
+  Zapsat postup návratu a předat bez nasazení.
+scope: Celý uvedený scénář nebo skupina scénářů.
+parallel_if_isolated: false
+tasks:
+- id: T40-A
+  role: reviewer
+  goal: Zopakovat měření T02, vyvolat chybu startu WASM a ověřit návrat.
+  writes: []
+  accept: Doložit K13 a funkční návrat k původní verzi. Prověřit opakované zhoršení přes 10 %, samostatné sestavení
+    modulu, spotřebitele i převod všech pravidel editoru do Rustu.
+  checks:
+  - K13
+  fresh_instance: true
+checks:
+- K13
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: K1 až K13 jsou doložené na témže sestavení. K dispozici je návod k sestavení a návratu.
+next_if_accepted: null
+next_if_paused: T40
+fixed_candidate_from: T36b

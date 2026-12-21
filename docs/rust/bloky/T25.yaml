@@ -1,0 +1,29 @@
+plan_version: 4
+block: T25
+title: Voda a odpady
+needs:
+- T24
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat geometrii trasy a rozdělit vodu a odpady uvnitř ha-water. Sklon se ukládá v procentech, prostorové
+  délky v mm.
+scope: Voda a kanalizace.
+parallel_if_isolated: false
+tasks:
+- id: T25-A
+  role: worker
+  goal: Převést vodu, odpady, výšky bodů, spád a koncové prvky.
+  writes:
+  - crates/ha-water/src/supply/
+  - crates/ha-water/src/drain/
+  - crates/ha-web/src/tools/water/
+  - crates/ha-view/src/water/
+  accept: Ukončení na zařízení i pravým klikem funguje. Neslučitelné konce se nespojí.
+checks:
+- K9
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Spád a výšky bodů se zachovají i po úpravě a uložení.
+next_if_accepted: T26
+next_if_paused: T25

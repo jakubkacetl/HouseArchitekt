@@ -1,0 +1,29 @@
+plan_version: 4
+block: T23
+title: Prostupy mezi patry
+needs:
+- T22
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít body z T22, vazbu cable-b.endLink a výšku sklepa. Ověřit floor_link a path_length proti podkladům
+  T01 a přidat obsluhu neplatného odkazu.
+scope: Prostup a reakce na neplatný odkaz.
+parallel_if_isolated: false
+tasks:
+- id: T23-A
+  role: worker
+  goal: Napojit floor_link a path_length na skutečné body a kontrolu odkazů mezi dvěma trasami.
+  writes:
+  - crates/ha-routes/src/links/
+  - crates/ha-routes/src/path.rs
+  - crates/ha-routes/examples/prostup.rs
+  accept: Započítat 2 000 + 2 600 + 300 + 4 700 mm. Neplatný cíl zůstane označený.
+checks:
+- K8
+- K4
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Celý kabel E1 měří 9 600 mm před posunem i po něm.
+next_if_accepted: T24
+next_if_paused: T23

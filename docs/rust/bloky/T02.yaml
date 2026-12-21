@@ -1,0 +1,49 @@
+plan_version: 4
+block: T02
+title: Původní editor v prohlížeči
+needs:
+- T01
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Porovnat výchozí dist/ s referencí T01, otevřít čistý profil. Zvolit a jednoznačně popsat vstupy A, B,
+  C podle KONTROLY.md. Zaznamenat podmínky pro T40.
+scope: Pouze původní editor. K13 bez selhání WASM.
+parallel_if_isolated: false
+tasks:
+- id: T02-A
+  role: worker
+  goal: V původním editoru popsat import a zálohu JSON, historii, změnu dveří a tažení kabelu, přepínání pater,
+    2D, 3D, řez, PDF a rychlost. Archiv T01 nedokládá práci v prohlížeči. Uložit otisky a odkazy na dostupné vstupy
+    B a C. Do synthetic/ lze přidat jen umělé vzorky bez soukromých údajů. Soukromé vstupy zůstanou mimo repozitář.
+  writes:
+  - docs/rust/reference/web.md
+  - docs/rust/reference/synthetic/
+  accept: Záznam obsahuje verzi prohlížeče, prostředí, ID a otisky vstupů, výsledky gest, příklady výkresů a mediány
+    pěti pokusů. Neprovedená kontrola zůstane otevřená.
+checks:
+- K1
+- K2
+- K8
+- K11
+- K12
+- K13
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T02-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K1
+  - K2
+  - K8
+  - K11
+  - K12
+  - K13
+  scope: Záznam výchozího chování JS. Zatím se nehodnotí shoda Rustu.
+  accept: Výchozí výsledky mají zdroj a verzi. Vstupy zahrnují A, B, C podle KONTROLY.md a jsou znovu dostupné
+    pro srovnání v T40.
+accept: V prohlížeči jsou doložena gesta, výstupy a výkon původní verze pro T40.
+next_if_accepted: T03a
+next_if_paused: T02

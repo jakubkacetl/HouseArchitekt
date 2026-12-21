@@ -1,0 +1,29 @@
+plan_version: 4
+block: T13a
+title: Geometrie a číselné zadání zdí
+needs:
+- T12
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít jednotky, výběr podle ID a pravidla historie z T12.
+scope: Geometrie a formulář. Gesta následují v T13b.
+parallel_if_isolated: false
+tasks:
+- id: T13a-A
+  role: worker
+  goal: Zavést přímé a šikmé zdi, materiály, styky, délku, tloušťku a náhled změny. U jednoho rohu ověřit dopad
+    na sousední zeď.
+  writes:
+  - crates/ha-building/src/walls/
+  - crates/ha-web/src/tools/walls/
+  - web/ui/walls/
+  - crates/ha-view/src/walls/
+  accept: Rohy zůstanou spojené a rozměry odpovídají původní kresbě. Číselnou změnu lze vrátit.
+checks:
+- K6
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Rohy zůstanou spojené a rozměry odpovídají původní kresbě. Číselnou změnu lze vrátit.
+next_if_accepted: T13b
+next_if_paused: T13a

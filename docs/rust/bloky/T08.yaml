@@ -1,0 +1,36 @@
+plan_version: 4
+block: T08
+title: Zápis a opakované otevření JSON v1
+needs:
+- T07
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Spojit načtení z T06a a T06b s kontrolou T07. Zajistit obousměrné porovnání JS a Rustu na kopii.
+scope: K1 pouze pro soubory. Uložená varianta se dokončí v T12.
+parallel_if_isolated: false
+tasks:
+- id: T08-A
+  role: worker
+  goal: Zapsat v1, přenést soubor oběma směry a porovnat data.
+  writes:
+  - crates/ha-v1/src/encode/
+  - docs/rust/reference/roundtrip.md
+  accept: Cizí pole, podklady i přesnost přežijí dva přenosy. Výsledek se otevře v původní aplikaci.
+checks:
+- K1
+- K4
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T08-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K1
+  - K4
+  scope: K1 zde ověřuje přenos souborů oběma směry. Uložení varianty v rozhraní je součástí T12.
+  accept: Obě verze přečtou nový export. Nevyřešené vazby se neztratí a chyba nepoškodí otevřený projekt.
+accept: Obě verze přečtou nový soubor beze změny jednotek a vazeb.
+next_if_accepted: T09
+next_if_paused: T08

@@ -1,0 +1,29 @@
+plan_version: 4
+block: T19
+title: Plot a venkovní plochy
+needs:
+- T18
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat existující uchycení zařízení z JSON. Živé nástroje sítí se doplní později.
+scope: Z K7 exteriér a vazba uložených zařízení. Pohyb plotu s koncem trasy se převezme v T22.
+parallel_if_isolated: false
+tasks:
+- id: T19-A
+  role: worker
+  goal: Přenést plot, brány, cesty a vztah zařízení k plotu.
+  writes:
+  - crates/ha-exterior/src/fences/
+  - crates/ha-exterior/src/surfaces/
+  - crates/ha-web/src/tools/exterior/
+  - crates/ha-view/src/exterior/
+  accept: Poloha i orientace zůstanou navázané. Chodník a příjezdová cesta mají vlastní vzory. Do převodu tras
+    zabránit částečné změně už připojené trasy.
+checks:
+- K7
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Při posunu plotu se přesune napojený prvek. Vzory cest se liší.
+next_if_accepted: T20
+next_if_paused: T19

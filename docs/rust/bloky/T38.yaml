@@ -1,0 +1,43 @@
+plan_version: 4
+block: T38
+title: Kontrola stavby a instalací
+needs:
+- T37
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Porovnat commit a otisk se záznamem T36b a T37. Předat nové kopie dat.
+scope: Celý uvedený scénář nebo skupina scénářů.
+parallel_if_isolated: true
+tasks:
+- id: T38-A
+  role: reviewer
+  goal: Projít nástroje půdorysu, podlaží, konstrukce a vrstvy.
+  writes: []
+  accept: Doložit K6 a K7 včetně změny tloušťky zdi a přesunu plotu.
+  checks:
+  - K6
+  - K7
+  fresh_instance: true
+- id: T38-B
+  role: reviewer
+  goal: Projít trasy, prostupy, topení, přílohy a výkazy.
+  writes: []
+  accept: Doložit K8 až K10 včetně celé délky kabelu a přívodů topení.
+  checks:
+  - K8
+  - K9
+  - K10
+  fresh_instance: true
+checks:
+- K6
+- K7
+- K8
+- K9
+- K10
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: K6 až K10 prošly pro půdorys, konstrukce, sítě a soupisy.
+next_if_accepted: T39
+next_if_paused: T38
+fixed_candidate_from: T36b

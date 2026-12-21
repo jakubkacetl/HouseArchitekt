@@ -1,0 +1,31 @@
+plan_version: 4
+block: T09
+title: Příkazy a historie
+needs:
+- T08
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Připravit ha-editor pro projekt, jeho revize a historii. Určit mapování dat v1 a návratové hodnoty. Pravidla
+  zůstávají u nástrojů.
+scope: Model historie na jedné úpravě.
+parallel_if_isolated: false
+tasks:
+- id: T09-A
+  role: worker
+  goal: Oddělit náhled od potvrzení a zavést Zpět a Znovu.
+  writes:
+  - crates/ha-editor/src/revision/
+  - crates/ha-editor/src/history/
+  - crates/ha-editor/src/project/
+  - crates/ha-v1/src/mapping/
+  accept: Zrušený, neplatný nebo opožděný příkaz nic nezmění. Limit jednoho zásobníku je 100 kroků a 32 MiB se
+    zachováním nejnovějšího snímku. Přepnutí projektu vyčistí historii.
+checks:
+- K2
+- K3
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Platné gesto vytvoří jeden krok. Zrušení historii nezmění.
+next_if_accepted: T10a
+next_if_paused: T09

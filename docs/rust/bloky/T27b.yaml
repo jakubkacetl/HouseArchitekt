@@ -1,0 +1,29 @@
+plan_version: 4
+block: T27b
+title: Smyčky podle místnosti a rozdělovače
+needs:
+- T27a
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat obrys z T17 a znovu využít výsledky T27a.
+scope: Rozložení smyček bez příloh a výkazu CSV.
+parallel_if_isolated: false
+tasks:
+- id: T27b-A
+  role: worker
+  goal: Započítat výluky, polohu rozdělovače, výšku i přívody. Obnovit výpočet po změně obrysu, fáze nebo polohy
+    rozdělovače.
+  writes:
+  - crates/ha-heating/src/loops/
+  - crates/ha-heating/src/manifolds/
+  - crates/ha-web/src/tools/floor_heating/
+  - crates/ha-view/src/floor_heating/
+  accept: Výluka zůstane volná a přívody jsou započtené právě jednou. Původní heat-1 se nezmění.
+checks:
+- K10
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Výluka zůstane volná a přívody jsou započtené právě jednou. Původní heat-1 se nezmění.
+next_if_accepted: T28
+next_if_paused: T27b

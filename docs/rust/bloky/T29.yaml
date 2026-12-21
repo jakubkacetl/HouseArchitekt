@@ -1,0 +1,31 @@
+plan_version: 4
+block: T29
+title: Výkaz a CSV
+needs:
+- T28
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat shodnou sadu profesí, číslování tras, pravidla fází a hodnotu neúplného výkazu.
+scope: Porovnání výkazu s trasami.
+parallel_if_isolated: false
+tasks:
+- id: T29-A
+  role: worker
+  goal: Zavést kontrolu sítí, soupis materiálu a zápis CSV.
+  writes:
+  - crates/ha-reports/src/networks/
+  - crates/ha-reports/src/quantities/
+  - crates/ha-reports/src/csv/
+  - crates/ha-web/src/downloads/csv/
+  accept: Údaj 6 700 mm bez varování při chybném ID je chyba. Spoje se nezapočtou dvakrát a CSV souhlasí se soupisem.
+checks:
+- K4
+- K8
+- K9
+- K10
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Správný kabel má 9 600 mm. Při vadě je soupis označen jako neúplný.
+next_if_accepted: T30
+next_if_paused: T29

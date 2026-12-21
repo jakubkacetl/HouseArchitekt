@@ -1,0 +1,30 @@
+plan_version: 4
+block: T36a
+title: Dělení a kompletace výkresů
+needs:
+- T35
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Převzít listy T32 a PDF T35. Připravit list A2 s čarami přes budoucí spoje.
+scope: Dělení a tisk bez uvolnění sestavení.
+parallel_if_isolated: false
+tasks:
+- id: T36a-A
+  role: worker
+  goal: Rozdělit velké výkresy, ošetřit okraje, překryvy a kompletaci sady. Při změně revize nevytvářet směs různých
+    stavů.
+  writes:
+  - crates/ha-web/src/print/tiling/
+  - crates/ha-print/src/tiles/
+  - crates/ha-print/src/pdf/
+  accept: Při dělení A2 na A4 je překryv 10 mm. Po složení nechybějí části a měřítko zůstává stejné. Řez se exportuje
+    samostatně.
+checks:
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Při dělení A2 na A4 je překryv 10 mm. Po složení nechybějí části a měřítko zůstává stejné. Řez se exportuje
+  samostatně.
+next_if_accepted: T36b
+next_if_paused: T36a

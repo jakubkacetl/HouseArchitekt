@@ -1,0 +1,49 @@
+plan_version: 4
+block: T17
+title: Místnosti a schody
+needs:
+- T16
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Předat oběma pracovníkům obrysy stěn a úrovně T16. Po spojení ověřit i změnu fáze.
+scope: Celý uvedený scénář nebo skupina scénářů.
+parallel_if_isolated: true
+tasks:
+- id: T17-A
+  role: worker
+  goal: Odvodit obrysy místností, jejich názvy a plochy.
+  writes:
+  - crates/ha-building/src/rooms/
+  - crates/ha-view/src/rooms/
+  - crates/ha-web/src/tools/rooms/
+  accept: Obrys mezi líci se po posunu zdi přepočítá. Lze jej předat konstrukcím a topení.
+- id: T17-B
+  role: worker
+  goal: Převést stávající schodiště a otvor ve stropě.
+  writes:
+  - crates/ha-building/src/stairs/
+  - crates/ha-web/src/tools/stairs/
+  accept: Schody mají správné cílové podlaží a otvor odpovídá rameni.
+checks:
+- K1
+- K2
+- K3
+- K6
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T17-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K1
+  - K2
+  - K3
+  - K6
+  scope: Příslušné scénáře podle plánu.
+  accept: Podlaží, geometrie i ovládání odpovídají výchozímu editoru. Výpočet místností je k dispozici konstrukcím
+    a topení.
+accept: Každé patro má místnost o ploše 19,7025 m². Schody vedou výš.
+next_if_accepted: T18
+next_if_paused: T17

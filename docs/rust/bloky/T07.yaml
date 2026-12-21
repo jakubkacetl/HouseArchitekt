@@ -1,0 +1,28 @@
+plan_version: 4
+block: T07
+title: Kontrola starých dat
+needs:
+- T06b
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Určit společné chyby a upozornění. Rozlišit poškozený soubor a nevyřešenou vazbu.
+scope: Kontrola při importu a obnova starších vazeb.
+parallel_if_isolated: false
+tasks:
+- id: T07-A
+  role: worker
+  goal: Zkontrolovat strukturu, limity, ID, cíle tras, podlaží a starou position. Zachovat vazby, vypsat varování
+    a zvolit první patro při chybějícím aktivním ID.
+  writes:
+  - crates/ha-v1/src/validate/
+  - crates/ha-v1/src/legacy/
+  accept: Starší zápis vrátí přesahy 150 mm. Neplatný cíl zůstane viditelný. Duplicitní ID a neznámá verze se
+    odmítnou.
+checks:
+- K4
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Chybná vazba se označí a poškozený soubor nenahradí projekt.
+next_if_accepted: T08
+next_if_paused: T07

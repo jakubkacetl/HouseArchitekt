@@ -1,0 +1,88 @@
+# Jak spustit jeden blok a předat práci
+
+[Stav](stav.yaml) · [Přehled bloků](BLOKY.md) · [Kontroly](KONTROLY.md) · [Pravidla repozitáře](../../AGENTS.md)
+
+## Zadání pro novou relaci
+
+> V repozitáři `jakubkacetl/HouseArchitekt`, na větvi `feauture/HouseArchitekt-Rust`, spusť pouze aktuální blok podle `docs/rust/START.md` a `docs/rust/stav.yaml`. Orchestraci svěř jedné instanci GPT-6.3 Astra medium. Veškeré úpravy, spojení změn a kontrolní úlohy deleguj na GPT-6.2 Sol medium. Ověř skutečnou revizi, přečti kartu z `card` a pokračuj od `next_step` a `next_task`. Na konci ulož na tuto větev výsledek, doklady a stav pro další běh. Zastav před dalším blokem. Bez nasazení a bez zásahu do ostatních větví.
+
+Toto zadání slouží až pro realizaci. Pro první běh počítá návrh s [T02](bloky/T02.yaml). Později platí uložený stav. Nová relace nepotřebuje historii konverzace. Karty a soubor stavu slouží jako vstup agentům. Samy nespouštějí agenty, plánovač ani časovač.
+
+## Rozdělení práce
+
+| Role | Model a uvažování | Rozsah |
+| --- | --- | --- |
+| Jediný orchestrátor | `gpt-6.3-astra` · `medium` | Zkontroluje vstupy, zvolí rozsah a pořadí, schválí rozhraní a vyhodnotí doklady. Jen on rozhoduje o přijetí. |
+| Sol A, případně Sol B | `gpt-6.2-sol` · `medium` | Implementuje konkrétní úlohu, mění výhradně přidělené cesty a předává ověřitelné změny. |
+| Integrace | `gpt-6.2-sol` · `medium` | Jeden určený pracovník provede potřebné společné změny, propojení, sestavení, zápis stavu a commit podle rozhodnutí Astry. Roli může převzít Sol A. |
+| Kontrola | nová instance `gpt-6.2-sol` · `medium` | V čisté kopii nebo profilu ověří konkrétní výstup. Vrátí nález a důkaz. Do kódu ani stavu nezapisuje. |
+
+Při spuštění ověř dostupnost modelů a skutečnou úroveň uvažování. Pokud požadovaná kombinace chybí, uveď ji do `blocker` a neoznačuj náhradní běh za splněný. Sol další agenty nespouští. Pro úsporu kontextu předávej pracovníkovi jeho kartu, konkrétní zdrojové soubory a dotčené scénáře. Celý repozitář a všechny karty není potřeba načítat do každé instance.
+
+**Příprava a integrace probíhají postupně.** Astra stanoví společný základ a vymezí jedinému Sol konkrétní doplňující seznam cest pro zápis. Patří sem například manifesty, `Cargo.lock`, vstupy `lib.rs`, deklarace modulů, vazby na web, `web/index.html`, `web/bootstrap.js`, postup sestavení a dokumentace průběhu. Zapíše se důvod a rozsah. Nástroje si ponechají vlastní pravidla. Integrace řeší jejich propojení. Když připravené rozhraní vyžaduje změnu, Astra nejdřív určí dopad na odběratele.
+
+**Souběh** připadá v úvahu pouze u `parallel_if_isolated: true`, při stejném základu, dohodnutém rozhraní a dostatku kapacity. Nejvýše dva Sol současně. Každý zapisuje do oddělené pracovní kopie, kontroloři mají oddělené profily. Cesty v `writes` se nesmí překrývat ani přes nadřazený adresář. Pokud oddělení není dostupné, úlohy proběhnou postupně. Po skončení obou úloh integrátor zapracuje A a pak B. Znovu se ověří společný výsledek. Samostatnou kontrolu `independent_review` přiděl až poté.
+
+Například v [T11](bloky/T11.yaml) Sol A řeší změnu otvoru a formulář. Sol B kreslí potvrzený stav i náhled podle předem dohodnutých ID a rozměrů. V [T26](bloky/T26.yaml) lze rozdělit plyn a radiátory. U [T37](bloky/T37.yaml) se oba kontrolní úkoly týkají stejného sestavení.
+
+## Časový rozpočet
+
+Navržené časy platí při plném okně a dostatečné zbývající kapacitě. Tým může skončit dřív. Délka relace ani počet agentů samy neurčují dostupné limity modelů.
+
+| Činnost | Pět hodin | Šest hodin |
+| --- | --- | --- |
+| Obnova a rozdělení | 0:00–0:15 | 0:00–0:15 |
+| Vývoj nebo měření jedné karty | 0:15–3:15 | 0:15–3:45 |
+| Integrace a ověření | 3:15–4:15 | 3:45–5:00 |
+| Rezerva na uložení a předání | 4:15–5:00 | 5:00–6:00 |
+
+- Tým začíná s reálně zbývajícím časem. Nový chat nezaručuje nové okno. Na začátku a po každé dokončené části se znovu posoudí dostupná kapacita.
+- Při známé nízké rezervě má předání přednost. Jako plánovací hranici použij posledních 15 % kapacity nebo posledních 45 minut, podle toho, co přijde dřív. V šestihodinovém plánu ponech na předání celou závěrečnou hodinu.
+- Když kapacitu nelze zjistit, začni jednou omezenou úlohou Sol a ihned ulož průběžný výsledek. Po každé části znovu vyhodnoť pokračování. Nespoléhej na dostupnost posledních minut.
+- Po prvních třech bězích zhodnoť skutečnou délku práce a počet přerušení. Pokud je úloha příliš velká, rozděl ji na dílčí výstupy se samostatnou kontrolou a zachovej její rodičovské ID.
+
+## Obnova, kontroly a předání
+
+1. **Obnov základ.** Načti skutečný stav větve, kořenové pokyny, [stav](stav.yaml) a kartu z `card`. Ověř, že `block` odpovídá `next_block` a že je převzato vše v `needs`. Zkontroluj poslední uložené změny a důkazy. V T02 porovnej referenční strom `dist/`. Při rozdílu obnov jen dotčená měření.
+2. **Porovnej revize.** Přečti změny od poslední doložené revize k aktuálnímu konci větve. Rozliš nové zápisy stavu od změn kódu nebo dat. Při překryvu nejprve prověř dopad. Zachovej práci ostatních a neopakuj již dokončený krok, jehož výsledek je stále platný.
+3. **Proveď nejbližší krok.** Platné kroky jsou `prepare`, `work`, `integrate`, `verify`, `independent_review`, `accept` a `handoff`. Karta určuje rozsah, povolené soubory, očekávání a návaznost. Zachovej `dist/*.js`, `dist/index.html`, `dist/style.css`, `dist/vendor/` a referenční dům jako srovnávací podklady. `dist/rust/` je výstup sestavení. Ruční kontroly respektují [postup projektu](../../docs/technicka-dokumentace.md). Tento plán nezapíná automatické testy.
+4. **Ulož práci.** Po úloze, integraci a kontrole zaznamenej dobře obnovitelný stav. Dokončenou novou verzi ulož do nového commitu na cílové větvi. Rozpracovanou nefunkční část uchovej jako úplný přenositelný rozdíl včetně nových souborů vůči známé revizi. Uveď dostupnou cestu a otisk. Ověř obnovení z čisté kopie. Pouhá lokální cesta v dočasné relaci nestačí.
+5. **Dolož převzetí.** Zápis do `docs/rust/protokoly/<blok>.md` obsahuje skutečné role a modely, výchozí SHA, verzi rozhraní, soubory, vstup, očekávání, výsledek, stav kontrol, odkazy na zachované změny a první zbývající krok. Protokol a stav zapisuje určený Sol podle rozhodnutí Astry. Zdrojový commit a commit, který jeho SHA zaznamená, rozlišuj. Vlastní SHA nelze předem zapsat do téhož commitu. Před zápisem zkontroluj, že se vzdálená větev neposunula. Po zápisu ověř její nový stav.
+6. **Ukonči běh.** Pokud chybí doklad nebo se vyčerpala kapacita, ponech aktuální blok. V případě úspěchu přidej ID do `accepted_blocks`, přesuň `next_block` na `next_if_accepted` a nastav kartu, krok a úlohu pro příští relaci. Nastav `last_accepted` na dokončený blok s revizí a protokolem, vynuluj rozpracované úlohy a záznam okna, pro další kartu nastav `READY`, `prepare` a její první ID úlohy. Zastav před dalším blokem.
+
+| `status` | Další postup |
+| --- | --- |
+| `READY` | Zkontrolovat předchůdce a zahájit připravenou kartu. |
+| `RUNNING` nebo `PAUSED` | Obnovit uloženou práci a pokračovat první nedokončenou úlohou. |
+| `VERIFYING` | Kód je připravený. Dokončit chybějící kontrolu. |
+| `BLOCKED` | Odstranit popsanou překážku a zopakovat dotčené ověření. |
+| `COMPLETE` | Po T40 místo READY nastavit COMPLETE a další blok, kartu, krok a úlohu na `null`. Uchovat výsledky a nic nenasazovat. |
+
+**Příklad obnovy uprostřed T11.** Pokud byl formulář převzatý a kresba rozpracovaná, stav obsahuje `accepted_tasks: [T11-A]`, `next_block: T11`, `next_step: work` a `next_task: T11-B`. V `work_in_progress` musí být základ, dostupný rozdíl a jeho otisk. Příští relace ověří formulář a naváže na kresbu. Pokud již zbývá pouze nezávislá kontrola T12, zůstane `VERIFYING`, `independent_review` a `T12-Q`. Nevznikne druhá implementace.
+
+## Co ověřit v T03a
+
+[Dřívější revize 4e151ea](https://github.com/jakubkacetl/HouseArchitekt/tree/4e151ea207fa3794ae68211b813299d2eaed397c) obsahuje pět izolovaných knihoven. Vyzvedni vybrané cesty podle [karty T03a](bloky/T03a.yaml) a porovnej je s pracovní větví. Vynech starý stav, dokumentaci, README i obsah `dist/`. Celou větev nepřesouvej. Pokud původní revize přestane být dostupná, vytvoř stejné minimální knihovny podle [mapy modulů](MODULY.md) a níže uvedených hodnot. Rozdíl původu uveď do protokolu.
+
+Až po přípravě zdrojů v T03a ručně ověř sestavení a čtyři příklady.
+
+```sh
+cargo check --locked --workspace --all-targets
+cargo build --locked --release --workspace --target wasm32-unknown-unknown
+cargo run --locked -p ha-lintels --example otvor
+cargo run --locked -p ha-routes --example prostup
+cargo run --locked -p ha-v1 --example jednotky
+cargo run --locked -p ha-print --example meritko
+```
+
+Očekávej délky překladu 1 300 a 1 400 mm, prostup 2 900 mm a celý kabel 9 600 mm. Ukázka jednotek zachová střed okna 3 000,25 mm i rozteč smyčky 150 mm. Délka 6 000 mm má při měřítku 1 ku 50 na papíře 120 mm. To ověřuje knihovny. První spustitelný web v Rustu připraví až T04.
+
+## Závěrečné předání
+
+T36b uloží v `candidate` identifikátor zdrojové revize, odkaz na balíček a jeho otisk SHA-256. T37 až T40 použijí vždy tentýž výstup. Commity s protokoly nemění kontrolovanou verzi. T40 uzavírá přepis pouze se všemi 13 výsledky pro stejnou verzi. Nasazení, přepnutí výchozího vstupu a vývoj SolidCraftu jsou samostatná rozhodnutí.
+
+### Obnova po změně kontrolovaného sestavení
+
+1. Archivuj předchozí otisk, výsledky a reprodukci vady. Opravu přiděl pracovníkovi Sol samostatně podle dotčených cest. Kontrolor zůstává bez zápisu do zdrojů. Pokud oprava mění již převzaté chování, zopakuj i dotčené průběžné kontroly a přilož doklad.
+2. Vyřaď z aktivního seznamu `accepted_blocks` položky T36b až T40. Obnov `last_accepted` podle protokolu T36a. Novou výchozí revizi po opravě zapiš do `work_in_progress.base_sha`. Vyprázdni seznamy dokončených a aktivních úloh staré karty.
+3. V `candidate` ponech `source_block: T36b`, vymaž starou revizi, odkaz i otisk a nastav `passed` a `failed` na prázdné seznamy. Do `unverified` vrať K1 až K13. Po opravě obnov `T36b`, `docs/rust/bloky/T36b.yaml`, `prepare`, `T36b-A` a stav `READY`. Závěrečné ověření nového sestavení začne znovu T37. Pouhé přerušení bez změny výstupu ponechává platné výsledky zachované.

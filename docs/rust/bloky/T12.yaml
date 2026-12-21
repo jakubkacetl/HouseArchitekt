@@ -1,0 +1,41 @@
+plan_version: 4
+block: T12
+title: Dveře od změny až po export
+needs:
+- T11
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Ověřit propojení T09, T10a, T10b a T11. Připravit samostatné kopie pro oba editory a ověřit dvě změny,
+  dvě Zpět a dvě Znovu.
+scope: Celý uvedený scénář nebo skupina scénářů.
+parallel_if_isolated: false
+tasks:
+- id: T12-A
+  role: worker
+  goal: Zobrazit místní 3D náhled a řez upravenými překlady.
+  writes:
+  - crates/ha-view/src/openings/
+  - crates/ha-web/src/preview/openings/
+  accept: Horní hrany po změně výšky měří 2 210 a 2 230 mm. Zůstane S1, poznámka a tři tyče.
+checks:
+- K1
+- K2
+- K3
+- K5
+criteria: docs/rust/KONTROLY.md
+independent_review:
+  id: T12-Q
+  role: reviewer
+  fresh_instance: true
+  writes: []
+  checks:
+  - K1
+  - K2
+  - K3
+  - K5
+  scope: Příslušné scénáře podle plánu.
+  accept: Po dvou úpravách fungují dvě Zpět a dvě Znovu. Uloženou variantu otevře i původní editor.
+accept: Dvě změny lze vrátit, zopakovat a otevřít ve starém editoru.
+next_if_accepted: T13a
+next_if_paused: T12
