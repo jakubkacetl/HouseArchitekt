@@ -4,12 +4,12 @@ target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
-next_block: T05
-card: docs/rust/bloky/T05.yaml
+next_block: T06a
+card: docs/rust/bloky/T06a.yaml
 next_step: prepare
-next_task: T05-A
-next_action: Po zadání T05 předat existující schéma v1 a použití převodů v units.rs. Určit mapu jednotek podle konkrétních polí a zachování neznámých údajů.
-accepted_blocks: [T01, T02, T03a, T03b, T04]
+next_task: T06a-A
+next_action: Po zadání T06a použít schéma a mapu polí T05 pro načtení stavby a podlaží. Zapisovat jen do pracovní kopie v paměti.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -42,10 +42,10 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T04
-  code_sha: dcc20a179d2c9737358bd8203130b0ee71229e15
-  evidence: docs/rust/protokoly/T04.md
-  scope: Výpočet a zobrazení obou překladů přes WASM, odmítnutí překrytí a přesahu líce a návrat k původnímu editoru při výpadku startu.
+  block: T05
+  code_sha: ef2361a411230de48b590541dface2a3bdc2372e
+  evidence: docs/rust/protokoly/T05.md
+  scope: Přenosové schéma JSON v1, zachování volitelných a neznámých hodnot včetně příloh a obousměrné délkové převody podle vlastníka a pole.
 work_in_progress:
   base_sha: null
   contract_revision: null
