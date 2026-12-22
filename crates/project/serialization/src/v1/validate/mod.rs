@@ -14,6 +14,10 @@ use std::{
 
 pub(super) use networks::{installation_shape, InstallationShape};
 pub use networks::{LinkEnd, UnresolvedLinkReason, Warning};
+pub(super) use structure::{
+    linked_lintel_span, lintel_bottom_fits, lintel_span_fits, valid_lintel_bottom_offset,
+    TOLERANCE as LINTEL_POSITION_TOLERANCE,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ValidationError {
@@ -263,7 +267,7 @@ fn point(point: &schema::Point) -> bool {
     finite(point.x, -1000.0, 1000.0) && finite(point.y, -1000.0, 1000.0)
 }
 
-fn distance(a: &schema::Point, b: &schema::Point) -> f64 {
+pub(super) fn distance(a: &schema::Point, b: &schema::Point) -> f64 {
     (b.x - a.x).hypot(b.y - a.y)
 }
 

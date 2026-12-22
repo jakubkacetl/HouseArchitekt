@@ -2,7 +2,7 @@ use super::{
     distance, finite, phase, point, schema, text_len, trim, value, Ids, Object, ValidationError,
 };
 
-const TOLERANCE: f64 = 0.00001;
+pub(in crate::v1) const TOLERANCE: f64 = 0.00001;
 const MAX_LINTELS: usize = 12;
 
 pub(super) fn floor<'a>(
@@ -169,8 +169,8 @@ pub(super) fn lintels<'a>(
             .defined("bottomOffset", &lintel.bottom_offset)?
             .copied()
             .unwrap_or(0.0);
-        object.check("bottomOffset", finite(bottom_offset, -30.0, 0.0))?;
-        let (start, width, bottom) =
+        object.check("bottomOffset", valid_lintel_bottom_offset(bottom_offset))?;
+        let (start, end, bottom) =
             if let Some(position) = object.defined("position", &lintel.position)? {
                 object.check(
                     "position",
@@ -178,24 +178,23 @@ pub(super) fn lintels<'a>(
                         && finite(position.length, 0.05, 50.0 + TOLERANCE)
                         && finite(position.bottom, 0.0, 30.0),
                 )?;
-                (position.start, position.length, position.bottom)
+                (
+                    position.start,
+                    position.start + position.length,
+                    position.bottom,
+                )
             } else {
                 let start = *object.required("bearingStart", &lintel.bearing_start)?;
                 let end = *object.required("bearingEnd", &lintel.bearing_end)?;
                 object.check("bearingStart", finite(start, 0.0, 10.0))?;
                 object.check("bearingEnd", finite(end, 0.0, 10.0))?;
-                (
-                    opening.offset - opening.width / 2.0 - start,
-                    opening.width + start + end,
-                    opening.sill + opening.height + bottom_offset,
-                )
+                let (start, end) = linked_lintel_span(opening.offset, opening.width, start, end);
+                (start, end, opening.sill + opening.height + bottom_offset)
             };
         object.check(
             "geometry",
-            start >= -TOLERANCE
-                && start + width <= wall_length + TOLERANCE
-                && bottom >= -TOLERANCE
-                && bottom + lintel.height <= wall_height + TOLERANCE,
+            lintel_span_fits((start, end), wall_length)
+                && lintel_bottom_fits(bottom, lintel.height, wall_height),
         )?;
     }
     object.check("coupling", groups[1..].iter().all(|count| *count != 1))?;
@@ -222,4 +221,27 @@ pub(super) fn lintels<'a>(
     }
     object.defined("lintelLabelHidden", &opening.lintel_label_hidden)?;
     Ok(())
+}
+
+pub(in crate::v1) fn linked_lintel_span(
+    offset: f64,
+    width: f64,
+    bearing_start: f64,
+    bearing_end: f64,
+) -> (f64, f64) {
+    let start = offset - width / 2.0 - bearing_start;
+    let length = width + bearing_start + bearing_end;
+    (start, start + length)
+}
+
+pub(in crate::v1) fn lintel_span_fits((start, end): (f64, f64), wall_length: f64) -> bool {
+    start >= -TOLERANCE && end <= wall_length + TOLERANCE
+}
+
+pub(in crate::v1) fn lintel_bottom_fits(bottom: f64, height: f64, wall_height: f64) -> bool {
+    bottom >= -TOLERANCE && bottom + height <= wall_height + TOLERANCE
+}
+
+pub(in crate::v1) fn valid_lintel_bottom_offset(offset: f64) -> bool {
+    finite(offset, -30.0, 0.0)
 }
