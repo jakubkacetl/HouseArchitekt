@@ -4,12 +4,12 @@ target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
-next_block: T06b
-card: docs/rust/bloky/T06b.yaml
+next_block: T07
+card: docs/rust/bloky/T07.yaml
 next_step: prepare
-next_task: T06b-A
-next_action: Po zadání T06b převzít pracovní kopii T06a a doplnit sítě a přílohy z uchovaného zdroje bez opětovného převodu délek stavby.
-accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a]
+next_task: T07-A
+next_action: Po zadání T07 určit společné chyby a upozornění a rozlišit poškozený soubor a nevyřešenou vazbu.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -42,10 +42,10 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T06a
-  code_sha: 4c22a2a3f559bc2f0fe9d05bc22e3da0aa193683
-  evidence: docs/rust/protokoly/T06a.md
-  scope: Ověření verze a načtení stavby a podlaží do pracovní kopie s rozměry v mm a úplným zdrojem v1 pro další zpracování.
+  block: T06b
+  code_sha: b20c16c55ccc3f8db0fb951e5cdd0ea43061670a
+  evidence: docs/rust/protokoly/T06b.md
+  scope: Načtení sítí a příloh do pracovní kopie se zachováním pořadí, odkazů a neznámých hodnot u vlastníků.
 work_in_progress:
   base_sha: null
   contract_revision: null
