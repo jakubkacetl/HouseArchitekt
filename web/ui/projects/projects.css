@@ -59,6 +59,20 @@
 }
 
 #variant-status:empty,
-#variant-save-status:empty {
+#variant-save-status:empty,
+#variant-recovery-status:empty,
+#variant-export-status:empty {
   display: none;
+}
+
+#variant-json-preview {
+  margin: 0.75rem 0;
+}
+
+#variant-json-text {
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-top: 0.5rem;
+  font: inherit;
+  font-family: monospace;
 }

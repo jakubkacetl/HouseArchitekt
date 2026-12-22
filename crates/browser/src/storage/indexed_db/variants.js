@@ -3,6 +3,10 @@ const variantsStore = "variants";
 const settingsStore = "settings";
 const activeKey = "activeVariant";
 
+function matches(record, expected) {
+  return record?.id === expected.id && record.revision === expected.revision && record.json === expected.json;
+}
+
 export async function openVariantStorage() {
   const database = await new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, 1);
@@ -10,7 +14,15 @@ export async function openVariantStorage() {
       request.result.createObjectStore(variantsStore, { keyPath: "id" });
       request.result.createObjectStore(settingsStore);
     };
-    request.onsuccess = () => resolve(request.result);
+    let blocked = false;
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("Databázi blokuje jiné připojení."));
+    };
+    request.onsuccess = () => {
+      if (blocked) request.result.close();
+      else resolve(request.result);
+    };
     request.onerror = () => reject(request.error);
   });
   database.onversionchange = () => database.close();
@@ -26,6 +38,9 @@ export async function openVariantStorage() {
   }
 
   return {
+    close() {
+      database.close();
+    },
     load() {
       return transaction([variantsStore, settingsStore], "readonly", (tx, result) => {
         const variants = tx.objectStore(variantsStore).getAll();
@@ -39,44 +54,50 @@ export async function openVariantStorage() {
         tx.objectStore(settingsStore).put(record.id, activeKey);
       });
     },
-    activate(id) {
-      return transaction([variantsStore, settingsStore], "readwrite", (tx, result) => {
-        const request = tx.objectStore(variantsStore).getKey(id);
-        request.onsuccess = () => {
-          if (request.result !== undefined) {
-            tx.objectStore(settingsStore).put(id, activeKey);
-            result(true);
-          } else {
-            result(false);
-          }
-        };
+    read(id) {
+      return transaction(variantsStore, "readonly", (tx, result) => {
+        const request = tx.objectStore(variantsStore).get(id);
+        request.onsuccess = () => result(request.result);
       });
     },
-    save(record) {
-      return transaction(variantsStore, "readwrite", (tx, result) => {
-        const store = tx.objectStore(variantsStore);
-        const request = store.get(record.id);
-        request.onsuccess = () => {
-          const previous = request.result;
-          // Revize patří k ID projektu. Smazaný projekt se opožděným zápisem neobnoví.
-          if (previous && Number.isSafeInteger(previous.revision) && previous.revision < record.revision) {
-            store.put(record);
-            result(true);
-          } else {
-            result(previous?.revision === record.revision && previous.json === record.json);
-          }
-        };
+    activate(expected) {
+      return changeExisting([variantsStore, settingsStore], expected, (tx) => {
+        tx.objectStore(settingsStore).put(expected.id, activeKey);
       });
     },
-    remove(id) {
-      return transaction([variantsStore, settingsStore], "readwrite", (tx) => {
+    save(expected, json) {
+      const revision = expected.revision + 1;
+      if (!Number.isSafeInteger(revision)) throw new Error("Byl dosažen limit revizí varianty.");
+      const record = { id: expected.id, revision, json };
+      return changeExisting(variantsStore, expected, (tx) => {
+        tx.objectStore(variantsStore).put(record);
+        return record;
+      });
+    },
+    remove(expected) {
+      return changeExisting([variantsStore, settingsStore], expected, (tx) => {
         const settings = tx.objectStore(settingsStore);
         const active = settings.get(activeKey);
         active.onsuccess = () => {
-          if (active.result === id) settings.delete(activeKey);
-          tx.objectStore(variantsStore).delete(id);
+          if (active.result === expected.id) settings.delete(activeKey);
         };
+        tx.objectStore(variantsStore).delete(expected.id);
       });
     },
   };
+
+  function changeExisting(stores, expected, change) {
+    return transaction(stores, "readwrite", (tx, result) => {
+      const request = tx.objectStore(variantsStore).get(expected.id);
+      request.onsuccess = () => {
+        const current = request.result;
+        // Revize i obsah musí odpovídat obálce, kterou karta skutečně četla nebo zapsala.
+        if (matches(current, expected)) {
+          result({ status: "saved", record: change(tx) });
+        } else {
+          result({ status: "conflict" });
+        }
+      };
+    });
+  }
 }

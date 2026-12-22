@@ -1,12 +1,14 @@
-function entryFor(record) {
-  let name = "Nečitelná varianta";
+import { conflictState, createDraftStorage, variantDraft } from "../../storage/drafts.js";
+import { downloadVariant, listRecoveries, saveVariantFile, watchRecoveries } from "../../storage/recovery.js";
+
+function projectName(json) {
   try {
-    const project = JSON.parse(record.json);
-    if (typeof project.name === "string") name = project.name;
+    const name = JSON.parse(json)?.name;
+    if (typeof name === "string") return name;
   } catch {
-    // Záznam zůstane v seznamu a při otevření se zobrazí chyba dekodéru.
+    // Vadný záznam zůstane v seznamu, aby jej bylo možné rozpoznat při otevření.
   }
-  return { record, name, saveState: "Uloženo v prohlížeči." };
+  return "Nečitelná varianta";
 }
 
 export async function startProjects(root, VariantProject, openStorage) {
@@ -15,59 +17,103 @@ export async function startProjects(root, VariantProject, openStorage) {
   const openButton = root.querySelector("#open-variant");
   const createForm = root.querySelector("#create-variant");
   const newName = root.querySelector("#new-variant-name");
+  const importFile = root.querySelector("#import-variant");
+  const recoveryList = root.querySelector("#recovery-list");
+  const recoverySelect = root.querySelector("#saved-recovery");
+  const recoveryButton = root.querySelector("#open-recovery");
+  const recoveryStatus = root.querySelector("#variant-recovery-status");
   const activePanel = root.querySelector("#active-variant");
   const renameForm = root.querySelector("#rename-variant");
   const nameInput = root.querySelector("#variant-name");
   const floors = root.querySelector("#variant-floor");
   const duplicateButton = root.querySelector("#duplicate-variant");
   const removeButton = root.querySelector("#remove-variant");
+  const downloadButton = root.querySelector("#download-variant");
+  const fallbackDownload = root.querySelector("#download-variant-fallback");
+  const exportStatus = root.querySelector("#variant-export-status");
+  const jsonPreview = root.querySelector("#variant-json-preview");
+  const jsonText = root.querySelector("#variant-json-text");
   const status = root.querySelector("#variant-status");
   const saveStatus = root.querySelector("#variant-save-status");
   const retryButton = root.querySelector("#retry-variant");
 
-  let storage;
-  let entries = new Map();
-  let activeId = null;
+  const drafts = new Map();
+  let recoveries = new Map();
+  let active = null;
+  const { withStorage, persist, backUp } = createDraftStorage(openStorage, (draft) => {
+    if (active === draft) renderSaveState();
+  }, renderRecoveries);
 
   function withProject(json, action) {
-    const project = json === undefined ? VariantProject.from_reference() : VariantProject.open(json);
+    const project = VariantProject.open(json);
     try {
-      action?.(project);
+      action(project);
       return project.to_json();
     } finally {
       project.free();
     }
   }
 
+  function validateJson(json) {
+    if (typeof json !== "string") throw new Error("Záznam neobsahuje JSON projektu.");
+    VariantProject.open(json).free();
+  }
+
+  function validateRecord(record) {
+    if (!record) throw new Error("Záznam nebyl nalezen.");
+    if (!Number.isSafeInteger(record.revision) || record.revision < 1) {
+      throw new Error("Záznam má neplatnou revizi.");
+    }
+    validateJson(record.json);
+  }
+
   function renderSaveState() {
-    const entry = entries.get(activeId);
-    saveStatus.textContent = entry?.saveState ?? "";
-    retryButton.hidden = !entry?.failed;
+    saveStatus.textContent = active?.saveState ?? "";
+    retryButton.hidden = !active?.retry;
+    removeButton.disabled = !active?.base;
+  }
+
+  function renderFloors(json) {
+    const project = JSON.parse(json);
+    floors.replaceChildren(...project.floors.map((floor) => new Option(floor.name, floor.id)));
+    floors.value = project.active ?? project.floors[0]?.id ?? "";
   }
 
   function renderActive() {
-    const entry = entries.get(activeId);
     saved.replaceChildren(new Option("Vyberte variantu", ""));
-    for (const { record, name } of entries.values()) {
-      saved.add(new Option(name, record.id));
+    for (const draft of drafts.values()) {
+      saved.add(new Option(projectName(draft.json), draft.id));
     }
-    saved.value = activeId ?? "";
-    openButton.disabled = !saved.value || saved.value === activeId;
-    activePanel.hidden = !entry;
-    if (entry) {
-      const project = JSON.parse(entry.record.json);
-      nameInput.value = project.name;
-      floors.replaceChildren(...project.floors.map((floor) => new Option(floor.name, floor.id)));
-      floors.value = project.active ?? project.floors[0]?.id ?? "";
+    saved.value = active?.id ?? "";
+    openButton.disabled = !saved.value || saved.value === active?.id;
+    activePanel.hidden = !active;
+    exportStatus.textContent = "";
+    fallbackDownload.hidden = true;
+    jsonPreview.open = false;
+    jsonText.value = "";
+    if (active) {
+      nameInput.value = projectName(active.json);
+      renderFloors(active.json);
     }
     renderSaveState();
   }
 
-  function validateOpening(entry) {
-    if (!Number.isSafeInteger(entry.record.revision) || entry.record.revision < 1) {
-      throw new Error("Záznam má neplatnou revizi.");
+  function renderRecoveries() {
+    const selected = recoverySelect.value;
+    try {
+      recoveries = new Map(listRecoveries().map((entry) => [entry.key, entry]));
+      recoveryStatus.textContent = "";
+    } catch (error) {
+      recoveries = new Map();
+      recoveryStatus.textContent = `Lokální zálohy nelze načíst. ${error.message ?? error}`;
     }
-    withProject(entry.record.json);
+    recoverySelect.replaceChildren(new Option("Vyberte lokální zálohu", ""));
+    for (const { key, json } of recoveries.values()) {
+      recoverySelect.add(new Option(projectName(json), key));
+    }
+    recoverySelect.value = recoveries.has(selected) ? selected : "";
+    recoveryButton.disabled = !recoverySelect.value;
+    recoveryList.hidden = !recoveries.size;
   }
 
   async function changeVariant(action) {
@@ -83,115 +129,149 @@ export async function startProjects(root, VariantProject, openStorage) {
     }
   }
 
-  async function create(name, template) {
-    const json = withProject(template, (project) => project.rename(name));
-    const entry = entryFor({ id: crypto.randomUUID(), revision: 1, json });
-    await storage.create(entry.record);
-    entries.set(entry.record.id, entry);
-    activeId = entry.record.id;
+  async function open(id) {
+    const previous = drafts.get(id);
+    await previous.pending;
+    if (previous.conflict || previous.base?.json !== previous.json) {
+      active = previous;
+      return;
+    }
+    let record;
+    try {
+      record = await withStorage((storage) => storage.read(id));
+    } catch (error) {
+      validateRecord(previous.base);
+      active = previous;
+      status.textContent = `Databázi nelze načíst. Otevřela se poslední známá verze. ${error.message ?? error}`;
+      return;
+    }
+    validateRecord(record);
+    const result = await withStorage((storage) => storage.activate(record));
+    if (result.status === "conflict") throw new Error(conflictState);
+    active = variantDraft(id, record.json, record);
+    drafts.set(id, active);
   }
 
-  async function persist(entry) {
-    const { record } = entry;
-    entry.saveState = "Ukládám variantu…";
-    entry.failed = false;
-    renderSaveState();
-    try {
-      if (!await storage.save(record)) throw new Error("Revizi nelze zapsat.");
-      entry.saveState = "Uloženo v prohlížeči.";
-    } catch (error) {
-      entry.saveState = `Uložení selhalo. ${error.message ?? error}`;
-      entry.failed = true;
-    }
-    if (activeId === record.id && entries.get(record.id)?.record.revision === record.revision) {
-      renderSaveState();
-    }
+  async function create(json) {
+    validateJson(json);
+    active = variantDraft(crypto.randomUUID(), json);
+    drafts.set(active.id, active);
+    await persist(active);
   }
 
   function editActive(action) {
-    const current = entries.get(activeId);
     status.textContent = "";
     try {
-      const json = withProject(current.record.json, action);
-      if (json !== current.record.json) {
-        const revision = current.record.revision + 1;
-        if (!Number.isSafeInteger(revision)) throw new Error("Byl dosažen limit revizí varianty.");
-        const entry = entryFor({ id: activeId, revision, json });
-        entries.set(activeId, entry);
-        const option = Array.from(saved.options).find((option) => option.value === activeId);
-        option.textContent = entry.name;
-        void persist(entry);
+      const json = withProject(active.json, action);
+      if (json !== active.json) {
+        active.json = json;
+        if (jsonPreview.open) jsonText.value = json;
+        const option = Array.from(saved.options).find((option) => option.value === active.id);
+        option.textContent = projectName(json);
+        void persist(active);
       }
-      return true;
+      nameInput.value = projectName(active.json);
     } catch (error) {
-      const project = JSON.parse(current.record.json);
-      floors.value = project.active ?? project.floors[0]?.id ?? "";
+      renderFloors(active.json);
       status.textContent = `Úpravu nelze provést. ${error.message ?? error}`;
-      return false;
     }
   }
 
   try {
-    storage = await openStorage();
-    const initial = await storage.load();
-    entries = new Map(initial.variants.map((record) => [record.id, entryFor(record)]));
+    const initial = await withStorage((storage) => storage.load());
+    for (const record of initial.variants) {
+      if (typeof record.id === "string" && record.id) {
+        drafts.set(record.id, variantDraft(record.id, record.json, record));
+      }
+    }
     status.textContent = "";
     if (initial.activeId !== null) {
       try {
-        const entry = entries.get(initial.activeId);
-        if (!entry) throw new Error("Záznam nebyl nalezen.");
-        validateOpening(entry);
-        activeId = initial.activeId;
+        const draft = drafts.get(initial.activeId);
+        validateRecord(draft?.base);
+        active = draft;
       } catch (error) {
         status.textContent = `Poslední variantu nelze otevřít. ${error.message ?? error}`;
       }
     }
   } catch (error) {
-    status.textContent = `Úložiště zkušebních variant nelze otevřít. ${error.message ?? error}`;
-    return;
+    status.textContent = `Databázi zkušebních variant nelze otevřít. ${error.message ?? error}`;
   }
 
   renderActive();
+  renderRecoveries();
+  watchRecoveries(renderRecoveries);
   controls.disabled = false;
   saved.addEventListener("change", () => {
-    openButton.disabled = !saved.value || saved.value === activeId;
+    openButton.disabled = !saved.value || saved.value === active?.id;
   });
-  openButton.addEventListener("click", () => {
-    const id = saved.value;
-    void changeVariant(async () => {
-      validateOpening(entries.get(id));
-      if (!await storage.activate(id)) throw new Error("Záznam nebyl nalezen.");
-      activeId = id;
-    });
-  });
+  openButton.addEventListener("click", () => void changeVariant(() => open(saved.value)));
   createForm.addEventListener("submit", (event) => {
     event.preventDefault();
     void changeVariant(async () => {
-      await create(newName.value);
-      createForm.reset();
+      const project = VariantProject.from_reference();
+      try {
+        project.rename(newName.value);
+        await create(project.to_json());
+        createForm.reset();
+      } finally {
+        project.free();
+      }
     });
+  });
+  importFile.addEventListener("change", () => {
+    const file = importFile.files[0];
+    importFile.value = "";
+    if (file) void changeVariant(async () => create(await file.text()));
+  });
+  recoverySelect.addEventListener("change", () => {
+    recoveryButton.disabled = !recoverySelect.value;
+  });
+  recoveryButton.addEventListener("click", () => {
+    const recovery = recoveries.get(recoverySelect.value);
+    if (!recovery) return;
+    void changeVariant(() => create(recovery.json));
   });
   renameForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (editActive((project) => project.rename(nameInput.value))) {
-      nameInput.value = entries.get(activeId).name;
-    }
+    editActive((project) => project.rename(nameInput.value));
   });
-  floors.addEventListener("change", () => {
-    editActive((project) => project.select_floor(floors.value));
-  });
+  floors.addEventListener("change", () => editActive((project) => project.select_floor(floors.value)));
   duplicateButton.addEventListener("click", () => {
-    const entry = entries.get(activeId);
-    void changeVariant(() => create(`${entry.name} (kopie)`, entry.record.json));
+    void changeVariant(() => create(withProject(active.json, (project) => {
+      project.rename(`${projectName(active.json)} (kopie)`);
+    })));
   });
   removeButton.addEventListener("click", () => {
-    const id = activeId;
-    if (!window.confirm(`Odstranit variantu „${entries.get(id).name}“?`)) return;
+    const draft = active;
+    if (!window.confirm(`Odstranit variantu „${projectName(draft.json)}“?`)) return;
     void changeVariant(async () => {
-      await storage.remove(id);
-      entries.delete(id);
-      activeId = null;
+      await draft.pending;
+      const result = await withStorage((storage) => storage.remove(draft.base));
+      if (result.status === "conflict") {
+        draft.conflict = true;
+        backUp(draft, conflictState);
+        return;
+      }
+      drafts.delete(draft.id);
+      active = null;
     });
   });
-  retryButton.addEventListener("click", () => void persist(entries.get(activeId)));
+  jsonPreview.addEventListener("toggle", () => {
+    jsonText.value = jsonPreview.open ? active?.json ?? "" : "";
+  });
+  downloadButton.addEventListener("click", async () => {
+    const draft = active;
+    exportStatus.textContent = "";
+    try {
+      await saveVariantFile(draft.json, projectName(draft.json));
+    } catch (error) {
+      if (active !== draft) return;
+      exportStatus.textContent = `Soubor nelze uložit. ${error.message ?? error} JSON můžete zkopírovat.`;
+      fallbackDownload.hidden = false;
+      jsonPreview.open = true;
+    }
+  });
+  fallbackDownload.addEventListener("click", () => downloadVariant(active.json, projectName(active.json)));
+  retryButton.addEventListener("click", () => void persist(active));
 }

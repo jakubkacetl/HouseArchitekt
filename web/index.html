@@ -50,6 +50,16 @@
           <input id="new-variant-name" required>
           <button type="submit">Založit</button>
         </form>
+        <p><label for="import-variant">Otevřít JSON jako kopii</label>
+          <input type="file" id="import-variant" accept=".json,application/json"></p>
+        <div id="recovery-list" hidden>
+          <label for="saved-recovery">Lokální zálohy</label>
+          <div class="variant-actions">
+            <select id="saved-recovery"></select>
+            <button type="button" id="open-recovery" disabled>Obnovit jako kopii</button>
+          </div>
+        </div>
+        <p id="variant-recovery-status" role="status"></p>
       </fieldset>
       <fieldset id="active-variant" hidden>
         <legend>Otevřená varianta</legend>
@@ -62,10 +72,17 @@
           <label for="variant-floor">Podlaží</label>
           <select id="variant-floor"></select>
           <button type="button" id="duplicate-variant">Duplikovat</button>
+          <button type="button" id="download-variant">Stáhnout JSON</button>
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
         <button type="button" id="retry-variant" hidden>Zopakovat uložení</button>
+        <p id="variant-export-status" role="status"></p>
+        <button type="button" id="download-variant-fallback" hidden>Použít stažení v prohlížeči</button>
+        <details id="variant-json-preview">
+          <summary>Zobrazit JSON ke zkopírování</summary>
+          <textarea id="variant-json-text" aria-label="JSON otevřené varianty" rows="8" readonly></textarea>
+        </details>
       </fieldset>
     </section>
   </main>
