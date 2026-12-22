@@ -4,12 +4,12 @@ target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
-next_block: T07
-card: docs/rust/bloky/T07.yaml
+next_block: T08
+card: docs/rust/bloky/T08.yaml
 next_step: prepare
-next_task: T07-A
-next_action: Po zadání T07 určit společné chyby a upozornění a rozlišit poškozený soubor a nevyřešenou vazbu.
-accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b]
+next_task: T08-A
+next_action: Po zadání T08 spojit dosavadní načtení a kontrolu se zápisem JSON v1 a připravit obousměrné porovnání JS a Rustu na kopii.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -42,10 +42,10 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T06b
-  code_sha: b20c16c55ccc3f8db0fb951e5cdd0ea43061670a
-  evidence: docs/rust/protokoly/T06b.md
-  scope: Načtení sítí a příloh do pracovní kopie se zachováním pořadí, odkazů a neznámých hodnot u vlastníků.
+  block: T07
+  code_sha: 71e50df6b14f16a4add077486111af774f1618f9
+  evidence: docs/rust/protokoly/T07.md
+  scope: Kontrola importu v1, normalizace staré polohy překladu a zachování nevyřešených odkazů s upozorněním.
 work_in_progress:
   base_sha: null
   contract_revision: null
