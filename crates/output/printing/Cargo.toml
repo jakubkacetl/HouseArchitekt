@@ -1,0 +1,12 @@
+[package]
+name = "printing"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Převod rozměrů z projektu na papír pro tisk a export."
+
+[lints]
+workspace = true
+
+[dependencies]
+primitives = { path = "../../project/primitives" }

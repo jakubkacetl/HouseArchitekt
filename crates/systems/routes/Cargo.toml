@@ -1,0 +1,12 @@
+[package]
+name = "routes"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Společná geometrie tras pro všechny druhy instalací."
+
+[lints]
+workspace = true
+
+[dependencies]
+primitives = { path = "../../project/primitives" }

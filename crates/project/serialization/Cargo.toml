@@ -1,0 +1,12 @@
+[package]
+name = "serialization"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Převody hodnot mezi starším projektem v1 a modelem v milimetrech."
+
+[lints]
+workspace = true
+
+[dependencies]
+primitives = { path = "../primitives" }

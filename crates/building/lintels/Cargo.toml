@@ -1,0 +1,12 @@
+[package]
+name = "lintels"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Výpočet polohy a délky překladů podél zdi."
+
+[lints]
+workspace = true
+
+[dependencies]
+primitives = { path = "../../project/primitives" }

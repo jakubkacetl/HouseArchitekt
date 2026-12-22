@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/building/lintels",
+    "crates/output/printing",
+    "crates/project/primitives",
+    "crates/project/serialization",
+    "crates/systems/routes",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
