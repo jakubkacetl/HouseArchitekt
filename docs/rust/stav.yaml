@@ -4,12 +4,12 @@ target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
-next_block: T08
-card: docs/rust/bloky/T08.yaml
+next_block: T09
+card: docs/rust/bloky/T09.yaml
 next_step: prepare
-next_task: T08-A
-next_action: Po zadání T08 spojit dosavadní načtení a kontrolu se zápisem JSON v1 a připravit obousměrné porovnání JS a Rustu na kopii.
-accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07]
+next_task: T09-A
+next_action: Po zadání T09 připravit editor pro projekt, revize a historii a určit mapování dat v1 a návratové hodnoty.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -42,10 +42,10 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T07
-  code_sha: 71e50df6b14f16a4add077486111af774f1618f9
-  evidence: docs/rust/protokoly/T07.md
-  scope: Kontrola importu v1, normalizace staré polohy překladu a zachování nevyřešených odkazů s upozorněním.
+  block: T08
+  code_sha: 1ed7bbd2ef600bb3402b1a216f2ae90457d8cbc4
+  evidence: docs/rust/protokoly/T08.md
+  scope: Zápis JSON v1 a ověřený obousměrný přenos souborů s původním editorem v rozsahu K1 a K4.
 work_in_progress:
   base_sha: null
   contract_revision: null
