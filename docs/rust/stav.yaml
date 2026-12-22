@@ -4,12 +4,12 @@ target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
-next_block: T03a
-card: docs/rust/bloky/T03a.yaml
+next_block: T03b
+card: docs/rust/bloky/T03b.yaml
 next_step: prepare
-next_task: T03a-A
-next_action: Po zadání T03a porovnat aktuální větev s revizí 4e151ea207fa3794ae68211b813299d2eaed397c a určit jednoho pracovníka pro převzetí pěti knihoven.
-accepted_blocks: [T01, T02]
+next_task: T03b-A
+next_action: Po zadání T03b ověřit převzaté balíčky T03a a převzít geometrii referenčních překladů z T01.
+accepted_blocks: [T01, T02, T03a]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -42,10 +42,10 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T02
-  code_sha: d19850c9d8a9acbd667480cc5f75a8dcf61fd043
-  evidence: docs/rust/protokoly/T02.md
-  scope: Výchozí měření původního editoru v prohlížeči na A a umělých náhradách B a C. Fyzický tisk při 100 % zůstává UNVERIFIED.
+  block: T03a
+  code_sha: 1e3a5bfad1d2b6624706449f54433150bd8f5cc6
+  evidence: docs/rust/protokoly/T03a.md
+  scope: Pět převzatých knihoven se zamčenými závislostmi, sestavení pro Linux a wasm32, převody jednotek, výpočet překladu, trasy a měřítka.
 work_in_progress:
   base_sha: null
   contract_revision: null
