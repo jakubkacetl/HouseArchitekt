@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Náhled překladů · HouseArchitekt</title>
+  <link rel="stylesheet" href="./pilot/lintels.css">
+  <script type="module" src="./bootstrap.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Náhled překladů</h1>
+    <p>Dveře <code>door-1</code> v přízemí referenčního domu.</p>
+    <p id="startup-status" role="status">Načítám výpočet…</p>
+    <p id="editor-fallback" hidden><a href="../">Otevřít původní editor</a></p>
+    <noscript><p>Výpočet vyžaduje JavaScript. <a href="../">Otevřít původní editor</a></p></noscript>
+    <section id="lintels-pilot" aria-label="Výpočet překladů" hidden>
+      <form novalidate>
+        <label for="opening-width">Šířka dveří (mm)</label>
+        <input id="opening-width" type="number" step="any" required>
+        <label for="second-width">Šířka druhého překladu (mm)</label>
+        <input id="second-width" type="number" step="any" required>
+        <button type="submit">Přepočítat</button>
+      </form>
+      <p id="calculation-error" role="alert"></p>
+      <table aria-label="Poslední platný výsledek" aria-live="polite">
+        <thead>
+          <tr><th scope="col">Překlad</th><th scope="col">Rozsah (mm)</th><th scope="col">Délka (mm)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">lintel-1</th><td id="first-span"></td><td id="first-length"></td></tr>
+          <tr><th scope="row">lintel-2</th><td id="second-span"></td><td id="second-length"></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

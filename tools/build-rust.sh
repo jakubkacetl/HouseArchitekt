@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+if [[ "$(wasm-bindgen --version)" != "wasm-bindgen 0.2.100" ]]; then
+    printf '%s\n' 'Vyžaduje se wasm-bindgen-cli 0.2.100 (postup je v tools/README.md).' >&2
+    exit 1
+fi
+
+build_dir="$(mktemp -d)"
+trap 'rm -rf -- "$build_dir"' EXIT
+
+cargo build --locked --release --package browser --target wasm32-unknown-unknown \
+    --target-dir "$build_dir/target"
+wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
+    "$build_dir/target/wasm32-unknown-unknown/release/browser.wasm"
+
+mkdir -p dist/rust/{wasm,pilot}
+cp -- web/index.html web/bootstrap.js dist/rust/
+cp -- web/pilot/lintels.js web/pilot/lintels.css dist/rust/pilot/
+cp -- "$build_dir/wasm/browser.js" "$build_dir/wasm/browser_bg.wasm" dist/rust/wasm/

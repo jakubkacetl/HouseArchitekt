@@ -1,6 +1,19 @@
-# Ruční místní spuštění
+# Místní sestavení a spuštění
 
-Stávající editor spustíš z kořene repozitáře běžným HTTP serverem z Pythonu 3. Použij příkaz pro svůj systém.
+## Sestavení náhledu Rustu
+
+Z kořene repozitáře použij Bash a Rust spravovaný přes rustup. Verzi Rustu a cíl WebAssembly určuje [rust-toolchain.toml](../rust-toolchain.toml). Jednorázově nainstaluj nástroj ve verzi odpovídající závislosti v Cargo.
+
+```sh
+cargo install --locked wasm-bindgen-cli --version 0.2.100
+./tools/build-rust.sh
+```
+
+Spustitelný náhled vznikne v `dist/rust/`. Pro prohlédnutí sestavení uloženého v Gitu stačí místní server.
+
+## Spuštění místního serveru
+
+Z kořene repozitáře použij běžný HTTP server z Pythonu 3.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
@@ -12,6 +25,6 @@ Na Windows použij spouštěč Pythonu.
 py -3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Otevři [stávající editor](http://127.0.0.1:8000/). [Náhled Rustu](http://127.0.0.1:8000/rust/) bude dostupný, až vznikne první místní sestavení v `dist/rust/`. Pro porovnání verzí otevři každou v samostatném profilu prohlížeče. V náhledu pracuj s kopií projektu. Server poslouchá jen místně a spuštěním se nic nenasazuje. Ukončíš ho klávesami Ctrl+C.
+Otevři [náhled Rustu](http://127.0.0.1:8000/rust/) nebo [původní editor](http://127.0.0.1:8000/). Náhled vypočítá překlady z rozměrů referenčních dveří `door-1` a změny drží v otevřené stránce. Pro kontrolu výpadku zablokuj v síťových nástrojích prohlížeče požadavek na `/rust/wasm/browser_bg.wasm` a náhled znovu načti. Stránka zobrazí odkaz na původní editor. Místní server ukončíš klávesami Ctrl+C.
 
-Přepis teprve začne. První běh popisuje [T02](../docs/rust/bloky/T02.yaml), postup a obnovení práce uvádí [START](../docs/rust/START.md). Pro obyčejné místní spuštění platí [technická dokumentace](../docs/technicka-dokumentace.md).
+Postup migrace a obnovení práce uvádí [START](../docs/rust/START.md). Další postupy pro původní editor jsou v [technické dokumentaci](../docs/technicka-dokumentace.md).
