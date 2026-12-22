@@ -1,6 +1,8 @@
 //! Načtení projektu v1 do pracovní kopie v paměti.
 
+pub mod assets;
 pub mod building;
+pub mod networks;
 mod project;
 
 use super::{
@@ -67,7 +69,7 @@ impl From<serde_json::Error> for DecodeError {
     }
 }
 
-/// Ověří verzi obálky a vytvoří samostatnou pracovní kopii se stavbou v mm.
+/// Ověří verzi obálky a vytvoří samostatnou pracovní kopii projektu.
 pub fn from_json(json: &str) -> Result<WorkingProject, DecodeError> {
     let envelope: Envelope = serde_json::from_str(json)?;
     if envelope.version != 1 {

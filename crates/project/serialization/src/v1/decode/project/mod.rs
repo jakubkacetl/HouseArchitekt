@@ -1,17 +1,20 @@
 use super::{
+    assets,
     building::{
-        Beam, CeilingGrid, Chimney, Dimension, Fence, Layer, Outdoor, RoomLabel, Stair, Wall,
+        Beam, CeilingGrid, Chimney, Dimension, Fence, Layer, Outdoor, Point, RoomLabel, Stair, Wall,
     },
-    length, list, optional, optional_list, schema, DecodeError, Owner,
+    length, list, networks, optional, optional_list, schema, DecodeError, Owner,
 };
 use primitives::Mm;
 use schema::{Field, Id};
 
-/// Vstupní schéma v jednotkách JSON a z něj jednou odvozené rozměry stavby.
+/// Vstupní schéma v jednotkách JSON a odvozené rozměry v milimetrech.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorkingProject {
     source: schema::Project,
     building: Building,
+    networks: Vec<networks::Floor>,
+    underlay_origins: Vec<Field<Point>>,
 }
 
 impl WorkingProject {
@@ -20,7 +23,14 @@ impl WorkingProject {
             foundation: optional(&source.foundation, Foundation::from_source)?,
             floors: list(&source.floors, Floor::from_source)?,
         };
-        Ok(Self { source, building })
+        let networks = list(&source.floors, networks::Floor::from_source)?;
+        let underlay_origins = list(&source.floors, assets::underlay_origin)?;
+        Ok(Self {
+            source,
+            building,
+            networks,
+            underlay_origins,
+        })
     }
 
     /// Úplný zdroj v1 s přílohami, instalacemi a neznámými poli u vlastníků.
@@ -31,6 +41,16 @@ impl WorkingProject {
     /// Stavební rozměry v mm. Prvky sdílejí ID a pořadí se stejnými seznamy ve zdroji.
     pub fn building(&self) -> &Building {
         &self.building
+    }
+
+    /// Instalace v pořadí podle podlaží a seznamů ve zdroji.
+    pub fn networks(&self) -> &[networks::Floor] {
+        &self.networks
+    }
+
+    /// Podklady a fotografie vypůjčené ze zdroje, s počátkem podkladu v mm.
+    pub fn assets(&self) -> assets::Assets<'_> {
+        assets::Assets::new(&self.source.floors, &self.underlay_origins)
     }
 }
 
