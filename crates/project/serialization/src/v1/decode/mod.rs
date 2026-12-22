@@ -81,9 +81,20 @@ pub fn from_json(json: &str) -> Result<WorkingProject, DecodeError> {
         return Err(DecodeError::UnsupportedVersion(envelope.version));
     }
 
-    let mut source = serde_json::from_str::<schema::Project>(json)?;
+    from_source(serde_json::from_str::<schema::Project>(json)?, true)
+}
+
+pub(super) fn from_source(
+    mut source: schema::Project,
+    normalize_legacy: bool,
+) -> Result<WorkingProject, DecodeError> {
+    if source.version != 1 {
+        return Err(DecodeError::UnsupportedVersion(source.version));
+    }
     let warnings = validate::project(&source).map_err(DecodeError::Validation)?;
-    legacy::normalize(&mut source);
+    if normalize_legacy {
+        legacy::normalize(&mut source);
+    }
     WorkingProject::from_source(source, warnings)
 }
 

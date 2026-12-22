@@ -4,6 +4,7 @@ members = [
     "crates/browser",
     "crates/building/lintels",
     "crates/output/printing",
+    "crates/project/editor",
     "crates/project/primitives",
     "crates/project/serialization",
     "crates/systems/routes",

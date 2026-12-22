@@ -4,6 +4,7 @@ pub mod decode;
 pub mod encode;
 pub mod fields;
 mod legacy;
+pub mod mapping;
 pub mod schema;
 mod units;
 mod validate;
