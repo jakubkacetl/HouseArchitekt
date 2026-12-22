@@ -6,6 +6,7 @@ mod routes;
 use super::{
     building::Point, optional, optional_length, optional_list, schema, DecodeError, Owner,
 };
+use crate::v1::validate::{installation_shape, InstallationShape, ValidationError};
 use primitives::Mm;
 use schema::{Field, Id};
 
@@ -43,23 +44,22 @@ pub enum Geometry {
 
 impl Installation {
     fn from_source(source: &schema::Installation) -> Result<Self, DecodeError> {
-        let geometry = match (source.system.as_str(), source.kind.as_str()) {
-            ("underfloor", "zone") => Geometry::HeatingArea(HeatingArea::from_source(source)?),
-            ("drain", "sewer") => Geometry::Route(Route::from_source(source, Owner::DrainRoute)?),
-            ("electricity", "cable" | "dataCable" | "ledStrip")
-            | ("water", "cold" | "hot" | "circulation")
-            | ("gas", "gasPipe")
-            | ("radiator", "supply" | "return")
-            | ("underfloor", "feed" | "return") => {
-                Geometry::Route(Route::from_source(source, Owner::Route)?)
+        let geometry = match installation_shape(source) {
+            Some(InstallationShape::HeatingArea) => {
+                Geometry::HeatingArea(HeatingArea::from_source(source)?)
             }
-            ("radiator", "radiator") => {
-                Geometry::Device(Device::from_source(source, Owner::Radiator)?)
+            Some(InstallationShape::Route(owner)) => {
+                Geometry::Route(Route::from_source(source, owner)?)
             }
-            ("electricity", "socketGroup") => {
-                Geometry::Device(Device::from_source(source, Owner::SocketGroup)?)
+            Some(InstallationShape::Device(owner)) => {
+                Geometry::Device(Device::from_source(source, owner)?)
             }
-            _ => Geometry::Device(Device::from_source(source, Owner::Device)?),
+            None => {
+                return Err(DecodeError::Validation(ValidationError::InvalidField {
+                    object: source.id.clone(),
+                    field: "type",
+                }));
+            }
         };
         Ok(Self {
             id: source.id.clone(),

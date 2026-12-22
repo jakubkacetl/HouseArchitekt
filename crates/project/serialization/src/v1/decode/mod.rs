@@ -7,18 +7,20 @@ mod project;
 
 use super::{
     fields::{unit, Owner, Unit},
-    schema,
+    legacy, schema, validate,
 };
 use primitives::Mm;
 use serde::Deserialize;
 use std::{error::Error, fmt};
 
 pub use project::{Building, Floor, Foundation, WorkingProject};
+pub use validate::{LinkEnd, UnresolvedLinkReason, ValidationError, Warning};
 
 #[derive(Debug)]
 pub enum DecodeError {
     Json(serde_json::Error),
     UnsupportedVersion(u32),
+    Validation(ValidationError),
     MissingLengthUnit {
         owner: Owner,
         field: &'static str,
@@ -37,6 +39,7 @@ impl fmt::Display for DecodeError {
             Self::UnsupportedVersion(version) => {
                 write!(formatter, "Verze projektu {version} není podporována.")
             }
+            Self::Validation(error) => error.fmt(formatter),
             Self::MissingLengthUnit { owner, field } => {
                 write!(formatter, "Chybí jednotka délky pro {owner:?}.{field}.")
             }
@@ -58,6 +61,7 @@ impl Error for DecodeError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Json(error) => Some(error),
+            Self::Validation(error) => Some(error),
             _ => None,
         }
     }
@@ -71,13 +75,16 @@ impl From<serde_json::Error> for DecodeError {
 
 /// Ověří verzi obálky a vytvoří samostatnou pracovní kopii projektu.
 pub fn from_json(json: &str) -> Result<WorkingProject, DecodeError> {
+    validate::file_size(json.len()).map_err(DecodeError::Validation)?;
     let envelope: Envelope = serde_json::from_str(json)?;
     if envelope.version != 1 {
         return Err(DecodeError::UnsupportedVersion(envelope.version));
     }
 
-    let source = serde_json::from_str::<schema::Project>(json)?;
-    WorkingProject::from_source(source)
+    let mut source = serde_json::from_str::<schema::Project>(json)?;
+    let warnings = validate::project(&source).map_err(DecodeError::Validation)?;
+    legacy::normalize(&mut source);
+    WorkingProject::from_source(source, warnings)
 }
 
 #[derive(Deserialize)]

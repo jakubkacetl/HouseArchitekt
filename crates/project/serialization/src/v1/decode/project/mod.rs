@@ -3,7 +3,7 @@ use super::{
     building::{
         Beam, CeilingGrid, Chimney, Dimension, Fence, Layer, Outdoor, Point, RoomLabel, Stair, Wall,
     },
-    length, list, networks, optional, optional_list, schema, DecodeError, Owner,
+    length, list, networks, optional, optional_list, schema, DecodeError, Owner, Warning,
 };
 use primitives::Mm;
 use schema::{Field, Id};
@@ -15,10 +15,14 @@ pub struct WorkingProject {
     building: Building,
     networks: Vec<networks::Floor>,
     underlay_origins: Vec<Field<Point>>,
+    warnings: Vec<Warning>,
 }
 
 impl WorkingProject {
-    pub(super) fn from_source(source: schema::Project) -> Result<Self, DecodeError> {
+    pub(super) fn from_source(
+        source: schema::Project,
+        warnings: Vec<Warning>,
+    ) -> Result<Self, DecodeError> {
         let building = Building {
             foundation: optional(&source.foundation, Foundation::from_source)?,
             floors: list(&source.floors, Floor::from_source)?,
@@ -30,6 +34,7 @@ impl WorkingProject {
             building,
             networks,
             underlay_origins,
+            warnings,
         })
     }
 
@@ -51,6 +56,16 @@ impl WorkingProject {
     /// Podklady a fotografie vypůjčené ze zdroje, s počátkem podkladu v mm.
     pub fn assets(&self) -> assets::Assets<'_> {
         assets::Assets::new(&self.source.floors, &self.underlay_origins)
+    }
+
+    pub fn warnings(&self) -> &[Warning] {
+        &self.warnings
+    }
+
+    pub fn reports_incomplete(&self) -> bool {
+        self.warnings
+            .iter()
+            .any(|warning| matches!(warning, Warning::UnresolvedRouteLink { .. }))
     }
 }
 
