@@ -4,12 +4,12 @@ target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
-next_block: T10a
-card: docs/rust/bloky/T10a.yaml
+next_block: T10b
+card: docs/rust/bloky/T10b.yaml
 next_step: prepare
-next_task: T10a-A
-next_action: Po zadání T10a připravit oddělené ukládání zkušební varianty ve vlastní databázi, s vlastními klíči a v čistém profilu.
-accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09]
+next_task: T10b-A
+next_action: Po zadání T10b připravit dvě karty stejného zkušebního profilu se sdílenou zkušební databází. Pro původní projekty použít jiný profil.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -42,10 +42,10 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T09
-  code_sha: 8bb8d834c43549544ee67bc9d2599073be2a71f3
-  evidence: docs/rust/protokoly/T09.md
-  scope: Model gest, revizí a historie s ruční kontrolou K2 a K3 v rozsahu T09.
+  block: T10a
+  code_sha: 2fd2551737d517595a52c139d27ee00c7e5c09b5
+  evidence: docs/rust/protokoly/T10a.md
+  scope: Samostatná databáze zkušebních variant s ruční kontrolou K5 v rozsahu T10a.
 work_in_progress:
   base_sha: null
   contract_revision: null
