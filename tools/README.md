@@ -25,6 +25,6 @@ Na Windows použij spouštěč Pythonu.
 py -3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Otevři [náhled Rustu](http://127.0.0.1:8000/rust/) nebo [původní editor](http://127.0.0.1:8000/). Náhled vypočítá překlady z rozměrů referenčních dveří `door-1` a změny drží v otevřené stránce. Pro kontrolu výpadku zablokuj v síťových nástrojích prohlížeče požadavek na `/rust/wasm/browser_bg.wasm` a náhled znovu načti. Stránka zobrazí odkaz na původní editor. Místní server ukončíš klávesami Ctrl+C.
+Otevři [vstup Rustu](http://127.0.0.1:8000/rust/) nebo [původní editor](http://127.0.0.1:8000/). Náhled vypočítá překlady z rozměrů referenčních dveří `door-1` a přepočty drží v otevřené stránce. Dole v části **Zkušební varianty** založ projekt z referenčního domu. Jméno a podlaží se uloží společně s projektem do databáze `HouseArchitektRust`. Po obnovení stránky se otevře poslední aktivní varianta. Pro kontrolu výpadku zablokuj v síťových nástrojích prohlížeče požadavek na `/rust/wasm/browser_bg.wasm` a náhled znovu načti. Stránka zobrazí odkaz na původní editor. Místní server ukončíš klávesami Ctrl+C.
 
 Postup migrace a obnovení práce uvádí [START](../docs/rust/START.md). Další postupy pro původní editor jsou v [technické dokumentaci](../docs/technicka-dokumentace.md).

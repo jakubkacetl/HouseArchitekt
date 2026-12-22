@@ -1,0 +1,64 @@
+#projects {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #c9d4db;
+}
+
+#projects h2 {
+  margin: 0 0 0.5rem;
+}
+
+#projects fieldset {
+  margin: 1rem 0;
+  min-inline-size: 0;
+  padding: 1rem;
+  border: 1px solid #c9d4db;
+  border-radius: 0.35rem;
+}
+
+#projects legend {
+  font-weight: 600;
+}
+
+#projects form {
+  margin: 1rem 0 0;
+}
+
+#active-variant form {
+  margin: 0 0 0.75rem;
+}
+
+#projects select {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  font: inherit;
+  color: inherit;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #657786;
+  border-radius: 0.25rem;
+  background: white;
+}
+
+.variant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#projects button:disabled,
+#projects fieldset:disabled button {
+  opacity: 0.55;
+  cursor: default;
+}
+
+#remove-variant {
+  color: #9c2c22;
+  background: white;
+  border-color: #9c2c22;
+}
+
+#variant-status:empty,
+#variant-save-status:empty {
+  display: none;
+}
