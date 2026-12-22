@@ -3,10 +3,12 @@ name = "serialization"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
-description = "Převody hodnot mezi starším projektem v1 a modelem v milimetrech."
+description = "Přenosové typy projektu v1 a převody jeho jednotek."
 
 [lints]
 workspace = true
 
 [dependencies]
 primitives = { path = "../primitives" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision", "float_roundtrip"] }
