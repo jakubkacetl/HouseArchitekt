@@ -4,12 +4,12 @@ target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
-next_block: T03b
-card: docs/rust/bloky/T03b.yaml
+next_block: T04
+card: docs/rust/bloky/T04.yaml
 next_step: prepare
-next_task: T03b-A
-next_action: Po zadání T03b ověřit převzaté balíčky T03a a převzít geometrii referenčních překladů z T01.
-accepted_blocks: [T01, T02, T03a]
+next_task: T04-A
+next_action: Po zadání T04 dohodnout rozhraní browser a lintels, chybové stavy a vstupní hodnoty. Určit jednoho pracovníka pro přípravu vazeb a sestavení.
+accepted_blocks: [T01, T02, T03a, T03b]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -42,10 +42,10 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T03a
-  code_sha: 1e3a5bfad1d2b6624706449f54433150bd8f5cc6
-  evidence: docs/rust/protokoly/T03a.md
-  scope: Pět převzatých knihoven se zamčenými závislostmi, sestavení pro Linux a wasm32, převody jednotek, výpočet překladu, trasy a měřítka.
+  block: T03b
+  code_sha: ccd69512666e1e4997934c4dac94b2333aed0b57
+  evidence: docs/rust/protokoly/T03b.md
+  scope: Rozsah, délka a přesahy obou překladů při rozšíření dveří door-1 se zachováním ID, vazby a příčného odsazení.
 work_in_progress:
   base_sha: null
   contract_revision: null
