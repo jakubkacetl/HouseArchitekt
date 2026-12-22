@@ -1,5 +1,31 @@
 use primitives::Mm;
 
+/// Jeden díl překladu. Uložení na začátku a konci se určuje pro každý díl zvlášť.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LintelPart<'id> {
+    pub id: &'id str,
+    pub opening_id: &'id str,
+    /// Odsazení od osy zdi napříč její tloušťkou.
+    pub transverse_offset: Mm,
+    pub bearing_start: Mm,
+    pub bearing_end: Mm,
+}
+
+impl<'id> LintelPart<'id> {
+    /// Geometrii otvoru určeného `opening_id` předává volající.
+    pub fn span(self, center: Mm, opening_width: Mm) -> Result<LintelPartSpan<'id>, SpanError> {
+        let span = lintel_span(center, opening_width, self.bearing_start, self.bearing_end)?;
+        Ok(LintelPartSpan { part: self, span })
+    }
+}
+
+/// Odvozený rozsah spolu s dílem a jeho vazbou na otvor.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LintelPartSpan<'id> {
+    pub part: LintelPart<'id>,
+    pub span: LintelSpan,
+}
+
 /// Odvozená poloha podél osy zdi. Stejné údaje čtou půdorys, model i výkaz.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LintelSpan {
