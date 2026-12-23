@@ -7,11 +7,11 @@ status: PAUSED
 next_block: T11
 card: docs/rust/bloky/T11.yaml
 next_step: work
-next_task: T11-A
-next_action: Dokončit T11-A napojením formuláře na jedinou skutečnou variantu a Editor; navázat na T11-v1 a zdrojový commit f25167390c321401db8115512859a024ce54f0a7. K2/K3 dosud neověřeny.
+next_task: T11-B
+next_action: Dokončit půdorys a náhled podle potvrzené revize a gesta T11-v1 ze zdrojového commitu 062d52f60e48009b69762e04901efe7d7e98a036; poté ručně ověřit úplné K2/K3 na společném sestavení.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b]
-accepted_tasks: []
-active_tasks: [T11-A]
+accepted_tasks: [T11-A]
+active_tasks: []
 blocker: null
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
@@ -29,7 +29,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: Skutečná zbývající kapacita není dostupná; po omezené přípravě uložen checkpoint.
+  pause_reason: T11-A přijato, zbývající kapacitu nelze znovu změřit; checkpoint před T11-B.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -49,9 +49,9 @@ last_accepted:
 work_in_progress:
   base_sha: 2a78b053564b1588ebdfb073d796e429031ae85e
   contract_revision: T11-v1
-  artifacts: [f25167390c321401db8115512859a024ce54f0a7]
-  checks: [cargo-check-locked-PASS, K2-UNVERIFIED, K3-UNVERIFIED]
-  issues: [T11-A-formular-a-Editor-nezapojeny, T11-B-pudorys-a-nahled-nezapojeny]
+  artifacts: [f25167390c321401db8115512859a024ce54f0a7, 062d52f60e48009b69762e04901efe7d7e98a036]
+  checks: [cargo-check-locked-PASS, wasm-build-PASS, K2-formular-PASS, K3-formular-PASS, K2-uplne-UNVERIFIED, K3-tazeni-UNVERIFIED]
+  issues: [T11-B-pudorys-a-nahled-nezapojeny, K2-K3-uplne-neovereny]
   protocol: docs/rust/protokoly/T11.md
 candidate:
   source_block: T36b
