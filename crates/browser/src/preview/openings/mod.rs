@@ -9,7 +9,7 @@ pub fn scene_json(project: &WorkingProject, selected: &Selection) -> Result<Stri
 
 /// Dvojice 3D geometrie a řezu pochází z jediné revize projektu.
 pub fn local_scene_json(project: &WorkingProject, selected: &Selection) -> Result<String, String> {
-    let scene = views::openings::local_scene(project, selected)
-        .map_err(|error| error.to_string())?;
+    let scene =
+        views::openings::local_scene(project, selected).map_err(|error| error.to_string())?;
     serde_json::to_string(&scene).map_err(|error| error.to_string())
 }
