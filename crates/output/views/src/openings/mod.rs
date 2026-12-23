@@ -203,8 +203,8 @@ pub fn local_scene(
             id: part.id.clone(),
             x_min_mm: part.start_mm,
             x_max_mm: part.end_mm,
-            y_min_mm: part.transverse_mm,
-            y_max_mm: part.transverse_mm + part.width_mm,
+            y_min_mm: part.transverse_mm - part.width_mm / 2.0,
+            y_max_mm: part.transverse_mm + part.width_mm / 2.0,
             z_min_mm: part.bottom_mm,
             z_max_mm: part.bottom_mm + part.height_mm,
         })
