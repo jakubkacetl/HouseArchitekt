@@ -8,7 +8,7 @@ next_block: T12
 card: docs/rust/bloky/T12.yaml
 next_step: work
 next_task: T12-A
-next_action: Navázat na T12-A local-v2, po ověření kapacity doplnit wasm-bindgen-cli 0.2.100 a zobrazit místní 3D a řez ve webu /rust/.
+next_action: Navázat na T12-A local-v3, po ověření kapacity doplnit wasm-bindgen-cli 0.2.100, sestavit dist/rust/ a ověřit místní 3D a řez přes /rust/.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11]
 accepted_tasks: []
 active_tasks: []
@@ -29,7 +29,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: Malý obnovitelný integrační díl T12-A po úspěšném nativním a WASM cargo check; aktuální telemetrie nezjištěna.
+  pause_reason: Malý obnovitelný UI díl T12-A po cílené syntaktické a Cargo kontrole; aktuální telemetrie nezjištěna.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -47,11 +47,11 @@ last_accepted:
   evidence: docs/rust/protokoly/T11.md
   scope: Úprava dveří; T11-A a T11-B přijaty, K2 a K3 PASS pro formulář a půdorys na jednom sestavení.
 work_in_progress:
-  base_sha: f23785c2ed01ed4f61da682c1b84a34af85a535f
-  contract_revision: T12-A-local-v2
+  base_sha: 8b064b078abdce37dfc1b5c37d8eb98023394871
+  contract_revision: T12-A-local-v3
   artifacts: [docs/rust/protokoly/T12.md]
-  checks: [cargo fmt --all -- --check PASS, cargo check --locked -p views -p browser PASS, cargo check --locked -p browser --target wasm32-unknown-unknown PASS]
-  issues: [3D a řez zatím nejsou zobrazené ve webu; wasm-bindgen-cli v prostředí chybí.]
+  checks: [node --check openings.js/local.js PASS, bash -n tools/build-rust.sh PASS, git diff --check PASS]
+  issues: [Zdrojové UI čeká na sestavení a ruční ověření přes /rust/; wasm-bindgen-cli v prostředí chybí., Lokální 3D kvádry mají dosud příčnou souřadnici od kraje místo od středu dílu; opravit při dalším Rust kroku.]
   protocol: docs/rust/protokoly/T12.md
 candidate:
   source_block: T36b
