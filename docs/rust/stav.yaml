@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 next_block: T12
 card: docs/rust/bloky/T12.yaml
-next_step: prepare
+next_step: work
 next_task: T12-A
-next_action: Připravit T12 podle karty a ověřit propojení T09, T10a, T10b a T11; T12 v této relaci nespouštěn.
+next_action: Navázat na přípravu T12 v protokolu; uskutečnit T12-A pro místní 3D náhled a řez, pak předepsané kontroly a novou nezávislou instanci T12-Q.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11]
 accepted_tasks: []
 active_tasks: []
@@ -29,7 +29,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: null
+  pause_reason: Úzký přípravný krok při známé nízké pětihodinové rezervě; aktuální telemetrie nezjištěna.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -47,12 +47,12 @@ last_accepted:
   evidence: docs/rust/protokoly/T11.md
   scope: Úprava dveří; T11-A a T11-B přijaty, K2 a K3 PASS pro formulář a půdorys na jednom sestavení.
 work_in_progress:
-  base_sha: null
-  contract_revision: null
-  artifacts: []
+  base_sha: b78cd6973b24cd1cd17954c9ce465d9d8d2a39d7
+  contract_revision: T12-prep-v1
+  artifacts: [docs/rust/protokoly/T12.md]
   checks: []
   issues: []
-  protocol: null
+  protocol: docs/rust/protokoly/T12.md
 candidate:
   source_block: T36b
   code_sha: null
