@@ -203,6 +203,8 @@ name = "views"
 version = "0.1.0"
 dependencies = [
  "architecture",
+ "serde",
+ "serialization",
 ]
 
 [[package]]

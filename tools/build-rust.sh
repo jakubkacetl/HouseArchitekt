@@ -24,4 +24,5 @@ cp -- crates/browser/src/storage/recovery/variants.js dist/rust/storage/recovery
 cp -- crates/browser/src/storage/projects/drafts.js dist/rust/storage/
 cp -- web/ui/projects/projects.js web/ui/projects/projects.css dist/rust/ui/projects/
 cp -- web/ui/openings/openings.js web/ui/openings/openings.css dist/rust/ui/openings/
+cp -- web/ui/openings/plan.js dist/rust/ui/openings/
 cp -- "$build_dir/wasm/browser.js" "$build_dir/wasm/browser_bg.wasm" dist/rust/wasm/

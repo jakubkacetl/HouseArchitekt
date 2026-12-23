@@ -9,3 +9,5 @@ workspace = true
 
 [dependencies]
 architecture = { path = "../../building/architecture" }
+serialization = { path = "../../project/serialization" }
+serde = { version = "1", features = ["derive"] }

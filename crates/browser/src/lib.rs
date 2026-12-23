@@ -1,6 +1,7 @@
 //! Rozhraní HouseArchitektu pro WebAssembly.
 
 mod pilot;
+mod preview;
 mod storage;
 mod tools;
 

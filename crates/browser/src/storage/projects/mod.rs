@@ -1,5 +1,6 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
+use crate::preview;
 use crate::tools::openings;
 use architecture::openings::resize;
 use editor::{Commit, Editor, Gesture};
@@ -59,6 +60,28 @@ impl VariantProject {
     ) -> Result<String, String> {
         let selection = openings::selection(floor_id, wall_id, opening_id);
         openings::snapshot_json(self.editor.project(), &selection)
+    }
+
+    pub fn opening_plan(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+    ) -> Result<String, String> {
+        let selection = openings::selection(floor_id, wall_id, opening_id);
+        preview::openings::scene_json(self.editor.project(), &selection)
+    }
+
+    pub fn preview_opening_plan(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+    ) -> Result<String, String> {
+        let selection = openings::selection(floor_id, wall_id, opening_id);
+        let gesture = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
+        let project = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        preview::openings::scene_json(project, &selection)
     }
 
     pub fn begin_opening_preview(&mut self) -> bool {

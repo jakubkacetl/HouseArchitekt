@@ -32,6 +32,7 @@ pub struct Snapshot {
     pub selection: Selection,
     pub center_mm: f64,
     pub width_mm: f64,
+    pub legacy_position: bool,
     pub parts: Vec<Part>,
     pub coupling_notes: std::collections::BTreeMap<String, String>,
     pub rod_counts: std::collections::BTreeMap<String, u32>,
@@ -111,6 +112,10 @@ pub fn apply(
     if opening.kind != "door" {
         return Err(Error::NotDoor);
     }
+    if matches!(&opening.lintels, Field::Value(parts) if parts.iter().any(|part| !matches!(part.position, Field::Missing)))
+    {
+        return Err(Error::LegacyPosition);
+    }
     match change {
         Change::OpeningWidthMm(value) => opening.width = positive_m(value)?,
         Change::LintelHeightMm(id, value) => part_mut(opening, &id)?.height = positive_m(value)?,
@@ -162,28 +167,40 @@ fn snapshot_source(source: &schema::Project, selection: &Selection) -> Result<Sn
         _ => floor.height,
     } * 1000.0;
     let mut parts = Vec::new();
+    let mut legacy_position = false;
     if let Field::Value(lintels) = &opening.lintels {
         for lintel in lintels {
-            if !matches!(lintel.position, Field::Missing) {
-                return Err(Error::LegacyPosition);
-            }
-            let span = lintel_span(
-                center,
-                width,
-                required(&lintel.bearing_start)?,
-                required(&lintel.bearing_end)?,
-            )
-            .map_err(|_| Error::InvalidGeometry)?;
+            let (start_mm, end_mm, length_mm, bottom_mm) =
+                if let Field::Value(position) = &lintel.position {
+                    legacy_position = true;
+                    let start = mm(position.start)?.value();
+                    let length = mm(position.length)?.value();
+                    (start, start + length, length, mm(position.bottom)?.value())
+                } else {
+                    let span = lintel_span(
+                        center,
+                        width,
+                        required(&lintel.bearing_start)?,
+                        required(&lintel.bearing_end)?,
+                    )
+                    .map_err(|_| Error::InvalidGeometry)?;
+                    (
+                        span.start().value(),
+                        span.end().value(),
+                        span.length().value(),
+                        mm(opening.sill)?.value()
+                            + mm(opening.height)?.value()
+                            + optional(&lintel.bottom_offset)?.value(),
+                    )
+                };
             let width_mm = mm(lintel.width)?.value();
             let height_mm = mm(lintel.height)?.value();
             if width_mm <= 0.0 || height_mm <= 0.0 {
                 return Err(Error::InvalidMeasure);
             }
-            let bottom_mm = mm(opening.sill)?.value()
-                + mm(opening.height)?.value()
-                + optional(&lintel.bottom_offset)?.value();
-            if span.start().value() < 0.0
-                || span.end().value() > wall_length
+            if start_mm < 0.0
+                || end_mm > wall_length
+                || length_mm <= 0.0
                 || bottom_mm < 0.0
                 || bottom_mm + height_mm > wall_height
             {
@@ -192,9 +209,9 @@ fn snapshot_source(source: &schema::Project, selection: &Selection) -> Result<Sn
             parts.push(Part {
                 id: lintel.id.clone(),
                 opening_id: opening.id.clone(),
-                start_mm: span.start().value(),
-                end_mm: span.end().value(),
-                length_mm: span.length().value(),
+                start_mm,
+                end_mm,
+                length_mm,
                 width_mm,
                 height_mm,
                 transverse_mm: mm(lintel.transverse)?.value(),
@@ -232,6 +249,7 @@ fn snapshot_source(source: &schema::Project, selection: &Selection) -> Result<Sn
         selection: selection.clone(),
         center_mm: center.value(),
         width_mm: width.value(),
+        legacy_position,
         parts,
         coupling_notes: if let Field::Value(notes) = &opening.lintel_coupling_notes {
             notes.clone()
