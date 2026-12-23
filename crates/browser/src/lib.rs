@@ -3,6 +3,13 @@
 mod pilot;
 mod storage;
 
+// Jediný datový kontrakt T11 pro obsluhu formuláře a půdorys.
+pub use architecture::openings::resize::{
+    apply as apply_opening_change, snapshot as opening_snapshot, Change as OpeningChange,
+    Selection as OpeningSelection,
+};
+pub use views::openings::plan as opening_plan;
+
 pub use pilot::{
     calculate_lintels, initial_opening_width_mm, initial_second_width_mm, PilotError,
     PilotErrorKind, PilotSpans,

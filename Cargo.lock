@@ -3,12 +3,23 @@
 version = 4
 
 [[package]]
-name = "browser"
+name = "architecture"
 version = "0.1.0"
 dependencies = [
  "lintels",
  "primitives",
  "serialization",
+]
+
+[[package]]
+name = "browser"
+version = "0.1.0"
+dependencies = [
+ "architecture",
+ "lintels",
+ "primitives",
+ "serialization",
+ "views",
  "wasm-bindgen",
 ]
 
@@ -183,6 +194,13 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "views"
+version = "0.1.0"
+dependencies = [
+ "architecture",
+]
 
 [[package]]
 name = "wasm-bindgen"
