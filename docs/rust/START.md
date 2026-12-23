@@ -4,7 +4,7 @@
 
 ## Zadání pro novou relaci
 
-> V repozitáři `jakubkacetl/HouseArchitekt`, na větvi `feauture/HouseArchitekt-Rust`, spusť pouze aktuální blok podle `docs/rust/START.md` a `docs/rust/stav.yaml`. Orchestraci svěř jedné instanci GPT-6.3 Astra medium. Veškeré úpravy, spojení změn a kontrolní úlohy deleguj na GPT-6.2 Sol medium. Ověř skutečnou revizi, přečti kartu z `card` a pokračuj od `next_step` a `next_task`. Na konci ulož na tuto větev výsledek, doklady a stav pro další běh. Zastav před dalším blokem. Bez nasazení a bez zásahu do ostatních větví.
+> V repozitáři `jakubkacetl/HouseArchitekt`, na větvi `feauture/HouseArchitekt-Rust`, spusť pouze aktuální blok podle `docs/rust/START.md` a `docs/rust/stav.yaml`. Orchestraci svěř jedné instanci GPT-6.3 Astra medium. Veškeré úpravy, spojení změn a kontrolní úlohy deleguj na GPT-6 Sol medium. Ověř skutečnou revizi, přečti kartu z `card` a pokračuj od `next_step` a `next_task`. Na konci ulož na tuto větev výsledek, doklady a stav pro další běh. Zastav před dalším blokem. Bez nasazení a bez zásahu do ostatních větví.
 
 Toto zadání slouží až pro realizaci. Pro první běh počítá návrh s [T02](bloky/T02.yaml). Později platí uložený stav. Nová relace nepotřebuje historii konverzace. Karty a soubor stavu slouží jako vstup agentům. Samy nespouštějí agenty, plánovač ani časovač.
 
@@ -13,9 +13,9 @@ Toto zadání slouží až pro realizaci. Pro první běh počítá návrh s [T0
 | Role | Model a uvažování | Rozsah |
 | --- | --- | --- |
 | Jediný orchestrátor | `gpt-6.3-astra` · `medium` | Zkontroluje vstupy, zvolí rozsah a pořadí, schválí rozhraní a vyhodnotí doklady. Jen on rozhoduje o přijetí. |
-| Sol A, případně Sol B | `gpt-6.2-sol` · `medium` | Implementuje konkrétní úlohu, mění výhradně přidělené cesty a předává ověřitelné změny. |
-| Integrace | `gpt-6.2-sol` · `medium` | Jeden určený pracovník provede potřebné společné změny, propojení, sestavení, zápis stavu a commit podle rozhodnutí Astry. Roli může převzít Sol A. |
-| Kontrola | nová instance `gpt-6.2-sol` · `medium` | V čisté kopii nebo profilu ověří konkrétní výstup. Vrátí nález a důkaz. Do kódu ani stavu nezapisuje. |
+| Sol A, případně Sol B | `gpt-6-sol` · `medium` | Implementuje konkrétní úlohu, mění výhradně přidělené cesty a předává ověřitelné změny. |
+| Integrace | `gpt-6-sol` · `medium` | Jeden určený pracovník provede potřebné společné změny, propojení, sestavení, zápis stavu a commit podle rozhodnutí Astry. Roli může převzít Sol A. |
+| Kontrola | nová instance `gpt-6-sol` · `medium` | V čisté kopii nebo profilu ověří konkrétní výstup. Vrátí nález a důkaz. Do kódu ani stavu nezapisuje. |
 
 Při spuštění ověř dostupnost modelů a skutečnou úroveň uvažování. Pokud požadovaná kombinace chybí, uveď ji do `blocker` a neoznačuj náhradní běh za splněný. Sol další agenty nespouští. Pro úsporu kontextu předávej pracovníkovi jeho kartu, konkrétní zdrojové soubory a dotčené scénáře. Celý repozitář a všechny karty není potřeba načítat do každé instance.
 

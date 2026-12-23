@@ -15,9 +15,9 @@ active_tasks: []
 blocker: Chybí doklad o skutečném stažení a otevření staženého souboru K5 Full quota.json. Spravované Chromium odmítá přímé uložení přes showSaveFilePicker. Záložní kliknutí i přímé kliknutí na trvalý diagnostický odkaz ponechaly historii stažení prázdnou a soubor nevznikl. Příčina výsledku záložního stažení nebyla určena.
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
-  worker: {model: gpt-6.2-sol, reasoning_effort: medium}
-  integrator: {model: gpt-6.2-sol, reasoning_effort: medium, single_writer: true}
-  reviewer: {model: gpt-6.2-sol, reasoning_effort: medium, fresh_instance: true, read_only: true}
+  worker: {model: gpt-6-sol, reasoning_effort: medium}
+  integrator: {model: gpt-6-sol, reasoning_effort: medium, single_writer: true}
+  reviewer: {model: gpt-6-sol, reasoning_effort: medium, fresh_instance: true, read_only: true}
 limits:
   concurrent_sol_max: 2
   blocks_per_run_max: 1
