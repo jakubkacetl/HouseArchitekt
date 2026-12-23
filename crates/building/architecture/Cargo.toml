@@ -11,3 +11,4 @@ workspace = true
 lintels = { path = "../lintels" }
 primitives = { path = "../../project/primitives" }
 serialization = { path = "../../project/serialization" }
+serde = { version = "1", features = ["derive"] }

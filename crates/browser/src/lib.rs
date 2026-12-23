@@ -2,6 +2,7 @@
 
 mod pilot;
 mod storage;
+mod tools;
 
 // Jediný datový kontrakt T11 pro obsluhu formuláře a půdorys.
 pub use architecture::openings::resize::{

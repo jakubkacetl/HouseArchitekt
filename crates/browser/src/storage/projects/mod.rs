@@ -1,12 +1,18 @@
-//! Zkušební varianty ukládané jako samostatné projekty v1.
+//! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
-use serialization::v1::{decode, encode, mapping, schema::Field};
+use crate::tools::openings;
+use architecture::openings::resize;
+use editor::{Commit, Editor, Gesture};
+use serialization::v1::{decode, encode, schema::Field};
 use wasm_bindgen::prelude::*;
 
 const REFERENCE_PROJECT: &str = include_str!("../../../../../docs/rust/reference/dum-v1.json");
 
 #[wasm_bindgen]
-pub struct VariantProject(decode::WorkingProject);
+pub struct VariantProject {
+    editor: Editor,
+    gesture: Option<Gesture>,
+}
 
 #[wasm_bindgen]
 impl VariantProject {
@@ -16,7 +22,10 @@ impl VariantProject {
 
     pub fn open(json: &str) -> Result<Self, String> {
         decode::from_json(json)
-            .map(Self)
+            .map(|project| Self {
+                editor: Editor::new(project),
+                gesture: None,
+            })
             .map_err(|error| error.to_string())
     }
 
@@ -25,31 +34,117 @@ impl VariantProject {
         if name.is_empty() {
             return Err("Zadejte název varianty.".into());
         }
-        self.edit(|source| source.name = name.into())
+        self.edit(|source| {
+            source.name = name.into();
+            Ok::<_, String>(())
+        })
     }
 
     pub fn select_floor(&mut self, id: &str) -> Result<(), String> {
-        self.edit(|source| source.active = Field::Value(id.into()))
+        self.edit(|source| {
+            source.active = Field::Value(id.into());
+            Ok::<_, String>(())
+        })
     }
 
     pub fn to_json(&self) -> Result<String, String> {
-        encode::to_json(&self.0).map_err(|error| error.to_string())
+        encode::to_json(self.editor.project()).map_err(|error| error.to_string())
+    }
+
+    pub fn opening_snapshot(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+    ) -> Result<String, String> {
+        let selection = openings::selection(floor_id, wall_id, opening_id);
+        openings::snapshot_json(self.editor.project(), &selection)
+    }
+
+    pub fn begin_opening_preview(&mut self) -> bool {
+        let revision = self.editor.revision().clone();
+        self.gesture = self.editor.begin_preview(&revision);
+        self.gesture.is_some()
+    }
+
+    pub fn update_opening_preview(
+        &mut self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+        field: &str,
+        lintel_id: &str,
+        value_mm: f64,
+    ) -> Result<String, String> {
+        let gesture = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
+        let selection = openings::selection(floor_id, wall_id, opening_id);
+        let change = openings::change(field, lintel_id, value_mm)?;
+        match self
+            .editor
+            .update_preview(gesture, |source| resize::apply(source, &selection, change))
+        {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        openings::snapshot_json(preview, &selection)
+    }
+
+    pub fn commit_opening_preview(&mut self) -> Result<bool, String> {
+        let gesture = self.gesture.take().ok_or("Náhled nebyl zahájen.")?;
+        match self
+            .editor
+            .commit_preview(&gesture)
+            .map_err(|error| error.to_string())?
+        {
+            Commit::Applied => Ok(true),
+            Commit::Unchanged => Ok(false),
+            Commit::Stale => Err("Náhled zastaral.".into()),
+        }
+    }
+
+    pub fn cancel_opening_preview(&mut self) -> bool {
+        self.gesture
+            .take()
+            .is_some_and(|gesture| self.editor.cancel_preview(&gesture))
+    }
+
+    pub fn undo(&mut self) -> Result<bool, String> {
+        self.gesture = None;
+        self.editor.undo().map_err(|error| error.to_string())
+    }
+
+    pub fn redo(&mut self) -> Result<bool, String> {
+        self.gesture = None;
+        self.editor.redo().map_err(|error| error.to_string())
+    }
+
+    pub fn undo_count(&self) -> usize {
+        self.editor.undo_usage().entries
+    }
+    pub fn redo_count(&self) -> usize {
+        self.editor.redo_usage().entries
     }
 }
 
 impl VariantProject {
     fn edit(
         &mut self,
-        change: impl FnOnce(&mut serialization::v1::schema::Project),
+        change: impl FnOnce(&mut serialization::v1::schema::Project) -> Result<(), String>,
     ) -> Result<(), String> {
-        let edited = mapping::edit(&self.0, |source| {
-            change(source);
-            Ok::<_, std::convert::Infallible>(())
-        })
-        .map_err(|error| error.to_string())?;
-        if let Some(edited) = edited {
-            self.0 = edited;
-        }
+        self.gesture = None;
+        let revision = self.editor.revision().clone();
+        let gesture = self
+            .editor
+            .begin_preview(&revision)
+            .ok_or("Revize se změnila.")?;
+        self.editor
+            .update_preview(&gesture, change)
+            .map_err(|error| error.to_string())?;
+        self.editor
+            .commit_preview(&gesture)
+            .map_err(|error| error.to_string())?;
         Ok(())
     }
 }

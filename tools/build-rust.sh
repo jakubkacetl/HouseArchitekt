@@ -16,11 +16,12 @@ cargo build --locked --release --package browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
     "$build_dir/target/wasm32-unknown-unknown/release/browser.wasm"
 
-mkdir -p dist/rust/{wasm,pilot,storage,ui/projects}
+mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings}
 cp -- web/index.html web/bootstrap.js dist/rust/
 cp -- web/pilot/lintels.js web/pilot/lintels.css dist/rust/pilot/
 cp -- crates/browser/src/storage/indexed_db/variants.js dist/rust/storage/
 cp -- crates/browser/src/storage/recovery/variants.js dist/rust/storage/recovery.js
 cp -- crates/browser/src/storage/projects/drafts.js dist/rust/storage/
 cp -- web/ui/projects/projects.js web/ui/projects/projects.css dist/rust/ui/projects/
+cp -- web/ui/openings/openings.js web/ui/openings/openings.css dist/rust/ui/openings/
 cp -- "$build_dir/wasm/browser.js" "$build_dir/wasm/browser_bg.wasm" dist/rust/wasm/

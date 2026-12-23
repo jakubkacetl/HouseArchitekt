@@ -6,6 +6,7 @@
   <title>Zkušební varianty · HouseArchitekt</title>
   <link rel="stylesheet" href="./pilot/lintels.css">
   <link rel="stylesheet" href="./ui/projects/projects.css">
+  <link rel="stylesheet" href="./ui/openings/openings.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -76,6 +77,37 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="openings" aria-labelledby="openings-title" hidden>
+          <h2 id="openings-title">Dveře a překlady otevřené varianty</h2>
+          <p id="opening-empty" hidden>V tomto podlaží nejsou dveře.</p>
+          <form id="opening-form">
+            <label for="opening-select">Dveře</label>
+            <select id="opening-select"></select>
+            <label for="opening-field">Údaj</label>
+            <select id="opening-field">
+              <option value="opening-width">Šířka dveří</option>
+              <option value="lintel-height">Výška překladu</option>
+              <option value="lintel-width">Šířka překladu</option>
+            </select>
+            <label for="opening-part">Díl překladu</label>
+            <select id="opening-part"></select>
+            <label for="opening-value">Rozměr (mm)</label>
+            <input id="opening-value" type="number" step="any" required>
+            <button type="submit">Zobrazit náhled</button>
+            <button type="button" id="opening-confirm" disabled>Potvrdit</button>
+            <button type="button" id="opening-cancel" disabled>Zrušit</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="opening-undo">Zpět</button>
+            <button type="button" id="opening-redo">Znovu</button>
+          </div>
+          <p id="opening-status" role="status" aria-live="polite"></p>
+          <table aria-label="Díly vybraných dveří">
+            <thead><tr><th>Díl</th><th>Rozsah (mm)</th><th>Délka (mm)</th><th>Výška (mm)</th><th>Šířka (mm)</th><th>Odsazení (mm)</th></tr></thead>
+            <tbody id="opening-parts"></tbody>
+          </table>
+          <p id="opening-label"></p>
+        </section>
         <button type="button" id="retry-variant" hidden>Zopakovat uložení</button>
         <p id="variant-export-status" role="status"></p>
         <button type="button" id="download-variant-fallback" hidden>Použít stažení v prohlížeči</button>

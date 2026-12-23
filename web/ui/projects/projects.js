@@ -1,5 +1,6 @@
 import { conflictState, createDraftStorage, variantDraft } from "../../storage/drafts.js";
 import { downloadVariant, listRecoveries, saveVariantFile, watchRecoveries } from "../../storage/recovery.js";
+import { startOpenings } from "../openings/openings.js";
 
 function projectName(json) {
   try {
@@ -40,6 +41,8 @@ export async function startProjects(root, VariantProject, openStorage) {
   const drafts = new Map();
   let recoveries = new Map();
   let active = null;
+  let editorDraft = null;
+  let activeEditor = null;
   const { withStorage, persist, backUp } = createDraftStorage(openStorage, (draft) => {
     if (active === draft) renderSaveState();
   }, renderRecoveries);
@@ -80,6 +83,11 @@ export async function startProjects(root, VariantProject, openStorage) {
   }
 
   function renderActive() {
+    if (editorDraft !== active) {
+      activeEditor?.free();
+      activeEditor = active ? VariantProject.open(active.json) : null;
+      editorDraft = active;
+    }
     saved.replaceChildren(new Option("Vyberte variantu", ""));
     for (const draft of drafts.values()) {
       saved.add(new Option(projectName(draft.json), draft.id));
@@ -96,6 +104,7 @@ export async function startProjects(root, VariantProject, openStorage) {
       renderFloors(active.json);
     }
     renderSaveState();
+    openings.render();
   }
 
   function renderRecoveries() {
@@ -162,7 +171,8 @@ export async function startProjects(root, VariantProject, openStorage) {
   function editActive(action) {
     status.textContent = "";
     try {
-      const json = withProject(active.json, action);
+      action(activeEditor);
+      const json = activeEditor.to_json();
       if (json !== active.json) {
         active.json = json;
         if (jsonPreview.open) jsonText.value = json;
@@ -171,11 +181,29 @@ export async function startProjects(root, VariantProject, openStorage) {
         void persist(active);
       }
       nameInput.value = projectName(active.json);
+      openings.render();
     } catch (error) {
       renderFloors(active.json);
       status.textContent = `Úpravu nelze provést. ${error.message ?? error}`;
     }
   }
+
+  const openings = startOpenings(root.querySelector("#openings"), {
+    getActive: () => active && activeEditor ? { json: active.json, editor: activeEditor } : null,
+    onCommit: () => {
+      const json = activeEditor.to_json();
+      if (json !== active.json) {
+        active.json = json;
+        if (jsonPreview.open) jsonText.value = json;
+        const option = Array.from(saved.options).find((item) => item.value === active.id);
+        if (option) option.textContent = projectName(json);
+        void persist(active);
+      }
+      nameInput.value = projectName(active.json);
+      renderFloors(active.json);
+      openings.render();
+    },
+  });
 
   try {
     const initial = await withStorage((storage) => storage.load());

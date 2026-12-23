@@ -1,19 +1,20 @@
 //! Kontrakt vybraných dveří pro náhled Editoru a půdorys.
-use lintels::{lintel_span, validate_cross_section, TransversePart};
+use lintels::{lintel_span, validate_cross_section, CrossSectionError, TransversePart};
 use primitives::Mm;
+use serde::Serialize;
 use serialization::v1::{
     decode::WorkingProject,
     schema::{self, Field},
 };
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct Selection {
     pub floor_id: String,
     pub wall_id: String,
     pub opening_id: String,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Part {
     pub id: String,
     pub opening_id: String,
@@ -26,7 +27,7 @@ pub struct Part {
     pub bottom_mm: f64,
     pub coupling: Option<u32>,
 }
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Snapshot {
     pub selection: Selection,
     pub center_mm: f64,
@@ -40,18 +41,27 @@ pub enum Change {
     LintelHeightMm(String, f64),
     LintelWidthMm(String, f64),
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Error {
     Missing,
     NotDoor,
     InvalidMeasure,
     InvalidGeometry,
-    InvalidCrossSection,
+    Overlap(f64),
+    OutsideWall(f64),
     LegacyPosition,
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}", self)
+        match self {
+            Self::Missing => f.write_str("Vybraný otvor nebo díl nebyl nalezen."),
+            Self::NotDoor => f.write_str("Vybraný otvor nejsou dveře."),
+            Self::InvalidMeasure => f.write_str("Zadejte platný kladný rozměr."),
+            Self::InvalidGeometry => f.write_str("Překlad přesahuje stěnu nebo její výšku."),
+            Self::Overlap(mm) => write!(f, "Překlady se překrývají o {mm} mm."),
+            Self::OutsideWall(mm) => write!(f, "Překlad přesahuje líc zdi o {mm} mm."),
+            Self::LegacyPosition => f.write_str("Nezávisle umístěný překlad nelze takto upravit."),
+        }
     }
 }
 impl std::error::Error for Error {}
@@ -211,7 +221,11 @@ fn snapshot_source(source: &schema::Project, selection: &Selection) -> Result<Sn
                     width: Mm::new(second.width_mm).ok_or(Error::InvalidMeasure)?,
                 },
             )
-            .map_err(|_| Error::InvalidCrossSection)?;
+            .map_err(|error| match error {
+                CrossSectionError::Overlap { amount } => Error::Overlap(amount.value()),
+                CrossSectionError::OutsideWall { excess, .. } => Error::OutsideWall(excess.value()),
+                CrossSectionError::InvalidInput => Error::InvalidMeasure,
+            })?;
         }
     }
     Ok(Snapshot {
