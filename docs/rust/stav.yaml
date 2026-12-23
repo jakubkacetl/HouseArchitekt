@@ -3,16 +3,16 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: VERIFYING
-next_block: T10b
-card: docs/rust/bloky/T10b.yaml
-next_step: verify
-next_task: T10b-A
-next_action: V prostředí umožňujícím stažení zopakovat pouze zbývající ruční krok K5 na sestavení z revize 9363afedec05888032440e989e7229cd95e1867d. V izolovaném profilu s nedostupnou databází a plnou lokální zálohou stáhnout JSON a otevřít právě stažený soubor jako kopii.
-accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a]
+status: READY
+next_block: T11
+card: docs/rust/bloky/T11.yaml
+next_step: prepare
+next_task: T11-A
+next_action: Připravit T11-A podle karty T11; předat stejné ID, výstup lintels, potvrzený snímek a odpověď náhledu a určit napojení architecture a views. T11 zde ještě nebyl zahájen.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b]
 accepted_tasks: []
 active_tasks: []
-blocker: Chybí doklad o skutečném stažení a otevření staženého souboru K5 Full quota.json. Spravované Chromium odmítá přímé uložení přes showSaveFilePicker. Záložní kliknutí i přímé kliknutí na trvalý diagnostický odkaz ponechaly historii stažení prázdnou a soubor nevznikl. Příčina výsledku záložního stažení nebyla určena.
+blocker: null
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
   worker: {model: gpt-6-sol, reasoning_effort: medium}
@@ -42,27 +42,17 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T10a
-  code_sha: 2fd2551737d517595a52c139d27ee00c7e5c09b5
-  evidence: docs/rust/protokoly/T10a.md
-  scope: Samostatná databáze zkušebních variant s ruční kontrolou K5 v rozsahu T10a.
+  block: T10b
+  code_sha: 9363afedec05888032440e989e7229cd95e1867d
+  evidence: docs/rust/protokoly/T10b.md
+  scope: Zálohy a souběh karet; K5 PASS včetně skutečného stažení a otevření JSON při výpadku databáze a plné lokální záloze.
 work_in_progress:
-  base_sha: d721d128c198045cdd8657db1058d0cd7cdf8303
-  contract_revision: T10b-v1
-  artifacts:
-    - code_sha: 9363afedec05888032440e989e7229cd95e1867d
-      path: dist/rust/
-      wasm_sha256: e818d9c7f689b9cbcd2a18af94198e91c21816a2c1a093e92e116e35f1f64102
-  checks:
-    - id: K5
-      status: NEDOLOŽENO
-      scope: Pozdní zápis, konflikt, poškozený záznam, výpadek úložišť, formát a otevření ruční kopie ověřeny. Zbývá skutečné stažení a otevření staženého souboru.
-    - id: build-rust
-      status: PASS
-      scope: Čisté sestavení reprodukuje celé dist/rust po sjednocení absolutní cesty vložené Rustem do WebAssembly.
-  issues:
-    - Přímé uložení přes showSaveFilePicker skončilo NotAllowedError při DefaultFileSystemWriteGuardSetting=2. Po záložním kliknutí a diagnostickém přímém kliknutí nenastal pozorovatelný zápis souboru ani historie.
-  protocol: docs/rust/protokoly/T10b.md
+  base_sha: null
+  contract_revision: null
+  artifacts: []
+  checks: []
+  issues: []
+  protocol: null
 candidate:
   source_block: T36b
   code_sha: null
