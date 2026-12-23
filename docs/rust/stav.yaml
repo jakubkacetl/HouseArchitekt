@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
-next_block: T11
-card: docs/rust/bloky/T11.yaml
-next_step: work
-next_task: T11-B
-next_action: Dokončit půdorys a náhled podle potvrzené revize a gesta T11-v1 ze zdrojového commitu 062d52f60e48009b69762e04901efe7d7e98a036; poté ručně ověřit úplné K2/K3 na společném sestavení.
-accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b]
-accepted_tasks: [T11-A]
+status: READY
+next_block: T12
+card: docs/rust/bloky/T12.yaml
+next_step: prepare
+next_task: T12-A
+next_action: Připravit T12 podle karty a ověřit propojení T09, T10a, T10b a T11; T12 v této relaci nespouštěn.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11]
+accepted_tasks: []
 active_tasks: []
 blocker: null
 roles:
@@ -25,11 +25,11 @@ limits:
   window_options_minutes: [300, 360]
   handoff_reserve_minutes: {300: 45, 360: 60}
 window:
-  started_at: 2026-12-23T20:49:07Z
+  started_at: null
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: T11-A přijato, zbývající kapacitu nelze znovu změřit; checkpoint před T11-B.
+  pause_reason: null
 baseline:
   block: T01
   source: archived_js_measurements
@@ -42,17 +42,17 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T10b
-  code_sha: 9363afedec05888032440e989e7229cd95e1867d
-  evidence: docs/rust/protokoly/T10b.md
-  scope: Zálohy a souběh karet; K5 PASS včetně skutečného stažení a otevření JSON při výpadku databáze a plné lokální záloze.
+  block: T11
+  code_sha: 13675e273c60187f5f18347c9ae2b966e7a27d3c
+  evidence: docs/rust/protokoly/T11.md
+  scope: Úprava dveří; T11-A a T11-B přijaty, K2 a K3 PASS pro formulář a půdorys na jednom sestavení.
 work_in_progress:
-  base_sha: 2a78b053564b1588ebdfb073d796e429031ae85e
-  contract_revision: T11-v1
-  artifacts: [f25167390c321401db8115512859a024ce54f0a7, 062d52f60e48009b69762e04901efe7d7e98a036]
-  checks: [cargo-check-locked-PASS, wasm-build-PASS, K2-formular-PASS, K3-formular-PASS, K2-uplne-UNVERIFIED, K3-tazeni-UNVERIFIED]
-  issues: [T11-B-pudorys-a-nahled-nezapojeny, K2-K3-uplne-neovereny]
-  protocol: docs/rust/protokoly/T11.md
+  base_sha: null
+  contract_revision: null
+  artifacts: []
+  checks: []
+  issues: []
+  protocol: null
 candidate:
   source_block: T36b
   code_sha: null
