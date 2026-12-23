@@ -84,6 +84,30 @@ impl VariantProject {
         preview::openings::scene_json(project, &selection)
     }
 
+    /// Místní 3D geometrie a řez z potvrzené varianty.
+    pub fn opening_local_scene(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+    ) -> Result<String, String> {
+        let selection = openings::selection(floor_id, wall_id, opening_id);
+        preview::openings::local_scene_json(self.editor.project(), &selection)
+    }
+
+    /// Stejné scény z platného gesta téhož editoru.
+    pub fn preview_opening_local_scene(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+    ) -> Result<String, String> {
+        let selection = openings::selection(floor_id, wall_id, opening_id);
+        let gesture = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
+        let project = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        preview::openings::local_scene_json(project, &selection)
+    }
+
     pub fn begin_opening_preview(&mut self) -> bool {
         let revision = self.editor.revision().clone();
         self.gesture = self.editor.begin_preview(&revision);
