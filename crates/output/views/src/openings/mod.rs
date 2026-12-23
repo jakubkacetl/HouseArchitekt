@@ -130,3 +130,102 @@ pub fn plan(snapshot: &Snapshot) -> PlanOpening {
         labels,
     }
 }
+
+/// Místní souřadnice: X podél stěny, Y napříč stěnou, Z od podlahy podlaží.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct LocalBox {
+    pub id: String,
+    pub x_min_mm: f64,
+    pub x_max_mm: f64,
+    pub y_min_mm: f64,
+    pub y_max_mm: f64,
+    pub z_min_mm: f64,
+    pub z_max_mm: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct LocalFrame {
+    pub origin_x_mm: f64,
+    pub origin_y_mm: f64,
+    pub along_x: f64,
+    pub along_y: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct LocalScene {
+    pub frame: LocalFrame,
+    pub opening: PlanOpening,
+    pub boxes: Vec<LocalBox>,
+    pub legacy_position: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct SectionScene {
+    pub cut_x_mm: f64,
+    pub boxes: Vec<LocalBox>,
+    pub labels: Vec<PlanLabel>,
+    pub legacy_position: bool,
+}
+
+/// Stejný snímek poskytuje 3D díly i řez středem dveří.
+pub fn local_scene(
+    project: &WorkingProject,
+    selected: &Selection,
+) -> Result<(LocalScene, SectionScene), resize::Error> {
+    let snapshot = resize::snapshot(project, selected)?;
+    let floor = project
+        .building()
+        .floors
+        .iter()
+        .find(|floor| floor.id == selected.floor_id)
+        .ok_or(resize::Error::Missing)?;
+    let wall = floor
+        .walls
+        .iter()
+        .find(|wall| wall.id == selected.wall_id)
+        .ok_or(resize::Error::Missing)?;
+    let dx = wall.b.x.value() - wall.a.x.value();
+    let dy = wall.b.y.value() - wall.a.y.value();
+    let length = dx.hypot(dy);
+    if length <= 0.0 || !length.is_finite() {
+        return Err(resize::Error::InvalidGeometry);
+    }
+    let frame = LocalFrame {
+        origin_x_mm: wall.a.x.value(),
+        origin_y_mm: wall.a.y.value(),
+        along_x: dx / length,
+        along_y: dy / length,
+    };
+    let boxes: Vec<_> = snapshot
+        .parts
+        .iter()
+        .map(|part| LocalBox {
+            id: part.id.clone(),
+            x_min_mm: part.start_mm,
+            x_max_mm: part.end_mm,
+            y_min_mm: part.transverse_mm,
+            y_max_mm: part.transverse_mm + part.width_mm,
+            z_min_mm: part.bottom_mm,
+            z_max_mm: part.bottom_mm + part.height_mm,
+        })
+        .collect();
+    let opening = plan(&snapshot);
+    let cut_x_mm = snapshot.center_mm;
+    let section = SectionScene {
+        cut_x_mm,
+        boxes: boxes
+            .iter()
+            .filter(|part| part.x_min_mm <= cut_x_mm && cut_x_mm <= part.x_max_mm)
+            .cloned()
+            .collect(),
+        labels: opening.labels.clone(),
+        legacy_position: snapshot.legacy_position,
+    };
+    let local = LocalScene {
+        frame,
+        opening,
+        boxes,
+        legacy_position: snapshot.legacy_position,
+    };
+    Ok((local, section))
+}
