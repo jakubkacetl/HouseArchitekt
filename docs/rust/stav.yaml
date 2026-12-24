@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 next_block: T14
 card: docs/rust/bloky/T14.yaml
-next_step: prepare
+next_step: work
 next_task: T14-A
-next_action: Použít výsledky T11, T13a a doloženou část T13b; připravit dvě čisté kopie zdi ground-w1 ze vzorku podle karty T14. T14 dosud nezačala.
+next_action: Dokončit T14-A napojením dělení do Editoru a /rust/, pak ručně doložit vlastní K2/K3/K6 včetně obou kopií a Undo. Doménový návrh je uložen v 5bc9d18; T14-A dosud nepřijata.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
 deferred_blocks:
   - block: T12
@@ -97,7 +97,15 @@ last_accepted:
   code_sha: ccc62ac79fbb024cdbae4183431f66dd082d2203
   evidence: docs/rust/protokoly/T13a.md
   scope: Geometrie a číselné zadání zdí, společný roh a historie. K6 PASS v rozsahu T13a.
-work_in_progress: null
+work_in_progress:
+  block: T14
+  task: T14-A
+  base_sha: e73cd8875fefe692be0e5d6ead2ac9c872cb467e
+  code_sha: 5bc9d1835386a7bb374b502b1151e0f43476277b
+  branch: feauture/HouseArchitekt-Rust
+  contract_revision: T14-split-v1
+  protocol: docs/rust/protokoly/T14.md
+  next: Napojit jediný návrh split::propose do Editoru a webu; provést ruční průchody T14 a K2/K3/K6.
 candidate:
   source_block: T36b
   code_sha: null
