@@ -13,7 +13,7 @@ function projectName(json) {
   return "Nečitelná varianta";
 }
 
-export async function startProjects(root, VariantProject, openStorage) {
+export async function startProjects(root, VariantProject, openStorage, WallGesture) {
   const controls = root.querySelector("#variant-controls");
   const saved = root.querySelector("#saved-variant");
   const openButton = root.querySelector("#open-variant");
@@ -44,6 +44,7 @@ export async function startProjects(root, VariantProject, openStorage) {
   let active = null;
   let editorDraft = null;
   let activeEditor = null;
+  let switching = false;
   const { withStorage, persist, backUp } = createDraftStorage(openStorage, (draft) => {
     if (active === draft) renderSaveState();
   }, renderRecoveries);
@@ -132,14 +133,18 @@ export async function startProjects(root, VariantProject, openStorage) {
   }
 
   async function changeVariant(action) {
+    walls.cancelGesture();
+    switching = true;
     controls.disabled = activePanel.disabled = true;
     status.textContent = "";
     try {
       await action();
+      switching = false;
       renderActive();
     } catch (error) {
       status.textContent = `Změna varianty se nepodařila. ${error.message ?? error}`;
     } finally {
+      switching = false;
       controls.disabled = activePanel.disabled = false;
     }
   }
@@ -195,7 +200,8 @@ export async function startProjects(root, VariantProject, openStorage) {
   }
 
   const editorContext = {
-    getActive: () => active && activeEditor ? { json: active.json, editor: activeEditor } : null,
+    getActive: () => !switching && active && activeEditor ? { json: active.json, editor: activeEditor } : null,
+    WallGesture,
     onCommit: () => {
       const json = activeEditor.to_json();
       if (json !== active.json) {
@@ -212,6 +218,9 @@ export async function startProjects(root, VariantProject, openStorage) {
   };
   const openings = startOpenings(root.querySelector("#openings"), editorContext);
   const walls = startWalls(root.querySelector("#walls"), editorContext);
+  const openingsRoot = root.querySelector("#openings");
+  openingsRoot.addEventListener("pointerdown", () => walls.cancelGesture(), true);
+  openingsRoot.addEventListener("focusin", () => walls.cancelGesture(), true);
 
   try {
     const initial = await withStorage((storage) => storage.load());
@@ -272,7 +281,10 @@ export async function startProjects(root, VariantProject, openStorage) {
     event.preventDefault();
     editActive((project) => project.rename(nameInput.value));
   });
-  floors.addEventListener("change", () => editActive((project) => project.select_floor(floors.value)));
+  floors.addEventListener("change", () => {
+    walls.cancelGesture();
+    editActive((project) => project.select_floor(floors.value));
+  });
   duplicateButton.addEventListener("click", () => {
     void changeVariant(() => create(withProject(active.json, (project) => {
       project.rename(`${projectName(active.json)} (kopie)`);

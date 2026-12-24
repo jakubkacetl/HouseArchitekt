@@ -83,6 +83,12 @@ function passStringToWasm0(arg, malloc, realloc) {
 function isLikeNone(x) {
     return x === undefined || x === null;
 }
+
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
 /**
  * @returns {number}
  */
@@ -727,6 +733,111 @@ export class VariantProject {
     redo_count() {
         const ret = wasm.variantproject_redo_count(this.__wbg_ptr);
         return ret >>> 0;
+    }
+}
+
+const WallGestureFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_wallgesture_free(ptr >>> 0, 1));
+/**
+ * Jeden aktivní ukazatel. Potvrzení volá společný editor právě jednou.
+ */
+export class WallGesture {
+
+    static __wrap(ptr) {
+        ptr = ptr >>> 0;
+        const obj = Object.create(WallGesture.prototype);
+        obj.__wbg_ptr = ptr;
+        WallGestureFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        WallGestureFinalization.unregister(this);
+        return ptr;
+    }
+
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_wallgesture_free(ptr, 0);
+    }
+    /**
+     * `handle` je `end-a`, `end-b` nebo `thickness`; normála je jednotková.
+     * @param {VariantProject} project
+     * @param {number} pointer_id
+     * @param {string} floor_id
+     * @param {string} wall_id
+     * @param {string} handle
+     * @param {number} start_x
+     * @param {number} start_y
+     * @param {number} pixels_per_mm
+     * @param {number} normal_x
+     * @param {number} normal_y
+     * @returns {WallGesture}
+     */
+    static begin(project, pointer_id, floor_id, wall_id, handle, start_x, start_y, pixels_per_mm, normal_x, normal_y) {
+        _assertClass(project, VariantProject);
+        const ptr0 = passStringToWasm0(floor_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(wall_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(handle, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.wallgesture_begin(project.__wbg_ptr, pointer_id, ptr0, len0, ptr1, len1, ptr2, len2, start_x, start_y, pixels_per_mm, normal_x, normal_y);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return WallGesture.__wrap(ret[0]);
+    }
+    /**
+     * Cizí ukazatel nic nemění. Chybný návrh zneplatní předchozí platný náhled.
+     * @param {VariantProject} project
+     * @param {number} pointer_id
+     * @param {number} x
+     * @param {number} y
+     * @returns {string | undefined}
+     */
+    pointer_move(project, pointer_id, x, y) {
+        _assertClass(project, VariantProject);
+        const ret = wasm.wallgesture_pointer_move(this.__wbg_ptr, project.__wbg_ptr, pointer_id, x, y);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getStringFromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v1;
+    }
+    /**
+     * Jeden pointerup je nejvýše jeden krok historie; neplatná poloha gesto zahodí.
+     * @param {VariantProject} project
+     * @param {number} pointer_id
+     * @param {number} x
+     * @param {number} y
+     * @returns {boolean}
+     */
+    pointer_up(project, pointer_id, x, y) {
+        _assertClass(project, VariantProject);
+        const ret = wasm.wallgesture_pointer_up(this.__wbg_ptr, project.__wbg_ptr, pointer_id, x, y);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] !== 0;
+    }
+    /**
+     * Escape, pointercancel a lostpointercapture volají stejnou cestu.
+     * @param {VariantProject} project
+     * @param {number} pointer_id
+     * @returns {boolean}
+     */
+    cancel(project, pointer_id) {
+        _assertClass(project, VariantProject);
+        const ret = wasm.wallgesture_cancel(this.__wbg_ptr, project.__wbg_ptr, pointer_id);
+        return ret !== 0;
     }
 }
 

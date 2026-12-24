@@ -4,7 +4,9 @@
 #wall-form :is(select, input) { width: 100%; margin: 0; }
 #wall-form .variant-actions { grid-column: 1 / -1; }
 #walls figure { margin: 1rem 0 .5rem; }
-#wall-plan { display: block; width: 100%; background: #f3f7f9; border: 1px solid #c9d4db; border-radius: .4rem; }
+#wall-plan { display: block; width: 100%; background: #f3f7f9; border: 1px solid #c9d4db; border-radius: .4rem; touch-action: none; }
+#wall-plan [data-wall-handle] { cursor: grab; }
+#wall-plan [data-wall-axis] { cursor: pointer; }
 #wall-details { margin-top: .45rem; font-size: .91rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #wall-status { margin-block: .6rem; }
 #wall-status[data-error] { color: #9c2c22; }

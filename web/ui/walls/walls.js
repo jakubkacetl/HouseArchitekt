@@ -3,14 +3,36 @@ import { drawPlan } from "./plan.js";
 // Zaokrouhlení patří jen do formuláře. Nezměněná délka nesmí přepočítat osu.
 const displayedLength = mm => Number(mm.toFixed(6));
 
-export function startWalls(root, { getActive, onCommit }) {
+export function startWalls(root, { getActive, onCommit, WallGesture }) {
   const field = name => root.querySelector("#wall-" + name);
   const form = field("form"), choose = field("select"), status = field("status");
   const length = field("length"), thickness = field("thickness"), material = field("material");
   const confirm = field("confirm"), cancel = field("cancel");
   const undo = field("undo"), redo = field("redo");
   const figure = root.querySelector("figure");
+  const plan = field("plan");
   let floorId, selected, pending = false;
+  let view = null, layout = null, drag = null;
+
+  function at(event) {
+    const point = plan.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const local = point.matrixTransform(plan.getScreenCTM().inverse());
+    return { x: local.x, y: local.y };
+  }
+
+  function cancelGesture() {
+    if (!drag) return;
+    const current = drag;
+    drag = null;
+    if (current.gesture) {
+      current.gesture.cancel(current.editor, current.id);
+      current.gesture.free();
+    }
+    if (plan.hasPointerCapture(current.id)) plan.releasePointerCapture(current.id);
+    if (selected) show(selected);
+  }
 
   function message(text, error = false) {
     status.toggleAttribute("data-error", error);
@@ -18,13 +40,15 @@ export function startWalls(root, { getActive, onCommit }) {
   }
 
   function stop() {
+    cancelGesture();
     if (pending) getActive()?.editor.cancel_wall_preview();
     pending = false;
     confirm.disabled = cancel.disabled = true;
   }
 
   function show(wall, previous) {
-    drawPlan(field("plan"), field("details"), wall, previous);
+    layout = drawPlan(plan, field("details"), wall, previous, view);
+    view = layout.view;
   }
 
   function load() {
@@ -44,6 +68,7 @@ export function startWalls(root, { getActive, onCommit }) {
 
   function render() {
     stop();
+    view = null;
     const active = getActive();
     root.hidden = !active;
     if (!active) return;
@@ -61,7 +86,84 @@ export function startWalls(root, { getActive, onCommit }) {
     load();
   }
 
-  choose.addEventListener("change", load);
+  choose.addEventListener("change", () => { cancelGesture(); load(); });
+  form.addEventListener("focusin", cancelGesture, true);
+  plan.addEventListener("contextmenu", event => event.preventDefault());
+  plan.addEventListener("pointerdown", event => {
+    if (drag || !selected || ![0, 1, 2].includes(event.button)) return;
+    if (pending) {
+      message("Nejprve potvrďte nebo zrušte náhled z formuláře.", true);
+      return;
+    }
+    const active = getActive();
+    if (!active) return;
+    const start = at(event);
+    const pan = event.button !== 0 || event.altKey;
+    const handle = pan ? null : event.target.getAttribute("data-wall-handle");
+    let gesture = null;
+    if (handle) {
+      try {
+        gesture = WallGesture.begin(active.editor, event.pointerId, floorId, selected.wall_id,
+          handle, start.x, start.y, view.scale, layout.normal.x, layout.normal.y);
+      } catch (error) {
+        message(`Tažení nelze zahájit. ${error.message ?? error}`, true);
+        return;
+      }
+    }
+    try { plan.setPointerCapture(event.pointerId); }
+    catch (error) {
+      if (gesture) { gesture.cancel(active.editor, event.pointerId); gesture.free(); }
+      message(`Ukazatel nelze zachytit. ${error.message ?? error}`, true);
+      return;
+    }
+    drag = { id: event.pointerId, start, last: start, gesture, editor: active.editor,
+      pan, wallId: event.target.getAttribute("data-wall-id") };
+    event.preventDefault();
+  });
+  plan.addEventListener("pointermove", event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const current = at(event);
+    if (drag.pan) {
+      view.panX += current.x - drag.last.x;
+      view.panY += current.y - drag.last.y;
+      show(selected);
+    } else if (drag.gesture) {
+      try {
+        const preview = drag.gesture.pointer_move(drag.editor, drag.id, current.x, current.y);
+        if (preview) show(JSON.parse(preview), selected);
+        message("");
+      } catch (error) {
+        show(selected);
+        message(`Změna odmítnuta. ${error.message ?? error}`, true);
+      }
+    }
+    drag.last = current;
+  });
+  plan.addEventListener("pointerup", event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const current = drag;
+    drag = null;
+    const end = at(event);
+    if (plan.hasPointerCapture(event.pointerId)) plan.releasePointerCapture(event.pointerId);
+    if (current.gesture) {
+      try {
+        const changed = current.gesture.pointer_up(current.editor, current.id, end.x, end.y);
+        if (changed) onCommit(); else show(selected);
+        message(changed ? "Tažení potvrzeno." : "Geometrie se nezměnila.");
+      } catch (error) {
+        show(selected);
+        message(`Změna odmítnuta. ${error.message ?? error}`, true);
+      } finally { current.gesture.free(); }
+    // Původní select ignoruje Shift; nemění jednoduchý výběr ani geometrii úchytu.
+    } else if (!current.pan && current.wallId
+      && Math.hypot(end.x - current.start.x, end.y - current.start.y)
+        < 9 / Math.hypot(plan.getScreenCTM().a, plan.getScreenCTM().b)) {
+      choose.value = current.wallId;
+      load();
+    }
+  });
+  plan.addEventListener("pointercancel", event => { if (drag?.id === event.pointerId) cancelGesture(); });
+  plan.addEventListener("lostpointercapture", event => { if (drag?.id === event.pointerId) cancelGesture(); });
   form.addEventListener("input", () => {
     if (pending) {
       stop();
@@ -71,6 +173,7 @@ export function startWalls(root, { getActive, onCommit }) {
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    cancelGesture();
     stop();
     const active = getActive();
     if (!active || !selected) return;
@@ -119,7 +222,10 @@ export function startWalls(root, { getActive, onCommit }) {
   }
   cancel.addEventListener("click", discard);
   window.addEventListener("keydown", event => {
-    if (event.key === "Escape" && pending) {
+    if (event.key === "Escape" && drag) {
+      event.preventDefault();
+      cancelGesture();
+    } else if (event.key === "Escape" && pending) {
       event.preventDefault();
       discard();
     }
@@ -135,5 +241,5 @@ export function startWalls(root, { getActive, onCommit }) {
       }
     });
   }
-  return { render };
+  return { render, cancelGesture };
 }
