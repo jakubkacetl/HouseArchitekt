@@ -8,7 +8,7 @@ next_block: T14
 card: docs/rust/bloky/T14.yaml
 next_step: work
 next_task: T14-A
-next_action: Ručně doložit T14 dělení na dvou kopiích včetně Undo a vlastních K2/K3/K6 na sestavení 0d0bd22. T14-A dosud nepřijata.
+next_action: Dokončit druhou čistou kopii T14 s šířkou 1100, odmítnutím dělení bez historie a Undo; přímo doložit offset 675 a směr dveří na první kopii, potom vlastní K2/K3/K6. První kopie je dílčím ručním dokladem v protokolu, T14-A nepřijata.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
 deferred_blocks:
   - block: T12
@@ -105,7 +105,7 @@ work_in_progress:
   branch: feauture/HouseArchitekt-Rust
   contract_revision: T14-split-v1
   protocol: docs/rust/protokoly/T14.md
-  next: Ověřit vstup /rust/ a ručně provést scénáře T14 a K2/K3/K6 na sestavení 0d0bd22.
+  next: Dokončit druhou kopii, přímo doložit offset a směr na první; potom vlastní K2/K3/K6 na sestavení 0d0bd22.
 candidate:
   source_block: T36b
   code_sha: null
