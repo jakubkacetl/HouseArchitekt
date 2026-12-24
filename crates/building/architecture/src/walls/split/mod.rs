@@ -2,9 +2,11 @@
 //! Volající vytváří jediné ID nové zdi a jediný krok historie až po úspěchu.
 
 use super::Selection;
+use lintels::lintel_span;
 use primitives::Mm;
 use serialization::v1::{
     decode::WorkingProject,
+    from_meters,
     mapping::{self, EditError},
     schema::{Field, Opening},
     to_meters,
@@ -77,8 +79,7 @@ pub fn propose(
                 return Err(Error::SplitThroughOpening(opening.id.clone()));
             }
         }
-        let junction = wall.a.clone();
-        let mut junction = junction;
+        let mut junction = wall.a.clone();
         junction.x += (wall.b.x - wall.a.x) * offset / length;
         junction.y += (wall.b.y - wall.a.y) * offset / length;
         let mut second = wall.clone();
@@ -124,7 +125,17 @@ fn span(opening: &Opening) -> Result<(f64, f64), Error> {
                     else {
                         return Err(Error::OpeningSpan(opening.id.clone()));
                     };
-                    (opening_start - a, opening_end + b)
+                    let convert = |value| {
+                        from_meters(value).ok_or_else(|| Error::OpeningSpan(opening.id.clone()))
+                    };
+                    let linked = lintel_span(
+                        convert(opening.offset)?,
+                        convert(opening.width)?,
+                        convert(*a)?,
+                        convert(*b)?,
+                    )
+                    .map_err(|_| Error::OpeningSpan(opening.id.clone()))?;
+                    (to_meters(linked.start()), to_meters(linked.end()))
                 }
             };
             start = start.min(part_start);
