@@ -16,3 +16,17 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 | Dopad | Jakub 24. 12. 2026 v 11:27 povolil kvůli omezení cloudového prohlížeče pouze zahájení T13a bez přijetí T12 v `needs`. T12 zůstává nepřijatý. |
 | Podmínka uzavření | Jakmile to povolený cloud umožní, samostatná T12-Q podle [karty](bloky/T12.yaml) doloží chybějící scénáře a dotčené kontroly po změnách. Po přijetí T12 Astrou aktualizovat stav i tento záznam. Do té doby nelze uzavřít T40 ani vydat. |
 | Datum a důkaz uzavření | Dosud chybí. |
+
+### Jednotlivé doklady T12-Q
+
+Pro všechny tři položky platí výše uvedená revize, datum, protokol, omezení a podmínky. U každé zvlášť doplň datum a odkaz na výsledek nezávislé T12-Q i doklad z kandidáta. Při dřívějším přijetí T12 zůstává závěrečné ověření povinné.
+
+| ID | Stav | Co musí kontrolor doložit | Plán pro kandidáta | Datum a důkazy |
+| --- | --- | --- | --- | --- |
+| T12-K1 | Otevřeno · UNVERIFIED | Skutečné stažení a import v obou směrech mezi Rustem a původním editorem s hodnotami K1 výše. | [T37-A](bloky/T37.yaml) | Chybí |
+| T12-K5a | Otevřeno · UNVERIFIED | A dokončí zápis, B se aktivuje před návratem odpovědi A. Po pozdní odpovědi zůstane B beze změny. | [T37-B](bloky/T37.yaml) | Chybí |
+| T12-K5b | Otevřeno · UNVERIFIED | Při výpadku databáze i lokální zálohy skutečně stáhnout záchranný JSON a znovu ho otevřít importem. | [T37-B](bloky/T37.yaml) | Chybí |
+
+**T12-K5a, neprovedená hypotéza.** Na oddělené stránce by šlo přes parametr `openStorage` funkce [startProjects](../../web/ui/projects/projects.js) pozdržet pouze předání výsledku již dokončeného skutečného zápisu A. Transakce tak skončí před ruční aktivací B. Poté uvolnit odpověď A a porovnat stav B. Pouze v povoleném prostředí bez úpravy produkční aplikace či obcházení omezení. Takový doplňkový pokus nenahrazuje K5b ani závěrečnou kontrolu.
+
+Před zmrazením kandidáta [T36b](bloky/T36b.yaml) prověř v cloudovém prohlížeči skutečné stažení a otevření syntetického souboru. [T40](bloky/T40.yaml) ověří uzavření registru a u každé povinné položky důkaz ze stejného kandidáta jako K1–K13.

@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 next_block: T13a
 card: docs/rust/bloky/T13a.yaml
-next_step: prepare
+next_step: work
 next_task: T13a-A
-next_action: Převzít jednotky, výběr podle ID a historii z T12 a vymezit kontrakt zdí.
+next_action: Po kontrole kapacity a schválení kontraktu Astrou porovnat styky s původním JS a připravit doménový snímek zdi.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11]
 deferred_blocks:
   - block: T12
@@ -45,7 +45,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: null
+  pause_reason: Příprava dokončena, předáno Astře ke kontrole kapacity a kontraktu.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -63,12 +63,12 @@ last_accepted:
   evidence: docs/rust/protokoly/T11.md
   scope: Úprava dveří; T11-A a T11-B přijaty, K2 a K3 PASS pro formulář a půdorys na jednom sestavení.
 work_in_progress:
-  base_sha: null
-  contract_revision: null
-  artifacts: []
-  checks: []
+  base_sha: 0745882ccbc2525c723259922adf47069e87c212
+  contract_revision: T13a-prep-v1
+  artifacts: [docs/rust/protokoly/T13a.md]
+  checks: [K6 UNVERIFIED]
   issues: []
-  protocol: null
+  protocol: docs/rust/protokoly/T13a.md
 candidate:
   source_block: T36b
   code_sha: null
