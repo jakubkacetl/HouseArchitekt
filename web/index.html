@@ -97,6 +97,12 @@
               <button type="button" id="wall-cancel" disabled>Zrušit</button>
             </div>
           </form>
+          <form id="wall-split-form">
+            <label>Rozdělit ve vzdálenosti od A (mm)
+              <input id="wall-split-offset" type="number" step="any" required>
+            </label>
+            <button type="submit">Náhled dělení</button>
+          </form>
           <figure>
             <svg id="wall-plan" role="img" aria-label="Vybraná zeď a její sousedé"></svg>
             <figcaption id="wall-details"></figcaption>

@@ -6,6 +6,7 @@ const displayedLength = mm => Number(mm.toFixed(6));
 export function startWalls(root, { getActive, onCommit, WallGesture }) {
   const field = name => root.querySelector("#wall-" + name);
   const form = field("form"), choose = field("select"), status = field("status");
+  const splitForm = field("split-form"), splitOffset = field("split-offset");
   const length = field("length"), thickness = field("thickness"), material = field("material");
   const confirm = field("confirm"), cancel = field("cancel");
   const undo = field("undo"), redo = field("redo");
@@ -62,6 +63,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
     length.value = displayedLength(selected.length_mm);
     thickness.value = selected.thickness_mm;
     material.value = selected.material ?? "";
+    splitOffset.value = displayedLength(selected.length_mm / 2);
     show(selected);
     message("Při změně délky zůstane A pevné. S bodem B se posunou připojené konce zdí.");
   }
@@ -80,7 +82,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
     choose.replaceChildren(...walls.map(w => new Option(w.id, w.id)));
     if (walls.some(w => w.id === current)) choose.value = current;
     field("empty").hidden = walls.length > 0;
-    form.hidden = figure.hidden = !walls.length;
+    form.hidden = splitForm.hidden = figure.hidden = !walls.length;
     undo.disabled = !active.editor.undo_count();
     redo.disabled = !active.editor.redo_count();
     load();
@@ -88,6 +90,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
 
   choose.addEventListener("change", () => { cancelGesture(); load(); });
   form.addEventListener("focusin", cancelGesture, true);
+  splitForm.addEventListener("focusin", cancelGesture, true);
   plan.addEventListener("contextmenu", event => event.preventDefault());
   plan.addEventListener("pointerdown", event => {
     if (drag || !selected || ![0, 1, 2].includes(event.button)) return;
@@ -169,6 +172,37 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
       stop();
       show(selected);
       message("Údaje se změnily. Zobrazte nový náhled.");
+    }
+  });
+  splitForm.addEventListener("input", () => {
+    if (pending) {
+      stop();
+      show(selected);
+      message("Vzdálenost se změnila. Zobrazte nový náhled.");
+    }
+  });
+  splitForm.addEventListener("submit", event => {
+    event.preventDefault();
+    cancelGesture();
+    stop();
+    const active = getActive();
+    if (!active || !selected) return;
+    if (!active.editor.begin_wall_preview()) {
+      message("Nejprve potvrďte nebo zrušte náhled jiného nástroje.", true);
+      return;
+    }
+    pending = true;
+    const newWallId = `wall-split-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      const preview = JSON.parse(active.editor.update_wall_split_preview(
+        floorId, choose.value, splitOffset.valueAsNumber, newWallId));
+      show(preview, selected);
+      confirm.disabled = cancel.disabled = false;
+      message("Oranžová zeď je náhled dělení. Potvrzení vytvoří jeden krok historie.");
+    } catch (error) {
+      stop();
+      show(selected);
+      message("Dělení odmítnuto. " + (error.message ?? error), true);
     }
   });
   form.addEventListener("submit", event => {

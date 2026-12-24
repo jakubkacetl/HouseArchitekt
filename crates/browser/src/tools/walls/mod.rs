@@ -77,3 +77,42 @@ pub fn update_preview(
         selection,
     )
 }
+
+/// Stejný náhled Editoru jako číselná změna zdi; odmítnutí vyprázdní kandidáta.
+pub fn update_split_preview(
+    editor: &mut editor::Editor,
+    gesture: &editor::Gesture,
+    selection: &Selection,
+    offset_mm: f64,
+    new_wall_id: &str,
+) -> Result<String, String> {
+    let proposal = Mm::new(offset_mm)
+        .ok_or_else(|| "Zadejte platnou vzdálenost dělení.".to_string())
+        .and_then(|offset| {
+            walls::split::propose(editor.project(), selection, offset, new_wall_id)
+                .map_err(|error| error.to_string())
+        });
+    let current = editor
+        .update_preview(gesture, |source| {
+            let candidate = proposal?;
+            let changed = candidate
+                .source()
+                .floors
+                .iter()
+                .find(|floor| floor.id == selection.floor_id)
+                .ok_or_else(|| "Vybrané podlaží už neexistuje.".to_string())?;
+            let floor = source
+                .floors
+                .iter_mut()
+                .find(|floor| floor.id == selection.floor_id)
+                .ok_or_else(|| "Vybrané podlaží už neexistuje.".to_string())?;
+            floor.walls.clone_from(&changed.walls);
+            Ok::<_, String>(())
+        })
+        .map_err(|error| error.to_string())?;
+    if !current {
+        return Err("Náhled zastaral.".into());
+    }
+    let preview = editor.preview(gesture).ok_or("Náhled není platný.")?;
+    snapshot_json(preview, selection)
+}

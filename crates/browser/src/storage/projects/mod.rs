@@ -244,6 +244,26 @@ impl VariantProject {
         )
     }
 
+    pub fn update_wall_split_preview(
+        &mut self,
+        floor_id: &str,
+        wall_id: &str,
+        offset_mm: f64,
+        new_wall_id: &str,
+    ) -> Result<String, String> {
+        if self.pointer_owner.is_some() {
+            return Err("Náhled patří ukazateli.".into());
+        }
+        let gesture = Self::for_tool(&self.gesture, Tool::Wall)?;
+        walls::update_split_preview(
+            &mut self.editor,
+            gesture,
+            &walls::selection(floor_id, wall_id),
+            offset_mm,
+            new_wall_id,
+        )
+    }
+
     pub fn commit_wall_preview(&mut self) -> Result<bool, String> {
         if self.pointer_owner.is_some() {
             return Err("Náhled patří ukazateli.".into());
