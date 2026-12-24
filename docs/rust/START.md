@@ -1,6 +1,6 @@
 # Jak spustit jeden blok a předat práci
 
-[Stav](stav.yaml) · [Přehled bloků](BLOKY.md) · [Kontroly](KONTROLY.md) · [Pravidla repozitáře](../../AGENTS.md)
+[Stav](stav.yaml) · [Odložené kontroly](ODLOZENE-KONTROLY.md) · [Přehled bloků](BLOKY.md) · [Kontroly](KONTROLY.md) · [Pravidla repozitáře](../../AGENTS.md)
 
 ## Zadání pro novou relaci
 
@@ -55,7 +55,7 @@ Navržené časy platí při plném okně a dostatečné zbývající kapacitě.
 
 ## Obnova, kontroly a předání
 
-1. **Obnov základ.** Načti skutečný stav větve, kořenové pokyny, [stav](stav.yaml) a kartu z `card`. Ověř, že `block` odpovídá `next_block` a že je převzato vše v `needs`. Sol ověří poslední uložené změny a důkazy a předá Astře jejich stručný stav. V T02 Sol porovná referenční strom `dist/`; při rozdílu obnoví jen dotčená měření.
+1. **Obnov základ.** Načti skutečný stav větve, kořenové pokyny, [stav](stav.yaml) a kartu z `card`. Ověř, že `block` odpovídá `next_block` a že je převzato vše v `needs` s jedinou výjimkou T12 pro T13a uvedenou níže. Sol ověří poslední uložené změny a důkazy a předá Astře jejich stručný stav. V T02 Sol porovná referenční strom `dist/`; při rozdílu obnoví jen dotčená měření.
 2. **Porovnej revize.** Sol prověří změny od poslední doložené revize k aktuálnímu konci větve a předá Astře souhrn: nové zápisy stavu, změny kódu nebo dat a případný překryv. Při překryvu nejprve prověří dopad. Zachová práci ostatních a neopakuje již dokončený krok, jehož výsledek je stále platný.
 3. **Proveď nejbližší krok.** Platné kroky jsou `prepare`, `work`, `integrate`, `verify`, `independent_review`, `accept` a `handoff`. Karta určuje rozsah, povolené soubory, očekávání a návaznost. Zachovej `dist/*.js`, `dist/index.html`, `dist/style.css`, `dist/vendor/` a referenční dům jako srovnávací podklady. Sestavení zapisuje pouze do `dist/rust/`. Společné statické zdroje patří do `assets/` a vývojové nástroje do `tools/`. Ruční kontroly respektují [postup projektu](../../docs/technicka-dokumentace.md). Tento plán nezapíná automatické testy.
 4. **Ulož práci.** Po úloze, integraci a kontrole zaznamenej dobře obnovitelný stav. Dokončenou novou verzi ulož do nového commitu na cílové větvi. Rozpracovanou nefunkční část uchovej jako úplný přenositelný rozdíl včetně nových souborů vůči známé revizi. Uveď dostupnou cestu a otisk. Ověř obnovení z čisté kopie. Pouhá lokální cesta v dočasné relaci nestačí.
@@ -70,7 +70,15 @@ Navržené časy platí při plném okně a dostatečné zbývající kapacitě.
 | `BLOCKED` | Odstranit popsanou překážku a zopakovat dotčené ověření. |
 | `COMPLETE` | Po T40 místo READY nastavit COMPLETE a další blok, kartu, krok a úlohu na `null`. Uchovat výsledky a nic nenasazovat. |
 
-**Příklad obnovy uprostřed T11.** Pokud byl formulář převzatý a kresba rozpracovaná, stav obsahuje `accepted_tasks: [T11-A]`, `next_block: T11`, `next_step: work` a `next_task: T11-B`. V `work_in_progress` musí být základ, dostupný rozdíl a jeho otisk. Příští relace ověří formulář a naváže na kresbu. Pokud již zbývá pouze nezávislá kontrola T12, zůstane `VERIFYING`, `independent_review` a `T12-Q`. Nevznikne druhá implementace.
+**Příklad obnovy uprostřed T11.** Pokud byl formulář převzatý a kresba rozpracovaná, stav obsahuje `accepted_tasks: [T11-A]`, `next_block: T11`, `next_step: work` a `next_task: T11-B`. V `work_in_progress` musí být základ, dostupný rozdíl a jeho otisk. Příští relace ověří formulář a naváže na kresbu. Bez schváleného odkladu, pokud zbývá pouze nezávislá kontrola T12, zůstane `VERIFYING`, `independent_review` a `T12-Q`. Nevznikne druhá implementace.
+
+## Odložené kontroly
+
+Při obnově i předání každého bloku projdi [registr](ODLOZENE-KONTROLY.md) a zachovej `deferred_blocks` nezávisle na resetu úloh a okna. Každou obdobnou technickou překážku zapiš s doklady. Samotný zápis nepovoluje odklad povinného kritéria. Ten vyžaduje výslovný souhlas.
+
+Jakub 24. 12. 2026 v 11:27 povolil kvůli omezení cloudového prohlížeče zahájit T13a přes nesplněné `needs: [T12]`. Výjimka platí jen pro tuto vazbu. T12-A je převzata, T12 zůstává mimo `accepted_blocks`. Jakmile povolený cloud umožní chybějící scénáře, přiděl [T12-Q](ODLOZENE-KONTROLY.md#t12-q) samostatně nové nezávislé instanci podle karty. Zachovej původní doklady a při změně sestavení nebo vstupu znovu ověř dotčené části. Po přijetí Astrou doplň T12 do přijatých bloků, uzavři položku ve stavu i registru s datem a důkazem a zachovej postup aktuální karty.
+
+Před závěrečným přijetím porovnej registr, stav a protokoly. Jakákoli otevřená povinná kontrola brání přijetí T40, stavu `COMPLETE` i vydání. Všechny nezávislé kontroly i závěrečné K1–K13 na jediném kandidátu zůstávají povinné.
 
 ## Co ověřit v T03a
 
