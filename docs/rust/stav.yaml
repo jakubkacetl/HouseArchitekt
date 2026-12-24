@@ -8,7 +8,7 @@ next_block: T13b
 card: docs/rust/bloky/T13b.yaml
 next_step: work
 next_task: T13b-A
-next_action: Dokončit zbývající ruční T13b-A na stejném sestavení (úchyt A, šikmá zeď, pan, Shift, cancel/lostcapture a odmítnutí), pak vyhodnotit K6.
+next_action: Doložit živé mezistavy odmítnutí a Escape a zbývající pan, pointercancel, lostpointercapture a přepnutí za aktivního gesta podle registru; pak vyhodnotit K6.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
 deferred_blocks:
   - block: T12
@@ -84,9 +84,14 @@ work_in_progress:
     - rust_build: PASS
     - rust_entry_http: PASS_static_only
     - manual_direct_wall_B_thickness_form_undo: PASS_partial
+    - manual_shift_oblique_B_shared_corner_form_clipboard_undo: PASS_partial
+    - manual_A_fixed_B_neighbor_offset_json_undo: PASS_partial
+    - manual_invalid_final_proposal_rejected: PASS_partial
+    - manual_pan_escape_pointercancel_lostcapture_switch: UNVERIFIED
     - K6: UNVERIFIED
   issues:
-    - Úchyt A, šikmá zeď, pan, Shift, Escape/cancel/lostcapture a odmítnutý poslední návrh dosud nemají ruční doklad.
+    - Šikmá zeď a úchyt A mají částečný ruční doklad; přesná délka po tahu byla přenesena schránkou, na obrazovce byla zkrácena. Platný živý mezistav před neplatným posledním návrhem nebyl zachycen.
+    - Pan, aktivní Escape, pointercancel, ztráta capture a přepnutí za aktivního gesta zůstávají bez průkazného ručního dokladu; viz registr T13b-manual-input. Žádná výjimka ani odklad K6 nebyly schváleny.
     - Úplná K6 zahrnuje i další operace mimo T13b; T13b-A ani blok se zatím nepřijímají.
   protocol: docs/rust/protokoly/T13b.md
 candidate:

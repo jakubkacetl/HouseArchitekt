@@ -30,3 +30,18 @@ Pro všechny tři položky platí výše uvedená revize, datum, protokol, omeze
 **T12-K5a, neprovedená hypotéza.** Na oddělené stránce by šlo přes parametr `openStorage` funkce [startProjects](../../web/ui/projects/projects.js) pozdržet pouze předání výsledku již dokončeného skutečného zápisu A. Transakce tak skončí před ruční aktivací B. Poté uvolnit odpověď A a porovnat stav B. Pouze v povoleném prostředí bez úpravy produkční aplikace či obcházení omezení. Takový doplňkový pokus nenahrazuje K5b ani závěrečnou kontrolu.
 
 Před zmrazením kandidáta [T36b](bloky/T36b.yaml) prověř v cloudovém prohlížeči skutečné stažení a otevření syntetického souboru. [T40](bloky/T40.yaml) ověří uzavření registru a u každé povinné položky důkaz ze stejného kandidáta jako K1–K13.
+
+## T13b-manual-input
+
+Technické překážky a chybějící jednotlivé doklady ručního průchodu T13b-A dne 24. 12. 2026 na revizi `6b9594afe7e5444d46232f68352cb8b8b867c2bf`; podrobnosti v [protokolu](protokoly/T13b.md). Všechny položky zůstávají **UNVERIFIED**, nikoli odložené či vyňaté z K6. Nevkládat do `deferred_blocks` bez výslovného souhlasu.
+
+| ID | Překážka / neúplný důkaz | Podmínka uzavření |
+| --- | --- | --- |
+| T13b-PAN-ALT | Alt+levé tažení na cloudové ploše zachytil správce oken XFCE a přesunul celé okno Chromia. Browser rozhraní stejné relace nenavázalo spojení (`Browser Use could not read requirements`). | Podporovaným vstupem, který doručí Alt+pointer do plánu, ověřit transformaci bez změny dat a historie. |
+| T13b-PAN-RIGHT | Držené pravé tlačítko s přesunem ukazatele neukázalo posun plánu; doručení pohybu při držení nebylo doloženo. | Pozorovat živý pohyb plánu při skutečném pravém tažení a nezměněnou historii. |
+| T13b-PAN-MIDDLE | Prostřední tažení nebylo v relaci samostatně provedeno. | Pozorovat živý pohyb plánu při skutečném prostředním tažení a nezměněnou historii. |
+| T13b-ESCAPE-LIVE | Při drženém tlačítku se po přesunu a Escape geometrie nezměnila, ale živý náhled před Escape nebyl snímkem zachycen. | Prokázat aktivní náhled před Escape a jeho zrušení bez historie. |
+| T13b-INVALID-LIVE | Po trajektorii přes prodloužení a pak neplatné zkrácení UI odmítlo poslední návrh kvůli `lintel-1`, bez historie. Platný mezistav nebyl zachycen. | Prokázat viditelný platný mezistav, následné neplatné místo a žádný commit starého návrhu. |
+| T13b-POINTERCANCEL | Běžný myší vstup cloudové plochy nevyvolal samostatný `pointercancel`. | Doložit aktivní gesto, doručený `pointercancel` povoleným způsobem a žádný commit. |
+| T13b-LOSTCAPTURE | Aktivní `lostpointercapture` se běžným vstupem samostatně nevyvolal. Automatická ztráta po dokončeném mouse-up není jeho ekvivalent. | Doložit aktivní gesto, ztrátu capture před dokončením a žádný commit. |
+| T13b-SWITCH-LIVE | Přepnutí patra či varianty za aktivního zachycení nebylo v průchodu doloženo. | Doložit zrušení starého gesta před přepnutím bez potvrzení či zápisu do nové varianty. |
