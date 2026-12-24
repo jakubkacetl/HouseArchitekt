@@ -23,6 +23,21 @@ pub struct VariantProject {
 
 #[wasm_bindgen]
 impl VariantProject {
+    /// Čtení geometrie pro gesto bez převodu přes serializovaný snímek plánu.
+    pub(crate) fn wall_geometry(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+    ) -> Result<architecture::walls::Snapshot, String> {
+        architecture::walls::snapshot(self.editor.project(), &walls::selection(floor_id, wall_id))
+            .map_err(|error| error.to_string())
+    }
+
+    /// Ukazatel nikdy nenahrazuje náhled formuláře ani jiného nástroje.
+    pub(crate) fn begin_wall_pointer_preview(&mut self) -> bool {
+        self.gesture.is_none() && self.begin_for(Tool::Wall)
+    }
+
     pub fn from_reference() -> Result<Self, String> {
         Self::open(REFERENCE_PROJECT)
     }

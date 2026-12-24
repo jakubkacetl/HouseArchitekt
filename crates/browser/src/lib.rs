@@ -1,5 +1,6 @@
 //! Rozhraní HouseArchitektu pro WebAssembly.
 
+mod gestures;
 mod pilot;
 mod preview;
 mod storage;
@@ -17,4 +18,5 @@ pub use pilot::{
     PilotErrorKind, PilotSpans,
 };
 
+pub use gestures::WallGesture;
 pub use storage::projects::VariantProject;
