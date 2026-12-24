@@ -8,7 +8,7 @@ next_block: T14
 card: docs/rust/bloky/T14.yaml
 next_step: work
 next_task: T14-A
-next_action: Dokončit T14-A napojením dělení do Editoru a /rust/, pak ručně doložit vlastní K2/K3/K6 včetně obou kopií a Undo. Doménový návrh je uložen v 5bc9d18; T14-A dosud nepřijata.
+next_action: Dokončit sestavení dist/rust a ručně doložit T14 dělení na dvou kopiích včetně Undo a vlastních K2/K3/K6. Integrace formuláře je ve fbde62b; T14-A dosud nepřijata.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
 deferred_blocks:
   - block: T12
@@ -101,11 +101,11 @@ work_in_progress:
   block: T14
   task: T14-A
   base_sha: e73cd8875fefe692be0e5d6ead2ac9c872cb467e
-  code_sha: 5bc9d1835386a7bb374b502b1151e0f43476277b
+  code_sha: fbde62ba1048f276aa99beebacd08966d6d69693
   branch: feauture/HouseArchitekt-Rust
   contract_revision: T14-split-v1
   protocol: docs/rust/protokoly/T14.md
-  next: Napojit jediný návrh split::propose do Editoru a webu; provést ruční průchody T14 a K2/K3/K6.
+  next: Dokončit sestavení dist/rust, ověřit vstup /rust/ a ručně provést scénáře T14 a K2/K3/K6.
 candidate:
   source_block: T36b
   code_sha: null
