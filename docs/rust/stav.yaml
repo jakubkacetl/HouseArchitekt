@@ -8,7 +8,7 @@ next_block: T12
 card: docs/rust/bloky/T12.yaml
 next_step: independent_review
 next_task: T12-Q
-next_action: Nová čtecí instance Sol ověří K1/K2/K3/K5 podle T12 v prostředí se skutečným stahováním a otevřením JSON v původním editoru; poté Astra rozhodne o T12.
+next_action: Dokončit T12-Q pro K1 a K5 v povoleném prostředí se skutečným stažením a otevřením JSON; zachovat již doložené K2/K3 a potom předat Astře rozhodnutí o T12.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11]
 accepted_tasks: [T12-A]
 active_tasks: []
@@ -29,7 +29,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: T12-A připravena pro nezávislou kontrolu; pro browser import/export je nutné prostředí se skutečným stahováním.
+  pause_reason: T12-Q má K2/K3 PASS, K1/K5 UNVERIFIED; aktuální kapacita nezjištěna a pro export/import je nutné povolené prostředí.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -47,11 +47,11 @@ last_accepted:
   evidence: docs/rust/protokoly/T11.md
   scope: Úprava dveří; T11-A a T11-B přijaty, K2 a K3 PASS pro formulář a půdorys na jednom sestavení.
 work_in_progress:
-  base_sha: d25c0b78686c9f0363c5ecd69b7e2ecdb4499ec5
-  contract_revision: T12-A-local-v5
+  base_sha: f56586585885ca3986e5686c03929fd1d3d52dc3
+  contract_revision: T12-Q-partial-v1
   artifacts: [dist/rust/, docs/rust/protokoly/T12.md]
-  checks: [cargo fmt --all -- --check PASS, cargo check --locked -p views -p browser PASS, build-rust.sh PASS, T12-A 3D a řez v /rust/ PASS]
-  issues: [K1/K5 skutečné stažení a otevření ve starém editoru nelze v tomto spravovaném Chromium doložit; Firefox ESR zde není dostupný.]
+  checks: [T12-A 3D a řez v /rust/ PASS, T12-Q K2 PASS, T12-Q K3 PASS, T12-Q K1 UNVERIFIED, T12-Q K5 UNVERIFIED]
+  issues: ["K1 chybí skutečné stažení a potvrzené otevření v původním editoru v obou směrech.", "K5 chybí závod a konflikt dvou karet, nedostupná databáze, plná záloha a vadný záznam."]
   protocol: docs/rust/protokoly/T12.md
 candidate:
   source_block: T36b
