@@ -1,5 +1,8 @@
 import { drawPlan } from "./plan.js";
 
+// Zaokrouhlení patří jen do formuláře. Nezměněná délka nesmí přepočítat osu.
+const displayedLength = mm => Number(mm.toFixed(6));
+
 export function startWalls(root, { getActive, onCommit }) {
   const field = name => root.querySelector("#wall-" + name);
   const form = field("form"), choose = field("select"), status = field("status");
@@ -32,7 +35,7 @@ export function startWalls(root, { getActive, onCommit }) {
       return;
     }
     selected = JSON.parse(getActive().editor.wall_snapshot(floorId, choose.value));
-    length.value = selected.length_mm;
+    length.value = displayedLength(selected.length_mm);
     thickness.value = selected.thickness_mm;
     material.value = selected.material ?? "";
     show(selected);
@@ -72,7 +75,7 @@ export function startWalls(root, { getActive, onCommit }) {
     const active = getActive();
     if (!active || !selected) return;
     const changes = [
-      length.valueAsNumber === selected.length_mm ? undefined : length.valueAsNumber,
+      length.valueAsNumber === displayedLength(selected.length_mm) ? undefined : length.valueAsNumber,
       thickness.valueAsNumber === selected.thickness_mm ? undefined : thickness.valueAsNumber,
       material.value === (selected.material ?? "") ? undefined : material.value,
     ];
