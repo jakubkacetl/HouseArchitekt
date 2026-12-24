@@ -1,8 +1,10 @@
 //! Životní cyklus ukazatele pro náhled zdi nad editorem aktivní varianty.
 use crate::storage::projects::VariantProject;
+use crate::tools::walls;
 use wasm_bindgen::prelude::*;
 
 enum Handle {
+    EndA,
     EndB,
     Thickness { nx: f64, ny: f64 },
 }
@@ -10,6 +12,7 @@ enum Handle {
 /// Jeden aktivní ukazatel. Potvrzení volá společný editor právě jednou.
 #[wasm_bindgen]
 pub struct WallGesture {
+    token: u64,
     pointer_id: i32,
     floor_id: String,
     wall_id: String,
@@ -26,7 +29,7 @@ pub struct WallGesture {
 
 #[wasm_bindgen]
 impl WallGesture {
-    /// `handle` je `end-b` nebo `thickness`; normála je jednotková v souřadnicích plánu.
+    /// `handle` je `end-a`, `end-b` nebo `thickness`; normála je jednotková.
     #[allow(clippy::too_many_arguments)]
     pub fn begin(
         project: &mut VariantProject,
@@ -54,6 +57,7 @@ impl WallGesture {
             return Err("Neplatná geometrie zdi.".into());
         }
         let handle = match handle {
+            "end-a" => Handle::EndA,
             "end-b" => Handle::EndB,
             "thickness"
                 if normal_x.is_finite()
@@ -67,10 +71,11 @@ impl WallGesture {
             }
             _ => return Err("Neznámý úchyt zdi.".into()),
         };
-        if !project.begin_wall_pointer_preview() {
-            return Err("Jiné gesto už používá editor.".into());
-        }
+        let token = project
+            .begin_wall_pointer_preview()
+            .ok_or("Jiné gesto už používá editor.")?;
         Ok(WallGesture {
+            token,
             pointer_id,
             floor_id: floor_id.into(),
             wall_id: wall_id.into(),
@@ -102,18 +107,26 @@ impl WallGesture {
         }
         let dx = (x - self.start_x) / self.pixels_per_mm;
         let dy = (y - self.start_y) / self.pixels_per_mm;
-        let (length, thickness) = match self.handle {
+        let input = match self.handle {
+            Handle::EndA => {
+                let delta = (dx * self.axis_x + dy * self.axis_y + 0.5).floor();
+                walls::shift_a(delta)
+            }
             Handle::EndB => {
                 let delta = (dx * self.axis_x + dy * self.axis_y + 0.5).floor();
-                (Some(self.length_mm + delta), None)
+                walls::change(Some(self.length_mm + delta), None, None)
             }
             Handle::Thickness { nx, ny } => {
                 let delta = (2.0 * (dx * nx + dy * ny) + 0.5).floor();
-                (None, Some((self.thickness_mm + delta).clamp(30.0, 5000.0)))
+                walls::change(
+                    None,
+                    Some((self.thickness_mm + delta).clamp(30.0, 5000.0)),
+                    None,
+                )
             }
         };
         project
-            .update_wall_preview(&self.floor_id, &self.wall_id, length, thickness, None)
+            .update_wall_pointer_preview(self.token, &self.floor_id, &self.wall_id, input)
             .map(Some)
     }
 
@@ -133,7 +146,7 @@ impl WallGesture {
             return Err(error);
         }
         self.active = false;
-        project.commit_wall_preview()
+        project.commit_wall_pointer_preview(self.token)
     }
 
     /// Escape, pointercancel a lostpointercapture volají stejnou cestu.
@@ -142,6 +155,6 @@ impl WallGesture {
             return false;
         }
         self.active = false;
-        project.cancel_wall_preview()
+        project.cancel_wall_pointer_preview(self.token)
     }
 }

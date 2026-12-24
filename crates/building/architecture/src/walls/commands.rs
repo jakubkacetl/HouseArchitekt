@@ -1,4 +1,4 @@
-//! Jediný návrh pro všechny konce sdílející původní B vybrané zdi.
+//! Jediný návrh pro všechny konce sdílející tažený konec vybrané zdi.
 use super::{contact, end_for_length, snapshot, Contact, Error, Selection, Wall};
 use primitives::Mm;
 use serialization::v1::{
@@ -51,6 +51,8 @@ pub fn propose_length(
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Change<'a> {
     pub length: Option<Mm>,
+    /// Posun A po původní ose AB v mm; B zůstává pevné.
+    pub a_shift: Option<Mm>,
     pub thickness: Option<Mm>,
     pub material: Option<&'a str>,
 }
@@ -61,6 +63,9 @@ pub fn propose(
     change: Change<'_>,
 ) -> Result<Option<WorkingProject>, EditError<Error>> {
     let selected = snapshot(project, selection).map_err(EditError::Tool)?;
+    if change.length.is_some() && change.a_shift.is_some() {
+        return Err(EditError::Tool(Error::InvalidLength));
+    }
     if change
         .thickness
         .is_some_and(|mm| !(30.0..=5000.0).contains(&mm.value()))
@@ -72,16 +77,39 @@ pub fn propose(
             return Err(EditError::Tool(Error::InvalidMaterial));
         }
     }
-    let target = match change.length {
-        Some(length) if length != selected.length => {
-            end_for_length(selected.a, selected.b, length).map_err(EditError::Tool)?
+    let moving_end = if change.a_shift.is_some() {
+        Contact::A
+    } else {
+        Contact::B
+    };
+    let target = if change.a_shift.is_some_and(|shift| shift.value() == 0.0) {
+        selected.a
+    } else if let Some(shift) = change.a_shift {
+        let length = Mm::new(selected.length.value() - shift.value())
+            .ok_or(EditError::Tool(Error::InvalidLength))?;
+        end_for_length(selected.b, selected.a, length).map_err(EditError::Tool)?
+    } else {
+        match change.length {
+            Some(length) if length != selected.length => {
+                end_for_length(selected.a, selected.b, length).map_err(EditError::Tool)?
+            }
+            _ => selected.b,
         }
-        _ => selected.b,
+    };
+    let original = if moving_end == Contact::A {
+        selected.a
+    } else {
+        selected.b
     };
     let mut moving = HashMap::new();
-    if target != selected.b {
-        moving.insert(selection.wall_id.as_str(), Contact::B);
-        for neighbor in &selected.at_b {
+    if target != original {
+        moving.insert(selection.wall_id.as_str(), moving_end);
+        let neighbors = if moving_end == Contact::A {
+            &selected.at_a
+        } else {
+            &selected.at_b
+        };
+        for neighbor in neighbors {
             if neighbor.contact == Contact::Interior {
                 return Err(EditError::Tool(Error::InteriorContact));
             }
@@ -104,6 +132,22 @@ pub fn propose(
                 }
                 if let Some(material) = change.material {
                     wall.material = super::Field::Value(material.into());
+                }
+                if moving_end == Contact::A && target != original {
+                    // Stejný desetinný posun jako úchyt; souřadnice konce jsou
+                    // samostatně zaokrouhlené na 1e-6 mm v end_for_length.
+                    let delta = to_meters(change.a_shift.expect("pohyb A má posun"));
+                    for opening in &mut wall.openings {
+                        opening.offset -= delta;
+                        if let super::Field::Value(parts) = &mut opening.lintels {
+                            for lintel in parts {
+                                // Historická samostatná poloha je od A, nikoli od otvoru.
+                                if let super::Field::Value(position) = &mut lintel.position {
+                                    position.start -= delta;
+                                }
+                            }
+                        }
+                    }
                 }
             }
             let point = match moving.get(wall.id.as_str()) {

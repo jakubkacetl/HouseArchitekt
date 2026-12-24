@@ -5,7 +5,10 @@ use crate::tools::{openings, walls};
 use architecture::openings::resize;
 use editor::{Commit, Editor, Gesture};
 use serialization::v1::{decode, encode, schema::Field};
+use std::sync::atomic::{AtomicU64, Ordering};
 use wasm_bindgen::prelude::*;
+
+static POINTER_TOKEN: AtomicU64 = AtomicU64::new(1);
 
 const REFERENCE_PROJECT: &str = include_str!("../../../../../docs/rust/reference/dum-v1.json");
 
@@ -19,6 +22,7 @@ enum Tool {
 pub struct VariantProject {
     editor: Editor,
     gesture: Option<(Tool, Gesture)>,
+    pointer_owner: Option<u64>,
 }
 
 #[wasm_bindgen]
@@ -34,8 +38,48 @@ impl VariantProject {
     }
 
     /// Ukazatel nikdy nenahrazuje náhled formuláře ani jiného nástroje.
-    pub(crate) fn begin_wall_pointer_preview(&mut self) -> bool {
-        self.gesture.is_none() && self.begin_for(Tool::Wall)
+    pub(crate) fn begin_wall_pointer_preview(&mut self) -> Option<u64> {
+        if self.gesture.is_some() || !self.begin_for(Tool::Wall) {
+            return None;
+        }
+        let token = POINTER_TOKEN.fetch_add(1, Ordering::Relaxed);
+        self.pointer_owner = Some(token);
+        Some(token)
+    }
+
+    pub(crate) fn update_wall_pointer_preview(
+        &mut self,
+        token: u64,
+        floor_id: &str,
+        wall_id: &str,
+        input: Result<architecture::walls::Change<'_>, architecture::walls::Error>,
+    ) -> Result<String, String> {
+        if self.pointer_owner != Some(token) {
+            return Err("Náhled ukazatele zastaral.".into());
+        }
+        let gesture = Self::for_tool(&self.gesture, Tool::Wall)?;
+        walls::update_preview(
+            &mut self.editor,
+            gesture,
+            &walls::selection(floor_id, wall_id),
+            input,
+        )
+    }
+
+    pub(crate) fn commit_wall_pointer_preview(&mut self, token: u64) -> Result<bool, String> {
+        if self.pointer_owner != Some(token) {
+            return Err("Náhled ukazatele zastaral.".into());
+        }
+        self.pointer_owner = None;
+        self.commit_for(Tool::Wall)
+    }
+
+    pub(crate) fn cancel_wall_pointer_preview(&mut self, token: u64) -> bool {
+        if self.pointer_owner != Some(token) {
+            return false;
+        }
+        self.pointer_owner = None;
+        self.cancel_for(Tool::Wall)
     }
 
     pub fn from_reference() -> Result<Self, String> {
@@ -47,6 +91,7 @@ impl VariantProject {
             .map(|project| Self {
                 editor: Editor::new(project),
                 gesture: None,
+                pointer_owner: None,
             })
             .map_err(|error| error.to_string())
     }
@@ -187,6 +232,9 @@ impl VariantProject {
         thickness_mm: Option<f64>,
         material: Option<String>,
     ) -> Result<String, String> {
+        if self.pointer_owner.is_some() {
+            return Err("Náhled patří ukazateli.".into());
+        }
         let gesture = Self::for_tool(&self.gesture, Tool::Wall)?;
         walls::update_preview(
             &mut self.editor,
@@ -197,20 +245,28 @@ impl VariantProject {
     }
 
     pub fn commit_wall_preview(&mut self) -> Result<bool, String> {
+        if self.pointer_owner.is_some() {
+            return Err("Náhled patří ukazateli.".into());
+        }
         self.commit_for(Tool::Wall)
     }
 
     pub fn cancel_wall_preview(&mut self) -> bool {
+        if self.pointer_owner.is_some() {
+            return false;
+        }
         self.cancel_for(Tool::Wall)
     }
 
     pub fn undo(&mut self) -> Result<bool, String> {
         self.gesture = None;
+        self.pointer_owner = None;
         self.editor.undo().map_err(|error| error.to_string())
     }
 
     pub fn redo(&mut self) -> Result<bool, String> {
         self.gesture = None;
+        self.pointer_owner = None;
         self.editor.redo().map_err(|error| error.to_string())
     }
 
@@ -232,6 +288,9 @@ impl VariantProject {
     }
 
     fn begin_for(&mut self, tool: Tool) -> bool {
+        if self.pointer_owner.is_some() {
+            return false;
+        }
         if self
             .gesture
             .as_ref()
@@ -272,6 +331,7 @@ impl VariantProject {
         change: impl FnOnce(&mut serialization::v1::schema::Project) -> Result<(), String>,
     ) -> Result<(), String> {
         self.gesture = None;
+        self.pointer_owner = None;
         let revision = self.editor.revision().clone();
         let gesture = self
             .editor

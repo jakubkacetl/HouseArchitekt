@@ -23,6 +23,14 @@ pub fn change(
             .map(|v| Mm::new(v).ok_or(Error::InvalidThickness))
             .transpose()?,
         material,
+        ..Change::default()
+    })
+}
+
+pub fn shift_a(shift_mm: f64) -> Result<Change<'static>, Error> {
+    Ok(Change {
+        a_shift: Some(Mm::new(shift_mm).ok_or(Error::InvalidLength)?),
+        ..Change::default()
     })
 }
 
