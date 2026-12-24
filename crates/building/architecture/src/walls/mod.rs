@@ -1,5 +1,6 @@
 //! Číselné zadání osy zdi a kontakty jejích konců na stejném podlaží.
 mod commands;
+pub mod split;
 pub use commands::{propose, propose_length, Change};
 
 use primitives::Mm;
