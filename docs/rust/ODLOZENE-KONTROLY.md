@@ -33,7 +33,7 @@ Před zmrazením kandidáta [T36b](bloky/T36b.yaml) prověř v cloudovém prohl�
 
 ## T13b-manual-input
 
-Technické překážky a chybějící jednotlivé doklady ručního průchodu T13b-A dne 24. 12. 2026 na revizi `6b9594afe7e5444d46232f68352cb8b8b867c2bf`; podrobnosti v [protokolu](protokoly/T13b.md). Všechny položky zůstávají **UNVERIFIED**, nikoli odložené či vyňaté z K6. Nevkládat do `deferred_blocks` bez výslovného souhlasu.
+Jakub 24. 12. 2026 ve 21:53 CET výslovně schválil „Ano, pokračovat a ověření T13b odložit“. Výjimka dovoluje **jen T14 přes `needs: [T13b]`**; T13b-A ani T13b nejsou přijaty. Otevřený T13b-A je uložen v [deferred_blocks](stav.yaml) s checkpointem `2b3762ff6cdb5e672cbd74f27df618c982182c63`; zdrojové commity, WASM otisk a dílčí důkazy jsou archivovány také v [protokolu](protokoly/T13b.md). Všech osm následujících jednotlivých scénářů zůstává **UNVERIFIED** v K6, nikoli prominutých. Původní ruční průchod proběhl 24. 12. 2026 na revizi `6b9594afe7e5444d46232f68352cb8b8b867c2bf`.
 
 | ID | Překážka / neúplný důkaz | Podmínka uzavření |
 | --- | --- | --- |
@@ -45,3 +45,7 @@ Technické překážky a chybějící jednotlivé doklady ručního průchodu T1
 | T13b-POINTERCANCEL | Běžný myší vstup cloudové plochy nevyvolal samostatný `pointercancel`. | Doložit aktivní gesto, doručený `pointercancel` povoleným způsobem a žádný commit. |
 | T13b-LOSTCAPTURE | Aktivní `lostpointercapture` se běžným vstupem samostatně nevyvolal. Automatická ztráta po dokončeném mouse-up není jeho ekvivalent. | Doložit aktivní gesto, ztrátu capture před dokončením a žádný commit. |
 | T13b-SWITCH-LIVE | Přepnutí patra či varianty za aktivního zachycení nebylo v průchodu doloženo. | Doložit zrušení starého gesta před přepnutím bez potvrzení či zápisu do nové varianty. |
+
+**Stav vstupů:** Dot cloud prohlížeč je dostupný, ale jeho dokumentace neposkytuje samostatný pointer down/up ani modifikované tažení. K oddělené lokální syntetické stránce se nepřipojil (`ERR_CONNECTION_REFUSED`). Starší cloudové Chromium dovolilo dílčí ruční průchod, ale Alt tažení zachytil XFCE a ostatní aktivní události nemají potřebné mezidůkazy. Bez změny schopností stejné pokusy neopakovat ani omezení neobcházet. Před T36b znovu ověřit dostupnost povolených cloudových vstupů.
+
+**Povinný návrat:** Dokončit všech osm scénářů podle tabulky a po změně sestavení zopakovat dotčené kontroly. V T38-A doložit pro K6 všech osm také na jednom kandidátu; vlastní K2/K3/K6 bloku T14 zůstávají povinné. Po ověření a výslovném přijetí T13b Astrou doplnit `accepted_blocks` a uzavřít tento záznam s datem a důkazy. Bez toho nelze přijmout T40, nastavit `COMPLETE` ani vydat. Žádná další výjimka tím nevznikla.

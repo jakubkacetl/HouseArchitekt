@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
-next_block: T13b
-card: docs/rust/bloky/T13b.yaml
-next_step: work
-next_task: T13b-A
-next_action: Doložit živé mezistavy odmítnutí a Escape a zbývající pan, pointercancel, lostpointercapture a přepnutí za aktivního gesta podle registru; pak vyhodnotit K6.
+status: READY
+next_block: T14
+card: docs/rust/bloky/T14.yaml
+next_step: prepare
+next_task: T14-A
+next_action: Použít výsledky T11, T13a a doloženou část T13b; připravit dvě čisté kopie zdi ground-w1 ze vzorku podle karty T14. T14 dosud nezačala.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
 deferred_blocks:
   - block: T12
@@ -25,6 +25,41 @@ deferred_blocks:
       K5: Pozdní odpověď A po aktivaci B a stažení a import JSON při selhání zápisu a zálohy.
     exception: Jakub 24. 12. 2026 v 11:27 povolil jen zahájení T13a bez přijetí T12 kvůli omezením cloudového prohlížeče.
     resume: Samostatná nezávislá T12-Q v povoleném cloudu při dostupnosti. Uchovat doklady a zopakovat dotčené části po změně sestavení.
+    required_before: [T40, COMPLETE, release]
+  - block: T13b
+    task: T13b-A
+    status: open
+    checkpoint_sha: 2b3762ff6cdb5e672cbd74f27df618c982182c63
+    protocol: docs/rust/protokoly/T13b.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t13b-manual-input"
+    accepted_tasks: []
+    checks: {K6: UNVERIFIED}
+    base_sha: 0b5c9b94d3ccc2d6c20c88ae2e24d139fdfc0baf
+    contract_revision: T13b-gesture-v3-ui
+    artifacts:
+      - code_sha: 346d4dc9be302b8ee4674e9435655b97b07d9cbc
+        branch: feauture/HouseArchitekt-Rust
+        scope: Rust rozhraní tažení konce B a tloušťky.
+      - code_sha: e9fa62ae1096061edfdccb563b31e51bb64a7188
+        branch: feauture/HouseArchitekt-Rust
+        scope: Vlastník ukazatele v aktivní variantě a úchyt A s pevným B.
+      - code_sha: ae4df0f2123e3b31869776fdf7e419376d7a1233
+        branch: feauture/HouseArchitekt-Rust
+        scope: Webový plán, události a dist/rust.
+        wasm_sha256: 883af5edbb610252dc4e57455d41d7e976498cf9057b740a16bd7b4a67f725c8
+    checks_detail: [cargo_fmt_browser_PASS, cargo_check_locked_browser_PASS, cargo_check_locked_browser_wasm_PASS, node_check_web_and_dist_PASS, rust_build_PASS, rust_entry_http_PASS_static_only, manual_direct_wall_B_thickness_form_undo_PASS_partial, manual_shift_oblique_B_shared_corner_form_clipboard_undo_PASS_partial, manual_A_fixed_B_neighbor_offset_json_undo_PASS_partial, manual_invalid_final_proposal_rejected_PASS_partial]
+    proven: Překlad a sestavení prošly; ručně doložené přímé B a tloušťka proti formuláři, šikmé B se společným rohem a přenosem přesné délky schránkou, A s pevným B a offsetem dveří, jeden krok Zpět a odmítnutí neplatného posledního návrhu bez historie. Jde o dílčí důkazy, nikoli přijetí K6.
+    remaining:
+      T13b-PAN-ALT: Alt+levé tažení a nezměněná data i historie; UNVERIFIED.
+      T13b-PAN-RIGHT: Pravé tažení a nezměněná data i historie; UNVERIFIED.
+      T13b-PAN-MIDDLE: Prostřední tažení a nezměněná data i historie; UNVERIFIED.
+      T13b-ESCAPE-LIVE: Aktivní náhled a zrušení Escape bez historie; UNVERIFIED.
+      T13b-INVALID-LIVE: Platný mezikrok před neplatným posledním návrhem bez commitu; UNVERIFIED.
+      T13b-POINTERCANCEL: Aktivní gesto, pointercancel a žádný commit; UNVERIFIED.
+      T13b-LOSTCAPTURE: Aktivní gesto, ztráta capture před dokončením a žádný commit; UNVERIFIED.
+      T13b-SWITCH-LIVE: Přepnutí patra či varianty během aktivního zachycení bez starého commitu; UNVERIFIED.
+    exception: Jakub 24. 12. 2026 ve 21:53 CET výslovně schválil pokračování a odložení ověření T13b pouze pro zahájení T14 přes needs T13b; T13b-A ani blok nepřijaty.
+    resume: Před T36b ověřit povolené cloudové vstupy; bez změny schopností neopakovat stejné pokusy. Dokončit všech osm scénářů, po změně sestavení dotčené kontroly a K6 na jediném kandidátu v T38-A. Po přijetí Astrou uzavřít registr a přidat T13b do accepted_blocks.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
@@ -62,38 +97,7 @@ last_accepted:
   code_sha: ccc62ac79fbb024cdbae4183431f66dd082d2203
   evidence: docs/rust/protokoly/T13a.md
   scope: Geometrie a číselné zadání zdí, společný roh a historie. K6 PASS v rozsahu T13a.
-work_in_progress:
-  base_sha: 0b5c9b94d3ccc2d6c20c88ae2e24d139fdfc0baf
-  contract_revision: T13b-gesture-v3-ui
-  artifacts:
-    - code_sha: 346d4dc9be302b8ee4674e9435655b97b07d9cbc
-      branch: feauture/HouseArchitekt-Rust
-      scope: První Rust rozhraní tažení konce B a tloušťky zdi; bez zapojení webu.
-    - code_sha: e9fa62ae1096061edfdccb563b31e51bb64a7188
-      branch: feauture/HouseArchitekt-Rust
-      scope: Jedinečný vlastník ukazatele v aktivní variantě a tažení konce A s pevnou B.
-    - code_sha: ae4df0f2123e3b31869776fdf7e419376d7a1233
-      branch: feauture/HouseArchitekt-Rust
-      scope: Webový plán, události ukazatele, rušení před přepnutím varianty a sestavení dist/rust.
-      wasm_sha256: 883af5edbb610252dc4e57455d41d7e976498cf9057b740a16bd7b4a67f725c8
-  checks:
-    - cargo_fmt_browser: PASS
-    - cargo_check_locked_browser: PASS
-    - cargo_check_locked_browser_wasm: PASS
-    - node_check_web_and_dist: PASS
-    - rust_build: PASS
-    - rust_entry_http: PASS_static_only
-    - manual_direct_wall_B_thickness_form_undo: PASS_partial
-    - manual_shift_oblique_B_shared_corner_form_clipboard_undo: PASS_partial
-    - manual_A_fixed_B_neighbor_offset_json_undo: PASS_partial
-    - manual_invalid_final_proposal_rejected: PASS_partial
-    - manual_pan_escape_pointercancel_lostcapture_switch: UNVERIFIED
-    - K6: UNVERIFIED
-  issues:
-    - Šikmá zeď a úchyt A mají částečný ruční doklad; přesná délka po tahu byla přenesena schránkou, na obrazovce byla zkrácena. Platný živý mezistav před neplatným posledním návrhem nebyl zachycen.
-    - Pan, aktivní Escape, pointercancel, ztráta capture a přepnutí za aktivního gesta zůstávají bez průkazného ručního dokladu; viz registr T13b-manual-input. Žádná výjimka ani odklad K6 nebyly schváleny.
-    - Úplná K6 zahrnuje i další operace mimo T13b; T13b-A ani blok se zatím nepřijímají.
-  protocol: docs/rust/protokoly/T13b.md
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
