@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 next_block: T13b
 card: docs/rust/bloky/T13b.yaml
-next_step: prepare
+next_step: work
 next_task: T13b-A
-next_action: Předat obsluze gest geometrii a číselný příkaz z T13a.
+next_action: Dokončit T13b-A od prvního úseku gest, propojit výběr, pan, Shift a události plánu, pak ověřit K6.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
 deferred_blocks:
   - block: T12
@@ -63,12 +63,21 @@ last_accepted:
   evidence: docs/rust/protokoly/T13a.md
   scope: Geometrie a číselné zadání zdí, společný roh a historie. K6 PASS v rozsahu T13a.
 work_in_progress:
-  base_sha: null
-  contract_revision: null
-  artifacts: []
-  checks: []
-  issues: []
-  protocol: null
+  base_sha: 0b5c9b94d3ccc2d6c20c88ae2e24d139fdfc0baf
+  contract_revision: T13b-gesture-v1-partial
+  artifacts:
+    - code_sha: 346d4dc9be302b8ee4674e9435655b97b07d9cbc
+      branch: feauture/HouseArchitekt-Rust
+      scope: První Rust rozhraní tažení konce B a tloušťky zdi; bez zapojení webu.
+  checks:
+    - cargo_fmt_browser: PASS
+    - cargo_check_locked_browser: PASS
+    - rust_entry_http: PASS_static_only
+    - K6: UNVERIFIED
+  issues:
+    - Výběr, pan, Shift, úchyt konce A a posluchače pointer událostí dosud nepřipojeny.
+    - Vlastnictví jediné instance WallGesture při souběhu s formulářem je nutno dořešit před zapojením.
+  protocol: docs/rust/protokoly/T13b.md
 candidate:
   source_block: T36b
   code_sha: null
