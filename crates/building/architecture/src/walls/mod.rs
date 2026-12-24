@@ -1,6 +1,6 @@
 //! Číselné zadání osy zdi a kontakty jejích konců na stejném podlaží.
 mod commands;
-pub use commands::propose_length;
+pub use commands::{propose, propose_length, Change};
 
 use primitives::Mm;
 use serialization::v1::{
@@ -50,6 +50,9 @@ pub enum Error {
     FloorNotFound,
     WallNotFound,
     InvalidLength,
+    InvalidThickness,
+    InvalidMaterial,
+    LintelTooWide(Id),
     OutsidePlan,
     InteriorContact,
     AmbiguousCorner,

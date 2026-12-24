@@ -16,6 +16,9 @@ impl fmt::Display for Error {
             Self::LintelOutside(id) => return write!(f, "Překlad {id} by přesáhl konec zdi."),
             Self::FloorNotFound => "Vybrané podlaží už neexistuje.",
             Self::WallNotFound => "Vybraná zeď už na podlaží neexistuje.",
+            Self::InvalidThickness => "Zadejte tloušťku zdi od 30 do 5 000 mm.",
+            Self::InvalidMaterial => "Neznámý materiál zdi.",
+            Self::LintelTooWide(id) => return write!(f, "Překlad {id} by přesáhl líc zdi."),
             Self::InvalidLength => "Zadejte délku zdi od 50 do 2 829 000 mm.",
             Self::OutsidePlan => "Nový konec zdi je mimo rozsah ±1 000 000 mm.",
             Self::InteriorContact => "Úprava zasahuje do styku s vnitřním bodem průběžné zdi.",
@@ -33,23 +36,59 @@ pub fn propose_length(
     selection: &Selection,
     length: Mm,
 ) -> Result<Option<WorkingProject>, EditError<Error>> {
-    let selected = snapshot(project, selection).map_err(EditError::Tool)?;
-    if length == selected.length {
-        return Ok(None);
-    }
-    let target = end_for_length(selected.a, selected.b, length).map_err(EditError::Tool)?;
-    if target == selected.b {
-        return Ok(None);
-    }
-    let mut moving = HashMap::from([(selection.wall_id.as_str(), Contact::B)]);
-    for neighbor in &selected.at_b {
-        if neighbor.contact == Contact::Interior {
-            return Err(EditError::Tool(Error::InteriorContact));
-        }
-        moving.insert(neighbor.wall_id.as_str(), neighbor.contact);
-    }
+    propose(
+        project,
+        selection,
+        Change {
+            length: Some(length),
+            ..Change::default()
+        },
+    )
+}
 
-    check_contacts(project, selection, &moving).map_err(EditError::Tool)?;
+/// Úplné zadání jednoho náhledu vůči potvrzenému projektu.
+/// Nezadané údaje se nepřepisují, ani když v původním JSON chybějí.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Change<'a> {
+    pub length: Option<Mm>,
+    pub thickness: Option<Mm>,
+    pub material: Option<&'a str>,
+}
+
+pub fn propose(
+    project: &WorkingProject,
+    selection: &Selection,
+    change: Change<'_>,
+) -> Result<Option<WorkingProject>, EditError<Error>> {
+    let selected = snapshot(project, selection).map_err(EditError::Tool)?;
+    if change
+        .thickness
+        .is_some_and(|mm| !(30.0..=5000.0).contains(&mm.value()))
+    {
+        return Err(EditError::Tool(Error::InvalidThickness));
+    }
+    if let Some(material) = change.material {
+        if !matches!(material, "" | "brick" | "aac" | "drywall") {
+            return Err(EditError::Tool(Error::InvalidMaterial));
+        }
+    }
+    let target = match change.length {
+        Some(length) if length != selected.length => {
+            end_for_length(selected.a, selected.b, length).map_err(EditError::Tool)?
+        }
+        _ => selected.b,
+    };
+    let mut moving = HashMap::new();
+    if target != selected.b {
+        moving.insert(selection.wall_id.as_str(), Contact::B);
+        for neighbor in &selected.at_b {
+            if neighbor.contact == Contact::Interior {
+                return Err(EditError::Tool(Error::InteriorContact));
+            }
+            moving.insert(neighbor.wall_id.as_str(), neighbor.contact);
+        }
+        check_contacts(project, selection, &moving).map_err(EditError::Tool)?;
+    }
 
     // mapping::edit ověřuje geometrii všech zdí, otvorů i překladů a návrat přes JSON v1.
     let candidate = mapping::edit(project, |source| {
@@ -59,6 +98,14 @@ pub fn propose_length(
             .find(|f| f.id == selection.floor_id)
             .ok_or(Error::FloorNotFound)?;
         for wall in &mut floor.walls {
+            if wall.id == selection.wall_id {
+                if let Some(mm) = change.thickness.filter(|mm| *mm != selected.thickness) {
+                    wall.thickness = to_meters(mm);
+                }
+                if let Some(material) = change.material {
+                    wall.material = super::Field::Value(material.into());
+                }
+            }
             let point = match moving.get(wall.id.as_str()) {
                 Some(Contact::A) => &mut wall.a,
                 Some(Contact::B) => &mut wall.b,
@@ -73,7 +120,7 @@ pub fn propose_length(
     })
     .map_err(|err| geometry_error(project, selection, err))?;
 
-    if let Some(after) = &candidate {
+    if let Some(after) = candidate.as_ref().filter(|_| !moving.is_empty()) {
         check_contacts(after, selection, &moving).map_err(EditError::Tool)?;
     }
     Ok(candidate)
@@ -85,6 +132,13 @@ fn geometry_error(
     selection: &Selection,
     err: EditError<Error>,
 ) -> EditError<Error> {
+    if let EditError::Decode(DecodeError::Validation(ValidationError::InvalidField {
+        object,
+        field: "transverse",
+    })) = &err
+    {
+        return EditError::Tool(Error::LintelTooWide(object.clone()));
+    }
     let EditError::Decode(DecodeError::Validation(ValidationError::InvalidField {
         object,
         field: "geometry",
