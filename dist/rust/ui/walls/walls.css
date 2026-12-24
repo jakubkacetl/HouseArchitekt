@@ -1,0 +1,11 @@
+#walls { margin-block: 1.5rem; }
+#wall-form:not([hidden]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+#wall-form label { display: grid; width: 100%; min-width: 0; gap: .2rem; }
+#wall-form :is(select, input) { width: 100%; margin: 0; }
+#wall-form .variant-actions { grid-column: 1 / -1; }
+#walls figure { margin: 1rem 0 .5rem; }
+#wall-plan { display: block; width: 100%; background: #f3f7f9; border: 1px solid #c9d4db; border-radius: .4rem; }
+#wall-details { margin-top: .45rem; font-size: .91rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#wall-status { margin-block: .6rem; }
+#wall-status[data-error] { color: #9c2c22; }
+#wall-form[hidden] { display: none; }

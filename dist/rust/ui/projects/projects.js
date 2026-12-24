@@ -1,5 +1,6 @@
 import { conflictState, createDraftStorage, variantDraft } from "../../storage/drafts.js";
 import { downloadVariant, listRecoveries, saveVariantFile, watchRecoveries } from "../../storage/recovery.js";
+import { startWalls } from "../walls/walls.js";
 import { startOpenings } from "../openings/openings.js";
 
 function projectName(json) {
@@ -82,6 +83,11 @@ export async function startProjects(root, VariantProject, openStorage) {
     floors.value = project.active ?? project.floors[0]?.id ?? "";
   }
 
+  function renderTools() {
+    openings.render();
+    walls.render();
+  }
+
   function renderActive() {
     if (editorDraft !== active) {
       activeEditor?.free();
@@ -104,7 +110,7 @@ export async function startProjects(root, VariantProject, openStorage) {
       renderFloors(active.json);
     }
     renderSaveState();
-    openings.render();
+    renderTools();
   }
 
   function renderRecoveries() {
@@ -181,14 +187,14 @@ export async function startProjects(root, VariantProject, openStorage) {
         void persist(active);
       }
       nameInput.value = projectName(active.json);
-      openings.render();
+      renderTools();
     } catch (error) {
       renderFloors(active.json);
       status.textContent = `Úpravu nelze provést. ${error.message ?? error}`;
     }
   }
 
-  const openings = startOpenings(root.querySelector("#openings"), {
+  const editorContext = {
     getActive: () => active && activeEditor ? { json: active.json, editor: activeEditor } : null,
     onCommit: () => {
       const json = activeEditor.to_json();
@@ -201,9 +207,11 @@ export async function startProjects(root, VariantProject, openStorage) {
       }
       nameInput.value = projectName(active.json);
       renderFloors(active.json);
-      openings.render();
+      renderTools();
     },
-  });
+  };
+  const openings = startOpenings(root.querySelector("#openings"), editorContext);
+  const walls = startWalls(root.querySelector("#walls"), editorContext);
 
   try {
     const initial = await withStorage((storage) => storage.load());

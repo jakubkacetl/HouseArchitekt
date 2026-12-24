@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="./pilot/lintels.css">
   <link rel="stylesheet" href="./ui/projects/projects.css">
   <link rel="stylesheet" href="./ui/openings/openings.css">
+  <link rel="stylesheet" href="./ui/walls/walls.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -77,6 +78,35 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="walls" aria-labelledby="walls-title" hidden>
+          <h2 id="walls-title">Zdi podlaží</h2>
+          <p id="wall-empty" hidden>V tomto podlaží nejsou zdi.</p>
+          <form id="wall-form">
+            <label>Zeď<select id="wall-select"></select></label>
+            <label>Materiál<select id="wall-material">
+              <option value="">Bez určení</option>
+              <option value="brick">Cihla</option>
+              <option value="aac">Ytong (pórobeton)</option>
+              <option value="drywall">Sádrokarton</option>
+            </select></label>
+            <label>Délka (mm)<input id="wall-length" type="number" min="50" max="2829000" step="any" required></label>
+            <label>Tloušťka (mm)<input id="wall-thickness" type="number" min="30" max="5000" step="any" required></label>
+            <div class="variant-actions">
+              <button type="submit">Náhled zdi</button>
+              <button type="button" id="wall-confirm" disabled>Potvrdit</button>
+              <button type="button" id="wall-cancel" disabled>Zrušit</button>
+            </div>
+          </form>
+          <figure>
+            <svg id="wall-plan" role="img" aria-label="Vybraná zeď a její sousedé"></svg>
+            <figcaption id="wall-details"></figcaption>
+          </figure>
+          <p id="wall-status" role="status"></p>
+          <div class="variant-actions" role="group" aria-label="Historie otevřené varianty">
+            <button type="button" id="wall-undo">Zpět</button>
+            <button type="button" id="wall-redo">Znovu</button>
+          </div>
+        </section>
         <section id="openings" aria-labelledby="openings-title" hidden>
           <h2 id="openings-title">Dveře a překlady otevřené varianty</h2>
           <p id="opening-empty" hidden>V tomto podlaží nejsou dveře.</p>
