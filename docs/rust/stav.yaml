@@ -8,7 +8,7 @@ next_block: T13a
 card: docs/rust/bloky/T13a.yaml
 next_step: work
 next_task: T13a-A
-next_action: Po kontrole kapacity rozhodnout s Astrou o úpravě sousedního konce v jednom návrhu a ochraně otvorů a překladů.
+next_action: Po kontrole kapacity dohodnout s Astrou napojení návrhu na jediný náhled editoru a jeden krok Zpět.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11]
 deferred_blocks:
   - block: T12
@@ -45,7 +45,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: Doménový snímek hotov, předáno Astře k rozhodnutí o styku a kontrole kapacity.
+  pause_reason: Doménový návrh rohu uložen, předáno Astře ke kontrole kapacity.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -63,11 +63,11 @@ last_accepted:
   evidence: docs/rust/protokoly/T11.md
   scope: Úprava dveří; T11-A a T11-B přijaty, K2 a K3 PASS pro formulář a půdorys na jednom sestavení.
 work_in_progress:
-  base_sha: 93b3cc3fcf17b6bd45e882d0154c6d68e8ee1a0a
-  contract_revision: T13a-walls-v1
-  artifacts: [crates/building/architecture/src/walls/mod.rs, crates/building/architecture/src/lib.rs, docs/rust/protokoly/T13a.md]
+  base_sha: 71b76b5eb44cd4492d6c9bfdc390e2a15467b77c
+  contract_revision: T13a-walls-v2
+  artifacts: [crates/building/architecture/src/walls/, crates/building/architecture/src/lib.rs, docs/rust/protokoly/T13a.md]
   checks: [cargo fmt architecture PASS, cargo check locked architecture PASS, K6 UNVERIFIED]
-  issues: ["Původní formulář mění pouze vybranou zeď. Karta požaduje zachování spojeného rohu."]
+  issues: ["Návrh dosud není napojen na historii ani formulář. K6 čeká na ruční ověření."]
   protocol: docs/rust/protokoly/T13a.md
 candidate:
   source_block: T36b

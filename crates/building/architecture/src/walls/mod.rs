@@ -1,4 +1,7 @@
 //! Číselné zadání osy zdi a kontakty jejích konců na stejném podlaží.
+mod commands;
+pub use commands::propose_length;
+
 use primitives::Mm;
 use serialization::v1::{
     decode::{
@@ -42,12 +45,17 @@ pub struct Snapshot {
     pub at_b: Vec<Neighbor>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Error {
     FloorNotFound,
     WallNotFound,
     InvalidLength,
     OutsidePlan,
+    InteriorContact,
+    AmbiguousCorner,
+    WallTooShort(Id),
+    OpeningOutside(Id),
+    LintelOutside(Id),
 }
 
 pub fn snapshot(project: &WorkingProject, selection: &Selection) -> Result<Snapshot, Error> {
