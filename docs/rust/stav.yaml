@@ -8,7 +8,7 @@ next_block: T13b
 card: docs/rust/bloky/T13b.yaml
 next_step: work
 next_task: T13b-A
-next_action: Dokončit T13b-A napojením výběru, pan, Shift a událostí plánu na gesta, pak ručně ověřit K6.
+next_action: Ručně projít gesta zdi a porovnání s formulářem v K6 na jediném sestavení, opravit zjištěné vady a dokončit T13b-A.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
 deferred_blocks:
   - block: T12
@@ -64,7 +64,7 @@ last_accepted:
   scope: Geometrie a číselné zadání zdí, společný roh a historie. K6 PASS v rozsahu T13a.
 work_in_progress:
   base_sha: 0b5c9b94d3ccc2d6c20c88ae2e24d139fdfc0baf
-  contract_revision: T13b-gesture-v2-partial
+  contract_revision: T13b-gesture-v3-ui
   artifacts:
     - code_sha: 346d4dc9be302b8ee4674e9435655b97b07d9cbc
       branch: feauture/HouseArchitekt-Rust
@@ -72,15 +72,21 @@ work_in_progress:
     - code_sha: e9fa62ae1096061edfdccb563b31e51bb64a7188
       branch: feauture/HouseArchitekt-Rust
       scope: Jedinečný vlastník ukazatele v aktivní variantě a tažení konce A s pevnou B.
+    - code_sha: ae4df0f2123e3b31869776fdf7e419376d7a1233
+      branch: feauture/HouseArchitekt-Rust
+      scope: Webový plán, události ukazatele, rušení před přepnutím varianty a sestavení dist/rust.
+      wasm_sha256: 883af5edbb610252dc4e57455d41d7e976498cf9057b740a16bd7b4a67f725c8
   checks:
     - cargo_fmt_browser: PASS
     - cargo_check_locked_browser: PASS
     - cargo_check_locked_browser_wasm: PASS
+    - node_check_web_and_dist: PASS
+    - rust_build: PASS
     - rust_entry_http: PASS_static_only
     - K6: UNVERIFIED
   issues:
-    - Výběr, pan, Shift, kresba úchytů a posluchače pointer událostí dosud nepřipojeny.
-    - Před přepnutím varianty bude třeba úzký webový hook pro zrušení a uvolnění pointer capture.
+    - Gesta a shoda formuláře s tažením zatím neprošly ručním K6 na sestaveném webu.
+    - Úplná K6 zahrnuje i další operace mimo T13b; T13b-A ani blok se zatím nepřijímají.
   protocol: docs/rust/protokoly/T13b.md
 candidate:
   source_block: T36b
