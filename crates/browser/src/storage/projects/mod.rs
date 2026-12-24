@@ -1,7 +1,7 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::preview;
-use crate::tools::openings;
+use crate::tools::{openings, walls};
 use architecture::openings::resize;
 use editor::{Commit, Editor, Gesture};
 use serialization::v1::{decode, encode, schema::Field};
@@ -9,10 +9,16 @@ use wasm_bindgen::prelude::*;
 
 const REFERENCE_PROJECT: &str = include_str!("../../../../../docs/rust/reference/dum-v1.json");
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tool {
+    Opening,
+    Wall,
+}
+
 #[wasm_bindgen]
 pub struct VariantProject {
     editor: Editor,
-    gesture: Option<Gesture>,
+    gesture: Option<(Tool, Gesture)>,
 }
 
 #[wasm_bindgen]
@@ -79,7 +85,7 @@ impl VariantProject {
         opening_id: &str,
     ) -> Result<String, String> {
         let selection = openings::selection(floor_id, wall_id, opening_id);
-        let gesture = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
+        let gesture = Self::for_tool(&self.gesture, Tool::Opening)?;
         let project = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
         preview::openings::scene_json(project, &selection)
     }
@@ -103,15 +109,13 @@ impl VariantProject {
         opening_id: &str,
     ) -> Result<String, String> {
         let selection = openings::selection(floor_id, wall_id, opening_id);
-        let gesture = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
+        let gesture = Self::for_tool(&self.gesture, Tool::Opening)?;
         let project = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
         preview::openings::local_scene_json(project, &selection)
     }
 
     pub fn begin_opening_preview(&mut self) -> bool {
-        let revision = self.editor.revision().clone();
-        self.gesture = self.editor.begin_preview(&revision);
-        self.gesture.is_some()
+        self.begin_for(Tool::Opening)
     }
 
     pub fn update_opening_preview(
@@ -123,7 +127,7 @@ impl VariantProject {
         lintel_id: &str,
         value_mm: f64,
     ) -> Result<String, String> {
-        let gesture = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
+        let gesture = Self::for_tool(&self.gesture, Tool::Opening)?;
         let selection = openings::selection(floor_id, wall_id, opening_id);
         let change = openings::change(field, lintel_id, value_mm)?;
         match self
@@ -139,22 +143,50 @@ impl VariantProject {
     }
 
     pub fn commit_opening_preview(&mut self) -> Result<bool, String> {
-        let gesture = self.gesture.take().ok_or("Náhled nebyl zahájen.")?;
-        match self
-            .editor
-            .commit_preview(&gesture)
-            .map_err(|error| error.to_string())?
-        {
-            Commit::Applied => Ok(true),
-            Commit::Unchanged => Ok(false),
-            Commit::Stale => Err("Náhled zastaral.".into()),
-        }
+        self.commit_for(Tool::Opening)
     }
 
     pub fn cancel_opening_preview(&mut self) -> bool {
-        self.gesture
-            .take()
-            .is_some_and(|gesture| self.editor.cancel_preview(&gesture))
+        self.cancel_for(Tool::Opening)
+    }
+
+    pub fn wall_snapshot(&self, floor_id: &str, wall_id: &str) -> Result<String, String> {
+        walls::snapshot_json(self.editor.project(), &walls::selection(floor_id, wall_id))
+    }
+
+    pub fn preview_wall_snapshot(&self, floor_id: &str, wall_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Wall)?;
+        let project = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        walls::snapshot_json(project, &walls::selection(floor_id, wall_id))
+    }
+
+    pub fn begin_wall_preview(&mut self) -> bool {
+        self.begin_for(Tool::Wall)
+    }
+
+    pub fn update_wall_preview(
+        &mut self,
+        floor_id: &str,
+        wall_id: &str,
+        length_mm: Option<f64>,
+        thickness_mm: Option<f64>,
+        material: Option<String>,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Wall)?;
+        walls::update_preview(
+            &mut self.editor,
+            gesture,
+            &walls::selection(floor_id, wall_id),
+            walls::change(length_mm, thickness_mm, material.as_deref()),
+        )
+    }
+
+    pub fn commit_wall_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Wall)
+    }
+
+    pub fn cancel_wall_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Wall)
     }
 
     pub fn undo(&mut self) -> Result<bool, String> {
@@ -176,6 +208,50 @@ impl VariantProject {
 }
 
 impl VariantProject {
+    fn for_tool(active: &Option<(Tool, Gesture)>, tool: Tool) -> Result<&Gesture, String> {
+        match active {
+            Some((owner, gesture)) if *owner == tool => Ok(gesture),
+            Some(_) => Err("Náhled patří jinému nástroji.".into()),
+            None => Err("Náhled nebyl zahájen.".into()),
+        }
+    }
+
+    fn begin_for(&mut self, tool: Tool) -> bool {
+        if self
+            .gesture
+            .as_ref()
+            .is_some_and(|(owner, _)| *owner != tool)
+        {
+            return false;
+        }
+        let revision = self.editor.revision().clone();
+        self.gesture = self.editor.begin_preview(&revision).map(|g| (tool, g));
+        self.gesture.is_some()
+    }
+
+    fn commit_for(&mut self, tool: Tool) -> Result<bool, String> {
+        let gesture = Self::for_tool(&self.gesture, tool)?;
+        let result = self
+            .editor
+            .commit_preview(gesture)
+            .map_err(|error| error.to_string())?;
+        self.gesture = None;
+        match result {
+            Commit::Applied => Ok(true),
+            Commit::Unchanged => Ok(false),
+            Commit::Stale => Err("Náhled zastaral.".into()),
+        }
+    }
+
+    fn cancel_for(&mut self, tool: Tool) -> bool {
+        let Ok(gesture) = Self::for_tool(&self.gesture, tool) else {
+            return false;
+        };
+        let cancelled = self.editor.cancel_preview(gesture);
+        self.gesture = None;
+        cancelled
+    }
+
     fn edit(
         &mut self,
         change: impl FnOnce(&mut serialization::v1::schema::Project) -> Result<(), String>,

@@ -1,8 +1,7 @@
 //! Převod hodnot formuláře a snímku zdi na rozhraní webu.
 use architecture::walls::{self, Change, Error, Selection};
 use primitives::Mm;
-use serde_json::json;
-use serialization::v1::{decode::WorkingProject, schema::Field};
+use serialization::v1::decode::WorkingProject;
 
 pub fn selection(floor_id: &str, wall_id: &str) -> Selection {
     Selection {
@@ -28,22 +27,8 @@ pub fn change(
 }
 
 pub fn snapshot_json(project: &WorkingProject, selection: &Selection) -> Result<String, String> {
-    let wall = walls::snapshot(project, selection).map_err(|error| error.to_string())?;
-    let material = match wall.material {
-        Field::Value(name) => Some(name),
-        Field::Missing | Field::Null => None,
-    };
-    Ok(json!({
-        "floor_id": wall.selection.floor_id,
-        "wall_id": wall.selection.wall_id,
-        "a": {"x_mm":wall.a.x.value(),"y_mm":wall.a.y.value()},
-        "b": {"x_mm":wall.b.x.value(),"y_mm":wall.b.y.value()},
-        "length_mm": wall.length.value(),
-        "thickness_mm": wall.thickness.value(),
-        "material": material,
-        "neighbors_at_b": wall.at_b.iter().map(|n| &n.wall_id).collect::<Vec<_>>(),
-    })
-    .to_string())
+    let plan = views::walls::plan(project, selection).map_err(|error| error.to_string())?;
+    serde_json::to_string(&plan).map_err(|error| error.to_string())
 }
 
 /// Editor vždy zneplatní předchozí návrh i při chybě převodu vstupu.
