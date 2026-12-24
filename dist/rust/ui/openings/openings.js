@@ -1,5 +1,6 @@
 const mm = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
 import { renderPlan, wallPosition } from "./plan.js";
+import { renderLocal } from "./local.js";
 
 export function startOpenings(root, { getActive, onCommit }) {
   const choose = root.querySelector("#opening-select");
@@ -16,6 +17,8 @@ export function startOpenings(root, { getActive, onCommit }) {
   const label = root.querySelector("#opening-label");
   const plan = root.querySelector("#opening-plan");
   const planNote = root.querySelector("#opening-plan-note");
+  const localPreview = root.querySelector("#opening-local-preview");
+  const section = root.querySelector("#opening-section");
   let pending = false;
   let drag = null;
 
@@ -30,7 +33,7 @@ export function startOpenings(root, { getActive, onCommit }) {
   }
   function show(data, isPreview = false) {
     parts.replaceChildren();
-    if (!data) { label.textContent = ""; renderPlan(plan, null); return; }
+    if (!data) { label.textContent = ""; renderPlan(plan, null); renderLocal(localPreview, section, null); return; }
     for (const entry of data.parts) {
       const row = document.createElement("tr");
       for (const text of [entry.id, `${mm.format(entry.start_mm)}–${mm.format(entry.end_mm)}`, mm.format(entry.length_mm), mm.format(entry.height_mm), mm.format(entry.width_mm), mm.format(entry.transverse_mm)]) {
@@ -52,6 +55,9 @@ export function startOpenings(root, { getActive, onCommit }) {
     const selected = selection();
     const scene = JSON.parse(isPreview ? active.editor.preview_opening_plan(...selected) : active.editor.opening_plan(...selected));
     renderPlan(plan, scene, isPreview);
+    const pair = JSON.parse(isPreview ? active.editor.preview_opening_local_scene(...selected)
+      : active.editor.opening_local_scene(...selected));
+    renderLocal(localPreview, section, pair);
     planNote.textContent = scene.legacy_position
       ? "Půdorys historické polohy překladu je jen pro čtení."
       : "Půdorys otevřené varianty. Táhněte modrý bod u pravého okraje dveří; změnu potvrďte, zrušte nebo stiskněte Esc.";

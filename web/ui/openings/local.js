@@ -21,22 +21,23 @@ export function renderLocal(preview, section, pair) {
   if (!boxes.length) return;
   const xMin = Math.min(...boxes.map((box) => box.x_min_mm));
   const xMax = Math.max(...boxes.map((box) => box.x_max_mm));
+  const yMin = Math.min(...boxes.map((box) => box.y_min_mm));
   const zMin = Math.min(...boxes.map((box) => box.z_min_mm));
   const scale = 420 / Math.max(1, xMax - xMin);
   const colors = ["#2777aa", "#c96b32"];
-  preview.setAttribute("viewBox", "0 0 520 230");
+  preview.setAttribute("viewBox", "0 0 520 260");
   boxes.forEach((box, index) => {
     const x = 40 + (box.x_min_mm - xMin) * scale;
     const width = (box.x_max_mm - box.x_min_mm) * scale;
-    const top = 155 - (box.z_max_mm - zMin) * 0.65;
+    const shift = (box.y_min_mm - yMin) * 0.35;
+    const top = 120 - (box.z_max_mm - zMin) * 0.4 + shift * 0.5;
     const height = (box.z_max_mm - box.z_min_mm) * 0.65;
     const depth = (box.y_max_mm - box.y_min_mm) * 0.23;
-    const shift = box.y_min_mm * 0.12;
     preview.append(svgNode("rect", { x: x + shift, y: top, width, height,
       fill: colors[index % colors.length], stroke: "#18374d" }));
     preview.append(svgNode("polygon", { points: `${x + shift},${top} ${x + shift + depth},${top - depth} ${x + shift + width + depth},${top - depth} ${x + shift + width},${top}`,
       fill: "#9bd0e4", stroke: "#18374d" }));
-    label(preview, x + shift, 186 + index * 20, `${box.id}: ${Math.round(box.z_max_mm)} mm`);
+    label(preview, 15, 222 + index * 20, `${box.id}: ${Math.round(box.z_max_mm)} mm`);
   });
   section.setAttribute("viewBox", "0 0 520 230");
   cut.boxes.forEach((box, index) => {
