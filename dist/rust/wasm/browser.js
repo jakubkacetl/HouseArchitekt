@@ -83,12 +83,6 @@ function passStringToWasm0(arg, malloc, realloc) {
 function isLikeNone(x) {
     return x === undefined || x === null;
 }
-
-function _assertClass(instance, klass) {
-    if (!(instance instanceof klass)) {
-        throw new Error(`expected instance of ${klass.name}`);
-    }
-}
 /**
  * @returns {number}
  */
@@ -118,6 +112,11 @@ export function calculate_lintels(opening_width_mm, second_width_mm) {
     return PilotSpans.__wrap(ret[0]);
 }
 
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
 /**
  * @enum {0 | 1 | 2 | 3}
  */
@@ -670,6 +669,37 @@ export class VariantProject {
             var ptr2 = isLikeNone(material) ? 0 : passStringToWasm0(material, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             var len2 = WASM_VECTOR_LEN;
             const ret = wasm.variantproject_update_wall_preview(this.__wbg_ptr, ptr0, len0, ptr1, len1, !isLikeNone(length_mm), isLikeNone(length_mm) ? 0 : length_mm, !isLikeNone(thickness_mm), isLikeNone(thickness_mm) ? 0 : thickness_mm, ptr2, len2);
+            var ptr4 = ret[0];
+            var len4 = ret[1];
+            if (ret[3]) {
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+        }
+    }
+    /**
+     * @param {string} floor_id
+     * @param {string} wall_id
+     * @param {number} offset_mm
+     * @param {string} new_wall_id
+     * @returns {string}
+     */
+    update_wall_split_preview(floor_id, wall_id, offset_mm, new_wall_id) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const ptr0 = passStringToWasm0(floor_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(wall_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passStringToWasm0(new_wall_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len2 = WASM_VECTOR_LEN;
+            const ret = wasm.variantproject_update_wall_split_preview(this.__wbg_ptr, ptr0, len0, ptr1, len1, offset_mm, ptr2, len2);
             var ptr4 = ret[0];
             var len4 = ret[1];
             if (ret[3]) {
