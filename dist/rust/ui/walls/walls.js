@@ -15,13 +15,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
   let floorId, selected, pending = false;
   let view = null, layout = null, drag = null;
 
-  function at(event) {
-    const point = plan.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    const local = point.matrixTransform(plan.getScreenCTM().inverse());
-    return { x: local.x, y: local.y };
-  }
+  const at = event => layout.transform.pointer(event);
 
   function cancelGesture() {
     if (!drag) return;
@@ -160,7 +154,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
     // Původní select ignoruje Shift; nemění jednoduchý výběr ani geometrii úchytu.
     } else if (!current.pan && current.wallId
       && Math.hypot(end.x - current.start.x, end.y - current.start.y)
-        < 9 / Math.hypot(plan.getScreenCTM().a, plan.getScreenCTM().b)) {
+        < 9 / end.pixelsPerUnit) {
       choose.value = current.wallId;
       load();
     }

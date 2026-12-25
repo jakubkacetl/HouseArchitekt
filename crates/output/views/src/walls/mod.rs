@@ -1,4 +1,5 @@
 //! Vybraná osa a sousedé obou konců ze stejné revize projektu.
+use crate::dimensions;
 use architecture::walls::{self, Error, Selection, Snapshot};
 use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
@@ -44,6 +45,7 @@ impl From<Snapshot> for Axis {
 
 #[derive(Serialize)]
 pub struct Plan {
+    dimensions: Vec<dimensions::Annotation>,
     floor_id: String,
     #[serde(flatten)]
     selected: Axis,
@@ -65,7 +67,14 @@ pub fn plan(project: &WorkingProject, selection: &Selection) -> Result<Plan, Err
             neighbors.push(walls::snapshot(project, &id)?.into());
         }
     }
+    let floor = project
+        .building()
+        .floors
+        .iter()
+        .find(|f| f.id == selection.floor_id)
+        .ok_or(Error::FloorNotFound)?;
     Ok(Plan {
+        dimensions: dimensions::annotations(floor),
         floor_id: selection.floor_id.clone(),
         neighbors_at_a: selected.at_a.iter().map(|n| n.wall_id.clone()).collect(),
         neighbors_at_b: selected.at_b.iter().map(|n| n.wall_id.clone()).collect(),

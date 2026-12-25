@@ -1,3 +1,6 @@
+import { planTransform } from "../plan.js";
+import { drawDimensions } from "../dimensions/plan.js";
+
 const mm = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 3 });
 const point = p => "(" + mm.format(p.x_mm) + ", " + mm.format(p.y_mm) + ")";
 
@@ -9,20 +12,23 @@ export function drawPlan(svg, details, wall, previous = null, view = null) {
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
     node.textContent = text;
     svg.append(node);
+    return node;
   }
   const axes = [...wall.neighbors, wall];
   const old = previous ? [...previous.neighbors, previous] : [];
   const all = axes.concat(old);
-  const xs = all.flatMap(w => [w.a.x_mm, w.b.x_mm]);
-  const ys = all.flatMap(w => [w.a.y_mm, w.b.y_mm]);
+  const points = all.flatMap(w => [w.a, w.b])
+    .concat(wall.dimensions.flatMap(d => [...d.anchors, ...d.ends]));
+  const xs = points.map(p => p.x_mm);
+  const ys = points.map(p => p.y_mm);
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
   const y0 = Math.min(...ys), y1 = Math.max(...ys);
   const pad = Math.max(...all.map(w => w.thickness_mm));
   view ??= { scale: Math.min(450 / (x1 - x0 + pad), 200 / (y1 - y0 + pad)),
     centerX: (x0 + x1) / 2, centerY: (y0 + y1) / 2, panX: 0, panY: 0 };
   const { scale } = view;
-  const x = p => 260 + view.panX + (p.x_mm - view.centerX) * scale;
-  const y = p => 135 + view.panY + (p.y_mm - view.centerY) * scale;
+  const transform = planTransform(svg, view);
+  const { x, y } = transform;
   function line(w, stroke, width, dash = "none", selectable = false) {
     add("line", { x1: x(w.a), y1: y(w.a), x2: x(w.b), y2: y(w.b),
       stroke, "stroke-width": width, "stroke-dasharray": dash, "pointer-events": "none" });
@@ -35,6 +41,7 @@ export function drawPlan(svg, details, wall, previous = null, view = null) {
     line(w, color, Math.max(1, w.thickness_mm * scale), "none", true);
   }
   for (const w of old) line(w, "#384954", 1.5, "5 4");
+  drawDimensions(wall.dimensions, transform, add);
   for (const [label, p] of [["A", wall.a], ["B", wall.b]]) {
     add("circle", { cx: x(p), cy: y(p), r: 8, fill: "#fff", stroke: "#142e41",
       "stroke-width": 2, "data-wall-handle": label === "A" ? "end-a" : "end-b" });
@@ -60,5 +67,5 @@ export function drawPlan(svg, details, wall, previous = null, view = null) {
     row.textContent = text;
     return row;
   }));
-  return { view, normal };
+  return { view, normal, transform };
 }
