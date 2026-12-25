@@ -8,7 +8,7 @@ next_block: T15
 card: docs/rust/bloky/T15.yaml
 next_step: work
 next_task: T15-A
-next_action: Po obnově spravované navigace HTTP otevřít d94c4f7 na /rust/ a ověřit ground door-1 na 2500 a 3500 mm.
+next_action: Ground door-1 ostění ověřeno nativním cloudovým Chromiem; dále upper window-1, změna šířky a Zpět, sestavy, pouzdra a přenos v1. T15-PAN-RIGHT samostatně.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -80,7 +80,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: T15-CHROMIUM trvá. Chromium běží bez dostupného okna, navigace na existující kartě selhala před GET. K6 a T15-PAN-RIGHT zůstávají UNVERIFIED.
+  pause_reason: Nová cloudová relace zpřístupnila nativní okno Chromia a ground door-1; spravovaná navigace stále hlásí Browser Use could not read requirements. Další scénáře T15-A, K6 a T15-PAN-RIGHT zůstávají UNVERIFIED.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -110,7 +110,7 @@ work_in_progress:
   protocol: docs/rust/protokoly/T15.md
   checks: {K6: UNVERIFIED}
   input_limit: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
-  next: Otevřít sestavení d94c4f7 v Chromiu a ověřit ostění, sestavy, pouzdra, historii a přenos v1 v /rust/. T15-PAN-RIGHT vyžaduje dostupný pravý tah. T-spoj doplňkově při dostupnosti vstupu.
+  next: Ground door-1 ostění ověřeno na d94c4f7 v nativním Chromiu. Dále upper window-1, změna šířky a Zpět, sestavy, pouzdra, historie a přenos v1. T15-PAN-RIGHT vyžaduje dostupný pravý tah. T-spoj doplňkově při dostupnosti vstupu.
 candidate:
   source_block: T36b
   code_sha: null
