@@ -56,3 +56,7 @@ Jakub 24. 12. 2026 ve 21:53 CET výslovně schválil „Ano, pokračovat a ově�
 - Otevření přes cloudové browser rozhraní vrátilo `Browser Use could not read requirements`. Nativní Chromium přes Sky otevřelo místní server. Klik umí zvolit pravé tlačítko, dokumentované tažení má cestu a klávesu, bez volby tlačítka. Pravý klik a běžné levé tažení v originálu fungovaly. Levé tažení nekontroluje pravé posouvání. Bez změny vstupů neopakovat neúspěšné pokusy T13b.
 - K uzavření doložit v Rustu na sestavení s nástrojem skutečné pravé tažení alespoň 5 CSS px, posun pohledu, zachovaný nástroj i návrh a nezměněná data a historie. Zvlášť doložit ukončení pravým klikem pod prahem a ostatní vlastní scénáře K6. Výsledek a datum sem doplnit po ověření. Do té doby T15 nepřijímat.
 - **Aktualizace 25. 12. 2026, stále otevřeno.** [T15-input-v1](protokoly/T15.md#důkazy-t15-input-v1) na zdroji `556f90a8ba59aa3542310caab8ecf515951596fa` má implementované zadávání i rozlišení kliknutí od tahu. V Rustu doloženy líce, Shift, běžný pravý klik, zrušení a jeden krok historie. Samotné pravé tažení dosud UNVERIFIED, nevhodné vstupy neopakovány.
+
+## T15-CHROMIUM
+
+- 25. 12. 2026, T15-A, technická překážka bez odkladu. Na sestavení d94c4f7 HTTP 200 pro /rust/ i WASM na portu 8770. Browser Use hlásí `Browser Use could not read requirements`, po spuštění Chromium přes Sky i ikonu zůstala plocha bez okna. Spuštění aplikace i ostění UNVERIFIED. Po obnově cloudového okna otevřít /rust/ a doložit ground door-1 dle protokolu T15. Pravý tah má samostatný záznam.
