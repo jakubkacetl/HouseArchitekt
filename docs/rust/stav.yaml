@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 next_block: T15
 card: docs/rust/bloky/T15.yaml
-next_step: prepare
+next_step: work
 next_task: T15-A
-next_action: Zajistit stejný převod souřadnic pro úchyty a kóty podle karty T15; T15 dosud nezačala.
+next_action: Navázat na T15-plan-v1 přichycením k odkrytým lícům v mm, vstupem A/B/odsazení přes Editor a vlastní K6 včetně pravého tažení.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -80,7 +80,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: null
+  pause_reason: První samostatná část T15-A, pokračovat zadáváním kót a ověřením K6.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -97,7 +97,17 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T15
+  task: T15-A
+  base_sha: 272402139385bf7e327c979d5ea66f1be68390bd
+  code_sha: 0bc4263a003cdd8e06ebc9ead013242de97a5463
+  branch: feauture/HouseArchitekt-Rust
+  contract_revision: T15-plan-v1
+  protocol: docs/rust/protokoly/T15.md
+  checks: {K6: UNVERIFIED}
+  input_limit: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
+  next: Doplnit přichycení a zadávání do společného plánu. K6 zůstává povinná bez výjimky.
 candidate:
   source_block: T36b
   code_sha: null
