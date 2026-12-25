@@ -8,7 +8,7 @@ next_block: T15
 card: docs/rust/bloky/T15.yaml
 next_step: work
 next_task: T15-A
-next_action: Ground door-1 a upper window-1 ostění i ostění dveří po změně šířky na 1200 mm ověřena nativním Chromiem; dále sestavy, pouzdra a přenos v1. T15-PAN-RIGHT samostatně.
+next_action: Syntetická varianta sestav a pouzder načtena nativním importem; v dalším samostatném úseku změřit jejich intervaly. T15-PAN-RIGHT samostatně.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -110,7 +110,7 @@ work_in_progress:
   protocol: docs/rust/protokoly/T15.md
   checks: {K6: UNVERIFIED}
   input_limit: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
-  next: Ground door-1 a upper window-1 ostění, ostění dveří po změně šířky na 1200 mm a dva kroky Zpět ověřeny na d94c4f7 v nativním Chromiu. Dále sestavy, pouzdra, další historie a přenos v1. T15-PAN-RIGHT vyžaduje dostupný pravý tah. T-spoj doplňkově při dostupnosti vstupu.
+  next: Ground door-1 a upper window-1 ostění, změna šířky a dva kroky Zpět ověřeny. Syntetická varianta čtyř otvorů byla načtena nativním importem, její geometrie neměřena. Dále změřit sestavy a pouzdra, historii a přenos v1. T15-PAN-RIGHT vyžaduje dostupný pravý tah. T-spoj doplňkově při dostupnosti vstupu.
 candidate:
   source_block: T36b
   code_sha: null
