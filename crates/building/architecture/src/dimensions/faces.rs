@@ -214,5 +214,20 @@ pub fn exposed(walls: &[Wall]) -> Vec<Edge> {
             }
         }
     }
+
+    // Při shodné vzdálenosti mají přednost líce zdí. Každá část otvoru
+    // má vlastní uzavřený obrys včetně společné hrany sousedních částí.
+    for (wall, profile) in walls.iter().zip(&profiles) {
+        for opening in &wall.openings {
+            for part in &opening.parts {
+                let outline = profile.rect(part.left.value(), part.right.value());
+                result.extend(sides(&outline).map(|(a, b)| Edge {
+                    a,
+                    b,
+                    thickness: None,
+                }));
+            }
+        }
+    }
     result
 }
