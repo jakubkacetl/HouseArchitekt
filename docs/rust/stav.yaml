@@ -8,7 +8,7 @@ next_block: T15
 card: docs/rust/bloky/T15.yaml
 next_step: work
 next_task: T15-A
-next_action: Čtyři syntetické otvory včetně obou pouzder změřeny po částech, Zpět/Znovu doloženo; dále přenos v1 potvrzených kót a zbývající scénáře T15. T15-PAN-RIGHT samostatně.
+next_action: Osm potvrzených kót se zachovalo po přepnutí uložené varianty a opětovném otevření. Přenos samostatným JSON souborem a doplňkový T-spoj neověřeny; pro kartu T15 zbývá skutečné pravé tažení T15-PAN-RIGHT.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -110,7 +110,7 @@ work_in_progress:
   protocol: docs/rust/protokoly/T15.md
   checks: {K6: UNVERIFIED}
   input_limit: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
-  next: Ground door-1 a upper window-1 ostění i změna šířky ověřeny. V syntetické variantě změřeny všechny části dvou balkonových sestav a obou pouzder, A/B v JSON, Zpět/Znovu poslední kóty. Dále přenos v1 potvrzených kót a zbývající scénáře T15. T15-PAN-RIGHT vyžaduje dostupný pravý tah. T-spoj doplňkově při dostupnosti vstupu.
+  next: Ground door-1 a upper window-1 ostění i změna šířky ověřeny. Čtyři syntetické otvory změřeny po částech, A/B v JSON, Zpět/Znovu a zachování osmi kót po přepnutí varianty doloženy. Pro kartu T15 zbývá skutečné pravé tažení T15-PAN-RIGHT. Samostatný souborový přenos v1 a T-spoj neověřeny, druhý je doplňkový.
 candidate:
   source_block: T36b
   code_sha: null
