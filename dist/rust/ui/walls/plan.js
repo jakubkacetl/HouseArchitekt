@@ -1,10 +1,10 @@
 import { planTransform } from "../plan.js";
-import { drawDimensions } from "../dimensions/plan.js";
+import { drawDimensions, drawTool } from "../dimensions/plan.js";
 
 const mm = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 3 });
 const point = p => "(" + mm.format(p.x_mm) + ", " + mm.format(p.y_mm) + ")";
 
-export function drawPlan(svg, details, wall, previous = null, view = null) {
+export function drawPlan(svg, details, wall, previous = null, view = null, layer = null) {
   svg.replaceChildren();
   svg.setAttribute("viewBox", "0 0 520 270");
   function add(tag, attrs, text = "") {
@@ -36,13 +36,14 @@ export function drawPlan(svg, details, wall, previous = null, view = null) {
       stroke: "transparent", "stroke-width": Math.max(12, width), "pointer-events": "stroke",
       "data-wall-id": w.wall_id, "data-wall-axis": "" });
   }
-  for (const w of axes) {
+  if (!layer) for (const w of axes) {
     const color = w === wall ? (previous ? "#b65a12" : "#155b80") : "#93aab7";
     line(w, color, Math.max(1, w.thickness_mm * scale), "none", true);
   }
   for (const w of old) line(w, "#384954", 1.5, "5 4");
   drawDimensions(wall.dimensions, transform, add);
-  for (const [label, p] of [["A", wall.a], ["B", wall.b]]) {
+  if (layer) drawTool(layer, transform, add);
+  if (!layer) for (const [label, p] of [["A", wall.a], ["B", wall.b]]) {
     add("circle", { cx: x(p), cy: y(p), r: 8, fill: "#fff", stroke: "#142e41",
       "stroke-width": 2, "data-wall-handle": label === "A" ? "end-a" : "end-b" });
     add("text", { x: x(p), y: y(p) - 11, "text-anchor": "middle", "font-weight": 700,
@@ -54,7 +55,7 @@ export function drawPlan(svg, details, wall, previous = null, view = null) {
   const normal = { x: -uy, y: ux };
   const middle = { x_mm: (wall.a.x_mm + wall.b.x_mm) / 2 + normal.x * wall.thickness_mm / 2,
     y_mm: (wall.a.y_mm + wall.b.y_mm) / 2 + normal.y * wall.thickness_mm / 2 };
-  add("circle", { cx: x(middle) + normal.x * 14, cy: y(middle) + normal.y * 14,
+  if (!layer) add("circle", { cx: x(middle) + normal.x * 14, cy: y(middle) + normal.y * 14,
     r: 8, fill: "#fff", stroke: "#087059", "stroke-width": 2,
     "data-wall-handle": "thickness" });
   const neighbors = wall.neighbors.filter(w => wall.neighbors_at_b.includes(w.wall_id));

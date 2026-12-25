@@ -2,6 +2,8 @@
 
 use crate::preview;
 use crate::tools::{openings, walls};
+use crate::DimensionTool;
+use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
 use editor::{Commit, Editor, Gesture};
 use serialization::v1::{decode, encode, schema::Field};
@@ -208,6 +210,57 @@ impl VariantProject {
 
     pub fn cancel_opening_preview(&mut self) -> bool {
         self.cancel_for(Tool::Opening)
+    }
+
+    pub fn dimension_tool(&self, floor_id: &str) -> Result<DimensionTool, String> {
+        if self.gesture.is_some() {
+            return Err("Nejprve ukončete náhled.".into());
+        }
+        let floor = self
+            .editor
+            .project()
+            .building()
+            .floors
+            .iter()
+            .find(|f| f.id == floor_id)
+            .ok_or("Chybí podlaží.")?;
+        Ok(DimensionTool::new(floor, self.editor.revision()))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn dimension_input(
+        &mut self,
+        tool: &mut DimensionTool,
+        x: f64,
+        y: f64,
+        scale: f64,
+        free: bool,
+        id: Option<String>,
+    ) -> Result<String, String> {
+        if self.gesture.is_some() || &tool.revision != self.editor.revision() {
+            return Err("Návrh kóty už není aktuální.".into());
+        }
+        let floor = self
+            .editor
+            .project()
+            .building()
+            .floors
+            .iter()
+            .find(|f| f.id == tool.floor_id)
+            .ok_or("Chybí podlaží.")?;
+        let (preview, change) = tool.input(floor, PlanPoint(x, y), scale, free, id)?;
+        if let Some(d) = change {
+            self.edit(|source| {
+                let floor = source
+                    .floors
+                    .iter_mut()
+                    .find(|f| f.id == tool.floor_id)
+                    .ok_or("Chybí podlaží.")?;
+                floor.dimensions.push(d);
+                Ok(())
+            })?;
+        }
+        Ok(preview)
     }
 
     pub fn wall_snapshot(&self, floor_id: &str, wall_id: &str) -> Result<String, String> {

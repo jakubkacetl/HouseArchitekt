@@ -80,6 +80,12 @@ function passStringToWasm0(arg, malloc, realloc) {
     return ptr;
 }
 
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
+
 function isLikeNone(x) {
     return x === undefined || x === null;
 }
@@ -112,11 +118,6 @@ export function calculate_lintels(opening_width_mm, second_width_mm) {
     return PilotSpans.__wrap(ret[0]);
 }
 
-function _assertClass(instance, klass) {
-    if (!(instance instanceof klass)) {
-        throw new Error(`expected instance of ${klass.name}`);
-    }
-}
 /**
  * @enum {0 | 1 | 2 | 3}
  */
@@ -126,6 +127,48 @@ export const PilotErrorKind = Object.freeze({
     SecondOutsideWall: 2, "2": "SecondOutsideWall",
     Overlap: 3, "3": "Overlap",
 });
+
+const DimensionToolFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_dimensiontool_free(ptr >>> 0, 1));
+
+export class DimensionTool {
+
+    static __wrap(ptr) {
+        ptr = ptr >>> 0;
+        const obj = Object.create(DimensionTool.prototype);
+        obj.__wbg_ptr = ptr;
+        DimensionToolFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        DimensionToolFinalization.unregister(this);
+        return ptr;
+    }
+
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_dimensiontool_free(ptr, 0);
+    }
+    /**
+     * @returns {string}
+     */
+    outline() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.dimensiontool_outline(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+}
 
 const PilotErrorFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
@@ -588,6 +631,49 @@ export class VariantProject {
     cancel_opening_preview() {
         const ret = wasm.variantproject_cancel_opening_preview(this.__wbg_ptr);
         return ret !== 0;
+    }
+    /**
+     * @param {string} floor_id
+     * @returns {DimensionTool}
+     */
+    dimension_tool(floor_id) {
+        const ptr0 = passStringToWasm0(floor_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.variantproject_dimension_tool(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return DimensionTool.__wrap(ret[0]);
+    }
+    /**
+     * @param {DimensionTool} tool
+     * @param {number} x
+     * @param {number} y
+     * @param {number} scale
+     * @param {boolean} free
+     * @param {string | null} [id]
+     * @returns {string}
+     */
+    dimension_input(tool, x, y, scale, free, id) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            _assertClass(tool, DimensionTool);
+            var ptr0 = isLikeNone(id) ? 0 : passStringToWasm0(id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            var len0 = WASM_VECTOR_LEN;
+            const ret = wasm.variantproject_dimension_input(this.__wbg_ptr, tool.__wbg_ptr, x, y, scale, free, ptr0, len0);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
     }
     /**
      * @param {string} floor_id

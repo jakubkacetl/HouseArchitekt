@@ -23,7 +23,7 @@ cp -- crates/browser/src/storage/indexed_db/variants.js dist/rust/storage/
 cp -- crates/browser/src/storage/recovery/variants.js dist/rust/storage/recovery.js
 cp -- crates/browser/src/storage/projects/drafts.js dist/rust/storage/
 cp -- web/ui/projects/projects.js web/ui/projects/projects.css dist/rust/ui/projects/
-cp -- web/ui/dimensions/plan.js dist/rust/ui/dimensions/
+cp -- web/ui/dimensions/plan.js web/ui/dimensions/tool.js dist/rust/ui/dimensions/
 cp -- web/ui/plan.js dist/rust/ui/
 cp -- web/ui/walls/walls.js web/ui/walls/plan.js web/ui/walls/walls.css dist/rust/ui/walls/
 cp -- web/ui/openings/openings.js web/ui/openings/openings.css dist/rust/ui/openings/

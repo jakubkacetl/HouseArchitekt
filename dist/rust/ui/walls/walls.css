@@ -11,3 +11,6 @@
 #wall-status { margin-block: .6rem; }
 #wall-status[data-error] { color: #9c2c22; }
 #wall-form[hidden] { display: none; }
+#wall-dimension { margin-bottom: .5rem; }
+#wall-dimension[aria-pressed="true"] { background: #087059; }
+#wall-dimension[aria-pressed="true"] + svg { cursor: crosshair; }

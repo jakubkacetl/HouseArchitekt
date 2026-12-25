@@ -20,3 +20,4 @@ pub use pilot::{
 
 pub use gestures::WallGesture;
 pub use storage::projects::VariantProject;
+pub use tools::dimensions::DimensionTool;

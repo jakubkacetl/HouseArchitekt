@@ -1,4 +1,5 @@
 //! Životní cyklus ukazatele pro náhled zdi nad editorem aktivní varianty.
+pub mod snapping;
 use crate::storage::projects::VariantProject;
 use crate::tools::walls;
 use wasm_bindgen::prelude::*;

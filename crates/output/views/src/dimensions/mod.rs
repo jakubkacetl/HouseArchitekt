@@ -1,7 +1,10 @@
 //! Kótovací a vynášecí čáry pro společnou transformaci plánu.
 use architecture::dimensions::{geometry, measures_thickness};
 use serde::Serialize;
-use serialization::v1::decode::{building::Point, Floor};
+use serialization::v1::decode::{
+    building::{Dimension, Point, Wall},
+    Floor,
+};
 
 #[derive(Serialize)]
 pub struct Position {
@@ -30,21 +33,22 @@ pub fn annotations(floor: &Floor) -> Vec<Annotation> {
     floor
         .dimensions
         .iter()
-        .map(|d| {
-            let line = geometry(d);
-            let label_axis = floor
-                .walls
-                .iter()
-                .find(|wall| measures_thickness(d, wall))
-                .map(|w| [w.a, w.b].map(|p| position(p, [0.0; 2])));
-            Annotation {
-                id: d.id.clone(),
-                anchors: [d.a, d.b].map(|p| position(p, [0.0; 2])),
-                ends: [d.a, d.b].map(|p| position(p, line.shift_mm)),
-                length_mm: line.length_mm,
-                negative: d.offset.value() < 0.0,
-                label_axis,
-            }
-        })
+        .map(|d| annotation(d, &floor.walls))
         .collect()
+}
+
+pub fn annotation(d: &Dimension, walls: &[Wall]) -> Annotation {
+    let line = geometry(d);
+    let label_axis = walls
+        .iter()
+        .find(|wall| measures_thickness(d, wall))
+        .map(|w| [w.a, w.b].map(|p| position(p, [0.0; 2])));
+    Annotation {
+        id: d.id.clone(),
+        anchors: [d.a, d.b].map(|p| position(p, [0.0; 2])),
+        ends: [d.a, d.b].map(|p| position(p, line.shift_mm)),
+        length_mm: line.length_mm,
+        negative: d.offset.value() < 0.0,
+        label_axis,
+    }
 }

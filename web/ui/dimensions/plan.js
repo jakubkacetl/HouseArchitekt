@@ -40,3 +40,17 @@ export function drawDimensions(dimensions, { x, y }, add) {
     label.setAttribute("transform", `translate(${center.x} ${center.y}) rotate(${angle})`);
   }
 }
+
+export function drawTool({ edges, preview }, transform, add) {
+  const { x, y } = transform;
+  for (const [a, b] of edges) {
+    add("line", { x1: x(a), y1: y(a), x2: x(b), y2: y(b),
+      stroke: "#35586b", "stroke-width": 1.2, "pointer-events": "none" });
+  }
+  if (!preview) return;
+  if (preview.line) drawDimensions([preview.line], transform, (tag, attrs, text) =>
+    add(tag, tag === "line" ? { ...attrs, stroke: "#087059", "stroke-dasharray": "5 4" } : attrs, text));
+  const { cursor, snapped } = preview;
+  add("circle", { cx: x(cursor), cy: y(cursor), r: 4, stroke: "#087059",
+    fill: snapped ? "#087059" : "#fff", "pointer-events": "none" });
+}

@@ -1,4 +1,5 @@
 //! Geometrie kóty v pracovních milimetrech, bez znalosti měřítka výkresu.
+pub mod faces;
 use serialization::v1::decode::building::{Dimension, Wall};
 
 pub struct Geometry {

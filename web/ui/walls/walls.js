@@ -1,3 +1,4 @@
+import { dimensionTool } from "../dimensions/tool.js";
 import { drawPlan } from "./plan.js";
 
 // Zaokrouhlení patří jen do formuláře. Nezměněná délka nesmí přepočítat osu.
@@ -17,7 +18,23 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
 
   const at = event => layout.transform.pointer(event);
 
+  const dimension = dimensionTool(field("dimension"), {
+    context: () => ({ editor: getActive()?.editor, floorId }),
+    redraw: () => show(selected),
+    message,
+    commit: () => {
+      const previousView = view;
+      onCommit();
+      view = previousView;
+    }
+  });
+
   function cancelGesture() {
+    if (dimension.active) {
+      dimension.stop();
+      message("Kótování ukončeno.");
+      if (selected) show(selected);
+    }
     if (!drag) return;
     const current = drag;
     drag = null;
@@ -42,7 +59,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
   }
 
   function show(wall, previous) {
-    layout = drawPlan(plan, field("details"), wall, previous, view);
+    layout = drawPlan(plan, field("details"), wall, previous, view, dimension.layer);
     view = layout.view;
   }
 
@@ -82,6 +99,11 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
     load();
   }
 
+  field("dimension").addEventListener("click", () => {
+    if (pending) return message("Nejprve potvrďte nebo zrušte náhled.", true);
+    if (dimension.active) return cancelGesture();
+    if (selected && !drag) dimension.start();
+  });
   choose.addEventListener("change", () => { cancelGesture(); load(); });
   form.addEventListener("focusin", cancelGesture, true);
   splitForm.addEventListener("focusin", cancelGesture, true);
@@ -96,7 +118,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
     if (!active) return;
     const start = at(event);
     const pan = event.button !== 0 || event.altKey;
-    const handle = pan ? null : event.target.getAttribute("data-wall-handle");
+    const handle = pan || dimension.active ? null : event.target.getAttribute("data-wall-handle");
     let gesture = null;
     if (handle) {
       try {
@@ -114,16 +136,29 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
       return;
     }
     drag = { id: event.pointerId, start, last: start, gesture, editor: active.editor,
+      rightClick: dimension.active && event.button === 2 && !event.altKey,
       pan, wallId: event.target.getAttribute("data-wall-id") };
     event.preventDefault();
   });
+  plan.addEventListener("pointerleave", () => {
+    if (!drag && dimension.active) dimension.leave();
+  });
   plan.addEventListener("pointermove", event => {
-    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag) {
+      if (dimension.active) dimension.input(at(event), event.shiftKey);
+      return;
+    }
+    if (drag.id !== event.pointerId) return;
     const current = at(event);
     if (drag.pan) {
+      if (drag.rightClick && distancePx(current, drag.start) < 5) return;
+      drag.rightClick = false;
       view.panX += current.x - drag.last.x;
       view.panY += current.y - drag.last.y;
-      show(selected);
+      if (dimension.active) dimension.input(at(event), event.shiftKey);
+      else show(selected);
+    } else if (dimension.active) {
+      dimension.input(current, event.shiftKey);
     } else if (drag.gesture) {
       try {
         const preview = drag.gesture.pointer_move(drag.editor, drag.id, current.x, current.y);
@@ -136,12 +171,21 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
     }
     drag.last = current;
   });
+  function distancePx(p, start) {
+    return Math.hypot(p.x - start.x, p.y - start.y) * p.pixelsPerUnit;
+  }
   plan.addEventListener("pointerup", event => {
     if (!drag || drag.id !== event.pointerId) return;
     const current = drag;
     drag = null;
     const end = at(event);
     if (plan.hasPointerCapture(event.pointerId)) plan.releasePointerCapture(event.pointerId);
+    if (dimension.active) {
+      const distance = distancePx(end, current.start);
+      if (current.rightClick && event.button === 2 && distance < 5) cancelGesture();
+      else if (!current.pan && distance < 9) dimension.input(end, event.shiftKey, true);
+      return;
+    }
     if (current.gesture) {
       try {
         const changed = current.gesture.pointer_up(current.editor, current.id, end.x, end.y);
@@ -153,8 +197,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
       } finally { current.gesture.free(); }
     // Původní select ignoruje Shift; nemění jednoduchý výběr ani geometrii úchytu.
     } else if (!current.pan && current.wallId
-      && Math.hypot(end.x - current.start.x, end.y - current.start.y)
-        < 9 / end.pixelsPerUnit) {
+      && distancePx(end, current.start) < 9) {
       choose.value = current.wallId;
       load();
     }
@@ -250,7 +293,7 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
   }
   cancel.addEventListener("click", discard);
   window.addEventListener("keydown", event => {
-    if (event.key === "Escape" && drag) {
+    if (event.key === "Escape" && (drag || dimension.active)) {
       event.preventDefault();
       cancelGesture();
     } else if (event.key === "Escape" && pending) {
