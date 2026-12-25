@@ -1,8 +1,10 @@
-use super::{Lintel, Point};
+use super::{Lintel, OpeningRole, Point};
 use crate::v1::{
     decode::{length, list, optional, optional_length, optional_list, DecodeError},
     fields::Owner,
+    from_meters,
     schema::{self, Field, Id},
+    validate::{opening_parts, PartsFor},
 };
 use primitives::Mm;
 
@@ -33,8 +35,19 @@ impl Wall {
     }
 }
 
+/// Odvozená část otvoru v mm. Levý a pravý okraj měříme od A ve směru k B.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OpeningPart {
+    pub role: OpeningRole,
+    pub left: Mm,
+    pub right: Mm,
+    pub low: Mm,
+    pub top: Mm,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opening {
+    pub parts: Vec<OpeningPart>,
     pub id: Id,
     pub offset: Mm,
     pub width: Mm,
@@ -50,7 +63,28 @@ pub struct Opening {
 impl Opening {
     fn from_source(source: &schema::Opening) -> Result<Self, DecodeError> {
         let owner = Owner::Opening;
+        let mm = |value, field| {
+            from_meters(value).ok_or(DecodeError::InvalidLength {
+                owner,
+                field,
+                value,
+            })
+        };
+        let parts = opening_parts(source, PartsFor::Drawing)
+            .map_err(DecodeError::Validation)?
+            .into_iter()
+            .map(|part| {
+                Ok(OpeningPart {
+                    role: part.role,
+                    left: mm(part.left, "offset")?,
+                    right: mm(part.right, "offset")?,
+                    low: mm(part.low, "sill")?,
+                    top: mm(part.top, "height")?,
+                })
+            })
+            .collect::<Result<Vec<_>, DecodeError>>()?;
         Ok(Self {
+            parts,
             id: source.id.clone(),
             offset: length(owner, "offset", source.offset)?,
             width: length(owner, "width", source.width)?,

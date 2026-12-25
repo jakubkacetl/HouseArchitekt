@@ -12,6 +12,8 @@ use std::{
     fmt,
 };
 
+pub use building::OpeningRole;
+pub(super) use building::{opening_parts, PartsFor};
 pub(super) use networks::{installation_shape, InstallationShape};
 pub use networks::{LinkEnd, UnresolvedLinkReason, Warning};
 pub(super) use structure::{

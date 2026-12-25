@@ -7,7 +7,8 @@ mod structure;
 use super::{length, schema, DecodeError, Owner};
 use primitives::Mm;
 
-pub use architecture::{Dimension, Opening, Pocket, RoomLabel, Stair, Wall};
+pub use crate::v1::validate::OpeningRole;
+pub use architecture::{Dimension, Opening, OpeningPart, Pocket, RoomLabel, Stair, Wall};
 pub use exterior::{Fence, Gate, Outdoor};
 pub use structure::{Beam, CeilingGrid, Chimney, Layer, Lintel, LintelPosition};
 

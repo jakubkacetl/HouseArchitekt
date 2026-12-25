@@ -112,7 +112,7 @@ fn validate_wall<'a>(
                 && opening.offset + opening.width / 2.0 <= wall_length + TOLERANCE
                 && opening.sill + opening.height <= wall_height + TOLERANCE,
         )?;
-        let parts = opening_parts(opening)?;
+        let parts = opening_parts(opening, PartsFor::Occupancy)?;
         object.check(
             "overlap",
             !parts.iter().any(|a| occupied.iter().any(|b| a.overlaps(b))),
@@ -123,12 +123,27 @@ fn validate_wall<'a>(
     Ok(())
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpeningRole {
+    Door,
+    Window,
+    Balcony,
+    Pocket,
+    Sliding,
+}
+
+pub(in crate::v1) enum PartsFor {
+    Occupancy,
+    Drawing,
+}
+
 #[derive(Clone, Copy)]
-struct Part {
-    left: f64,
-    right: f64,
-    low: f64,
-    top: f64,
+pub(in crate::v1) struct Part {
+    pub role: OpeningRole,
+    pub left: f64,
+    pub right: f64,
+    pub low: f64,
+    pub top: f64,
 }
 
 impl Part {
@@ -140,7 +155,10 @@ impl Part {
     }
 }
 
-fn opening_parts(opening: &schema::Opening) -> Result<Vec<Part>, ValidationError> {
+pub(in crate::v1) fn opening_parts(
+    opening: &schema::Opening,
+    purpose: PartsFor,
+) -> Result<Vec<Part>, ValidationError> {
     let object = Object(&opening.id);
     let is_door = opening.kind == "door";
     object.check("type", is_door || opening.kind == "window")?;
@@ -184,11 +202,47 @@ fn opening_parts(opening: &schema::Opening) -> Result<Vec<Part>, ValidationError
     object.check("sill", !(is_door || balcony) || opening.sill == 0.0)?;
 
     let part = Part {
+        role: if is_door {
+            OpeningRole::Door
+        } else if balcony {
+            OpeningRole::Balcony
+        } else {
+            OpeningRole::Window
+        },
         left: opening.offset - opening.width / 2.0,
         right: opening.offset + opening.width / 2.0,
         low: opening.sill,
         top: opening.sill + opening.height,
     };
+    // Kolize posuzujeme nad celým pouzdrem. Kresba potřebuje i hranici průchodu.
+    if let (PartsFor::Drawing, Field::Value(pocket)) = (purpose, &opening.pocket) {
+        let passage = f64::from(pocket.clear_width + if is_jap(pocket) { 60 } else { 70 }) / 1000.0;
+        let (split, first, second) = if pocket.side == "start" {
+            (
+                part.right - passage,
+                OpeningRole::Pocket,
+                OpeningRole::Sliding,
+            )
+        } else {
+            (
+                part.left + passage,
+                OpeningRole::Sliding,
+                OpeningRole::Pocket,
+            )
+        };
+        return Ok(vec![
+            Part {
+                role: first,
+                right: split,
+                ..part
+            },
+            Part {
+                role: second,
+                left: split,
+                ..part
+            },
+        ]);
+    }
     if !matches!(variant, "balconyLeft" | "balconyRight") {
         return Ok(vec![part]);
     }
@@ -208,6 +262,7 @@ fn opening_parts(opening: &schema::Opening) -> Result<Vec<Part>, ValidationError
             },
             Part {
                 left: split,
+                role: OpeningRole::Window,
                 low: sill,
                 ..part
             },
@@ -217,6 +272,7 @@ fn opening_parts(opening: &schema::Opening) -> Result<Vec<Part>, ValidationError
         Ok(vec![
             Part {
                 right: split,
+                role: OpeningRole::Window,
                 low: sill,
                 ..part
             },
@@ -228,6 +284,10 @@ fn opening_parts(opening: &schema::Opening) -> Result<Vec<Part>, ValidationError
     }
 }
 
+fn is_jap(pocket: &schema::Pocket) -> bool {
+    matches!(pocket.system.as_str(), "japMasonry" | "japSdk")
+}
+
 fn valid_pocket(opening: &schema::Opening, pocket: &schema::Pocket) -> bool {
     let (width_allowance, height_allowance, low_height, max_width) = match pocket.system.as_str() {
         "masonry" => (195, 20, 2065, 1100),
@@ -236,7 +296,7 @@ fn valid_pocket(opening: &schema::Opening, pocket: &schema::Pocket) -> bool {
         "japSdk" => (145, 0, 2060, 1200),
         _ => return false,
     };
-    let jap = matches!(pocket.system.as_str(), "japMasonry" | "japSdk");
+    let jap = is_jap(pocket);
     if !matches!(pocket.side.as_str(), "start" | "end")
         || !(600..=max_width).contains(&pocket.clear_width)
         || pocket.clear_width % 100 != 0
