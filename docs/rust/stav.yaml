@@ -8,7 +8,7 @@ next_block: T15
 card: docs/rust/bloky/T15.yaml
 next_step: work
 next_task: T15-A
-next_action: Navázat na T15-input-v1 kontrolou šikmých spojů a T-spoje. Doložit pravé tažení při dostupnosti podporovaného cloudového vstupu.
+next_action: Šikmé líce doloženy. Posoudit chybějící hrany otvorů v T15. Doložit T15-PAN-RIGHT při dostupnosti podporovaného cloudového vstupu.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -108,7 +108,7 @@ work_in_progress:
   protocol: docs/rust/protokoly/T15.md
   checks: {K6: UNVERIFIED}
   input_limit: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
-  next: Ověřit šikmé napojení a T-spoj, dokončit T15-PAN-RIGHT. K6 zůstává povinná bez výjimky.
+  next: Posoudit hrany otvorů a dokončit T15-PAN-RIGHT. T-spoj doplňkově při dostupnosti vstupu. K6 bez výjimky.
 candidate:
   source_block: T36b
   code_sha: null
