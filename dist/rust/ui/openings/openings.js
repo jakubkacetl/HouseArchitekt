@@ -150,7 +150,7 @@ export function startOpenings(root, { getActive, onCommit }) {
     const wall = scene.walls.find((item) => item.id === scene.selected_wall_id);
     drag = { pointerId: event.pointerId, selected, wall,
       startWidth: scene.opening.width_mm,
-      startRight: scene.opening.center_mm + scene.opening.width_mm / 2 };
+      startRight: scene.opening_intervals.at(-1).right_mm };
     plan.setPointerCapture(event.pointerId);
     event.preventDefault();
   });
