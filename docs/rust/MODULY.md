@@ -32,7 +32,7 @@ Složené závorky zkracují seznam samostatných adresářů. Přejmenování z
 - `crates/systems/electrical/src/circuits.rs` řeší okruhy, `devices.rs` prvky a `connections.rs` jejich napojení. Podle potřeby přidej `model.rs`, `commands.rs`, `validation.rs` nebo `geometry.rs`. Společný `lib.rs` upravuje Sol pověřený integrací.
 - `crates/browser/src/tools/electrical/` zpracuje ovládání a potvrzení příkazů. `crates/output/views/src/electrical/` připraví kresbu ze stejné revize. Formulář a jeho vzhled patří do `web/ui/electrical/`.
 
-Uložené kóty počítá `building/architecture/src/dimensions/`. Modul `output/views/src/dimensions/` připraví data pro plán zdi. Kresba `web/ui/dimensions/plan.js` a úchyty zdí sdílejí převod souřadnic `web/ui/plan.js`.
+Odkryté líce poskytuje `building/architecture/src/dimensions/faces.rs`, bod vybírá `browser/src/gestures/snapping/`. Návrh A/B a odsazení spravuje `browser/src/tools/dimensions/` pro `web/ui/dimensions/tool.js`. Uložené kóty počítá `building/architecture/src/dimensions/`. Modul `output/views/src/dimensions/` připraví data pro plán zdi. Kresba `web/ui/dimensions/plan.js` a úchyty zdí sdílejí převod souřadnic `web/ui/plan.js`.
 
 Pro stěny, otvory, místnosti, kóty, schody a podlaží používej shodné názvy `walls`, `openings`, `rooms`, `dimensions`, `stairs` a `levels` v `architecture`, nástrojích prohlížeče, `views` a `web/ui/`. V T18 mají trámy a komíny vlastní `structure` a překlady `lintels` také v nástrojích, pohledech a formulářích.
 
