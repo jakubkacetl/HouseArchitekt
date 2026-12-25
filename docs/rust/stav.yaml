@@ -8,7 +8,7 @@ next_block: T15
 card: docs/rust/bloky/T15.yaml
 next_step: work
 next_task: T15-A
-next_action: T15-A vyžaduje doplnění hran otvorů. Nejprve sdílet rozklad částí v1 mezi validací a dekódováním podle návrhu T15-opening-edges-v1.
+next_action: Promítnout Opening.parts v mm přes Profile::rect a sides do seznamu hran v architecture::dimensions::faces::exposed podle T15-opening-edges-v1.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -80,7 +80,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: T15-A vyžaduje společný výpočet částí otvorů a napojení do kót. K6 čeká na pravé tažení bez výjimky.
+  pause_reason: Pracovní části otvorů ve v1 připraveny, zbývá projekce a integrace. K6 čeká na pravé tažení bez výjimky.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -101,15 +101,16 @@ work_in_progress:
   block: T15
   task: T15-A
   base_sha: 272402139385bf7e327c979d5ea66f1be68390bd
-  code_sha: 556f90a8ba59aa3542310caab8ecf515951596fa
+  code_sha: b6874099f51b43d20682f8c37ec85135fca7b313
+  wasm_source_sha: 556f90a8ba59aa3542310caab8ecf515951596fa
   wasm_sha256: cce65b4f6c48253bf98f4e742f59dbfcfcf17ad18d9d697d3eb5dc8f49332d57
   branch: feauture/HouseArchitekt-Rust
-  contract_revision: T15-input-v1
-  proposed_contract: T15-opening-edges-v1
+  contract_revision: T15-opening-edges-v1
+  wasm_contract_revision: T15-input-v1
   protocol: docs/rust/protokoly/T15.md
   checks: {K6: UNVERIFIED}
   input_limit: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
-  next: Doplnit pracovní části otvorů v1, promítnout hrany přes Profile::rect, ověřit přichycení a T15-PAN-RIGHT. T-spoj doplňkově při dostupnosti vstupu.
+  next: Připojit čtyři hrany každé části otvoru za odkryté líce, integrovat a ověřit v /rust/ včetně T15-PAN-RIGHT. T-spoj doplňkově při dostupnosti vstupu.
 candidate:
   source_block: T36b
   code_sha: null
