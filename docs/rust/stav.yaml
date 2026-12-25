@@ -3,13 +3,13 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
-next_block: T14
-card: docs/rust/bloky/T14.yaml
-next_step: work
-next_task: T14-A
-next_action: Dokončit druhou čistou kopii T14 s šířkou 1100, odmítnutím dělení bez historie a Undo; přímo doložit offset 675 a směr dveří na první kopii, potom vlastní K2/K3/K6. První kopie je dílčím ručním dokladem v protokolu, T14-A nepřijata.
-accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a]
+status: READY
+next_block: T15
+card: docs/rust/bloky/T15.yaml
+next_step: prepare
+next_task: T15-A
+next_action: Zajistit stejný převod souřadnic pro úchyty a kóty podle karty T15; T15 dosud nezačala.
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
     task: T12-Q
@@ -93,19 +93,11 @@ baseline:
   browser_verified: false
   rust_sources_present_at_planning_base: false
 last_accepted:
-  block: T13a
-  code_sha: ccc62ac79fbb024cdbae4183431f66dd082d2203
-  evidence: docs/rust/protokoly/T13a.md
-  scope: Geometrie a číselné zadání zdí, společný roh a historie. K6 PASS v rozsahu T13a.
-work_in_progress:
   block: T14
-  task: T14-A
-  base_sha: e73cd8875fefe692be0e5d6ead2ac9c872cb467e
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
-  branch: feauture/HouseArchitekt-Rust
-  contract_revision: T14-split-v1
-  protocol: docs/rust/protokoly/T14.md
-  next: Dokončit druhou kopii, přímo doložit offset a směr na první; potom vlastní K2/K3/K6 na sestavení 0d0bd22.
+  evidence: docs/rust/protokoly/T14.md
+  scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
