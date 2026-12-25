@@ -32,13 +32,13 @@ export function renderPlan(svg, scene, preview) {
   const length = Math.hypot(wall.bx_mm - wall.ax_mm, wall.by_mm - wall.ay_mm);
   const angle = Math.atan2(wall.by_mm - wall.ay_mm, wall.bx_mm - wall.ax_mm) * 180 / Math.PI;
   const local = svgNode("g", { transform: `translate(${wall.ax_mm} ${wall.ay_mm}) rotate(${angle})` });
-  local.append(svgNode("rect", {
-    x: opening.center_mm - opening.width_mm / 2,
-    y: -wall.thickness_mm / 2 - 2,
-    width: opening.width_mm,
-    height: wall.thickness_mm + 4,
-    fill: "white",
-  }));
+  for (const interval of scene.opening_intervals) {
+    local.append(svgNode("rect", {
+      x: interval.left_mm, y: -wall.thickness_mm / 2 - 2,
+      width: interval.right_mm - interval.left_mm, height: wall.thickness_mm + 4,
+      fill: interval.is_pocket ? "#e5edf1" : "white",
+    }));
+  }
   opening.parts.forEach((part, index) => {
     local.append(svgNode("rect", {
       x: part.start_mm, y: part.transverse_mm - part.width_mm / 2,
@@ -47,6 +47,13 @@ export function renderPlan(svg, scene, preview) {
       "data-part-id": part.id,
     }));
   });
+  for (const interval of scene.opening_intervals.slice(1)) {
+    local.append(svgNode("line", {
+      x1: interval.left_mm, x2: interval.left_mm,
+      y1: -wall.thickness_mm / 2, y2: wall.thickness_mm / 2,
+      stroke: "#18374d", "stroke-width": 12, "stroke-dasharray": "28 16",
+    }));
+  }
   for (const item of opening.labels) {
     const text = svgNode("text", {
       x: opening.center_mm, y: -wall.thickness_mm / 2 - 135,
@@ -57,7 +64,7 @@ export function renderPlan(svg, scene, preview) {
   }
   if (!scene.legacy_position) {
     const handle = svgNode("circle", {
-      cx: opening.center_mm + opening.width_mm / 2,
+      cx: scene.opening_intervals.at(-1).right_mm,
       cy: 0, r: 95, fill: "#0c5d91", stroke: "white", "stroke-width": 20,
       tabindex: 0, role: "button", "aria-label": `Táhnout pravý okraj dveří ${opening.opening_id}`,
       "data-opening-handle": "right",

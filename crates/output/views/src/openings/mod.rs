@@ -1,7 +1,7 @@
 use architecture::openings::resize::Snapshot;
 use architecture::openings::resize::{self, Selection};
 use serde::Serialize;
-use serialization::v1::decode::WorkingProject;
+use serialization::v1::decode::{building::OpeningRole, WorkingProject};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PlanPart {
@@ -17,6 +17,7 @@ pub struct PlanOpening {
     pub opening_id: String,
     pub center_mm: f64,
     pub width_mm: f64,
+    /// Díly překladů nad otvorem.
     pub parts: Vec<PlanPart>,
     pub labels: Vec<PlanLabel>,
 }
@@ -38,7 +39,16 @@ pub struct PlanWall {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct OpeningInterval {
+    pub left_mm: f64,
+    pub right_mm: f64,
+    pub is_pocket: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PlanScene {
+    /// Části vybraného otvoru podél osy zdi od A k B.
+    pub opening_intervals: Vec<OpeningInterval>,
     pub floor_id: String,
     pub selected_wall_id: String,
     pub walls: Vec<PlanWall>,
@@ -55,6 +65,24 @@ pub fn scene(project: &WorkingProject, selected: &Selection) -> Result<PlanScene
         .iter()
         .find(|f| f.id == selected.floor_id)
         .ok_or(resize::Error::Missing)?;
+    let opening_intervals = floor
+        .walls
+        .iter()
+        .find(|wall| wall.id == selected.wall_id)
+        .and_then(|wall| {
+            wall.openings
+                .iter()
+                .find(|opening| opening.id == selected.opening_id)
+        })
+        .ok_or(resize::Error::Missing)?
+        .parts
+        .iter()
+        .map(|part| OpeningInterval {
+            left_mm: part.left.value(),
+            right_mm: part.right.value(),
+            is_pocket: part.role == OpeningRole::Pocket,
+        })
+        .collect();
     let walls = floor
         .walls
         .iter()
@@ -68,6 +96,7 @@ pub fn scene(project: &WorkingProject, selected: &Selection) -> Result<PlanScene
         })
         .collect();
     Ok(PlanScene {
+        opening_intervals,
         floor_id: selected.floor_id.clone(),
         selected_wall_id: selected.wall_id.clone(),
         walls,
