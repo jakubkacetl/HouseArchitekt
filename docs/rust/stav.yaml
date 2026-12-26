@@ -8,7 +8,7 @@ next_block: T15
 card: docs/rust/bloky/T15.yaml
 next_step: work
 next_task: T15-A
-next_action: Osm kót se zachovalo po přepnutí a také po kopírování z veřejného panelu, uložení v nativním editoru a importu jako kopie. Doplňkový T-spoj dal kóty 2625/300/2625 mm. Pro kartu T15 zbývá skutečné pravé tažení T15-PAN-RIGHT; aplikační download samostatně neověřen.
+next_action: Osm kót zachováno po přepnutí i ručním přenosu přes veřejný JSON panel a nativní import; T-spoj 2625/300/2625 mm. Pro kartu T15 zbývá T15-PAN-RIGHT. Preflight nenašel podporované pravý stisk–pohyb–uvolnění; znovu ověřit až s povoleným vstupem. Aplikační download samostatně neověřen.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -110,7 +110,7 @@ work_in_progress:
   protocol: docs/rust/protokoly/T15.md
   checks: {K6: UNVERIFIED}
   input_limit: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
-  next: Ground door-1 a upper window-1 ostění i změna šířky ověřeny. Čtyři syntetické otvory změřeny po částech, A/B v JSON, Zpět/Znovu. Osm kót zachováno po přepnutí i přenosu přes veřejný JSON panel, nativní editor a import kopie; aplikační stažení neověřeno. Doplňkový T-spoj 2625/300/2625 mm doložen. Pro kartu T15 zbývá skutečné pravé tažení T15-PAN-RIGHT.
+  next: Ground door-1 a upper window-1 ostění i změna šířky ověřeny. Čtyři syntetické otvory změřeny po částech, A/B v JSON, Zpět/Znovu. Osm kót zachováno po přepnutí i ručním přenosu přes veřejný JSON panel a import kopie; aplikační stažení neověřeno. T-spoj 2625/300/2625 mm doložen. Pro kartu T15 zbývá T15-PAN-RIGHT; nový preflight nenašel podporovaný vstup pro pravý stisk–pohyb–uvolnění, nezkoušet bez něj stejné metody.
 candidate:
   source_block: T36b
   code_sha: null
