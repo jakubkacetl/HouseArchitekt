@@ -147,6 +147,27 @@ impl VariantProject {
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
+    /// Samostatné potvrzení přepočtu od kotvy; změna skladby uložená `z` nepřepisuje.
+    pub fn update_level_recalculation_preview(
+        &mut self,
+        anchor_id: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Levels)?;
+        let proposal = architecture::levels::recalculation(self.editor.project(), anchor_id)
+            .map_err(|error| error.to_string());
+        match self.editor.update_preview(gesture, |source| {
+            let levels = proposal?;
+            architecture::levels::apply_recalculation(source, &levels);
+            Ok::<_, String>(())
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        encode::to_json(preview).map_err(|error| error.to_string())
+    }
+
     pub fn commit_level_preview(&mut self) -> Result<bool, String> {
         self.commit_for(Tool::Levels)
     }

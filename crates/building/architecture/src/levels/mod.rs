@@ -2,9 +2,10 @@
 
 use primitives::Mm;
 use serialization::v1::{
-    decode::Floor,
+    decode::{networks::Geometry, Floor, WorkingProject},
     schema::{self, Field},
 };
+use std::collections::HashMap;
 use std::fmt;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -27,6 +28,109 @@ impl fmt::Display for LayerError {
 }
 
 impl std::error::Error for LayerError {}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LevelError {
+    AnchorNotFound,
+    OutOfRange,
+    StairOrder,
+    RouteOrder,
+}
+
+impl fmt::Display for LevelError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AnchorNotFound => f.write_str("Výchozí podlaží už neexistuje."),
+            Self::OutOfRange => f.write_str("Úroveň musí být v rozsahu −500 000 až +500 000 mm."),
+            Self::StairOrder => f.write_str("Cílové podlaží schodiště musí zůstat výše."),
+            Self::RouteOrder => f.write_str("Pořadí podlaží propojených trasou se nesmí obrátit."),
+        }
+    }
+}
+
+impl std::error::Error for LevelError {}
+
+/// Návrh pro výslovné potvrzení přepočtu. Již neplatné odkazy tras nepřidává
+/// mezi platné vazby; zachovává pořadí těch, které byly před návrhem vyřešené.
+pub fn recalculation(
+    project: &WorkingProject,
+    anchor_id: &str,
+) -> Result<Vec<(String, Mm)>, LevelError> {
+    let result = calculated_levels(&project.building().floors, anchor_id)
+        .ok_or(LevelError::AnchorNotFound)?;
+    let proposed: HashMap<_, _> = result
+        .iter()
+        .map(|(id, z)| (id.as_str(), z.value()))
+        .collect();
+    if proposed
+        .values()
+        .any(|z| !(-500_000.0..=500_000.0).contains(z))
+    {
+        return Err(LevelError::OutOfRange);
+    }
+    for floor in &project.building().floors {
+        if let Field::Value(stairs) = &floor.stairs {
+            if stairs.iter().any(|stair| {
+                proposed.get(stair.to_floor_id.as_str()) <= proposed.get(floor.id.as_str())
+            }) {
+                return Err(LevelError::StairOrder);
+            }
+        }
+    }
+    let mut routes = HashMap::new();
+    for (floor, network) in project.source().floors.iter().zip(project.networks()) {
+        if let (Field::Value(source_items), Field::Value(items)) =
+            (&floor.installations, &network.installations)
+        {
+            for (source, item) in source_items.iter().zip(items) {
+                if matches!(item.geometry, Geometry::Route(_)) {
+                    routes.insert(
+                        source.id.as_str(),
+                        (floor.id.as_str(), floor.z, source.system.as_str()),
+                    );
+                }
+            }
+        }
+    }
+    for (floor, network) in project.source().floors.iter().zip(project.networks()) {
+        if let (Field::Value(source_items), Field::Value(items)) =
+            (&floor.installations, &network.installations)
+        {
+            for (source, item) in source_items.iter().zip(items) {
+                let Geometry::Route(route) = &item.geometry else {
+                    continue;
+                };
+                for link in [&route.start_link, &route.end_link] {
+                    let Field::Value(link) = link else { continue };
+                    let Some(&(target_floor, target_z, target_system)) =
+                        routes.get(link.id.as_str())
+                    else {
+                        continue;
+                    };
+                    if target_system == source.system
+                        && target_z > floor.z
+                        && proposed.get(target_floor) <= proposed.get(floor.id.as_str())
+                    {
+                        return Err(LevelError::RouteOrder);
+                    }
+                }
+            }
+        }
+    }
+    Ok(result)
+}
+
+pub fn apply_recalculation(source: &mut schema::Project, proposal: &[(String, Mm)]) {
+    let levels: HashMap<_, _> = proposal
+        .iter()
+        .map(|(id, z)| (id.as_str(), z.value() / 1000.0))
+        .collect();
+    for floor in &mut source.floors {
+        if let Some(z) = levels.get(floor.id.as_str()) {
+            floor.z = *z;
+        }
+    }
+}
 
 /// Změní jedinou tloušťku ve zdroji v1. Název a neznámá pole vrstvy zůstávají.
 /// Úrovně sousedních podlaží se mění až samostatným potvrzením přepočtu.
