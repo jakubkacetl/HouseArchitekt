@@ -8,7 +8,7 @@ next_block: T16
 card: docs/rust/bloky/T16.yaml
 next_step: work
 next_task: T16-A
-next_action: Přidání/odstranění patra uloženo. Dále doplnit operace vrstev a základy, malé UI napojení a ruční K1/K6. T16 nepřijato.
+next_action: Doménové návrhy pater, vrstev a základů jsou uloženy. Další krok je malé UI napojení na stávající Editor, nové sestavení a ruční K1/K6 včetně Undo a v1 přenosu. T16 nepřijato.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -117,12 +117,12 @@ work_in_progress:
   block: T16
   task: T16-A
   base_sha: 0c21520d10f6eeb84be24f606d21ddd429afabd7
-  code_sha: ed70dca7b2ca624d22809bd2b9ac8ea6cb26e970
+  code_sha: 77d1479f054df16c47bedc39a4f8c407626de933
   branch: feauture/HouseArchitekt-Rust
-  contract_revision: T16-floor-commands-v1
+  contract_revision: T16-assemblies-foundations-v1
   protocol: docs/rust/protokoly/T16.md
   checks: {K1: UNVERIFIED, K6: UNVERIFIED}
-  next: Rust 1.85.1, fmt a cargo check browser native i WASM PASS. Uložené přidání a odstranění patra přes jeden Editor; přeživší trasy zůstávají, odkazy na smazané instalace null, příchozí schody odebrány a Undo má vrátit snapshot. Operace vrstev/základů, UI a K1/K6 UNVERIFIED.
+  next: Rust 1.85.1, fmt a cargo check browser native i WASM PASS. Uloženy návrhy pater, vrstev stropu/nejnižší podlahy a základů přes jeden Editor; přeživší trasy zůstávají, odkazy na smazané instalace null. UI, Undo ve skutečném vstupu, K1/K6 UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
