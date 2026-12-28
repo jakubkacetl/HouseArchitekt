@@ -18,7 +18,11 @@ export function startLevels(root, { getActive, onCommit, cancelOthers }) {
     if (pending) getActive()?.editor.cancel_level_preview();
     pending = false;
     confirm.disabled = cancel.disabled = true;
-    if (wasPending && getActive()) { table(current()); showAssembly(current()); }
+    if (wasPending && getActive()) {
+      table(current()); showAssembly(current());
+      status.textContent = "Náhled zrušen bez zápisu.";
+      status.removeAttribute("data-error");
+    }
   }
   function showAssembly(project) {
     const floor = activeFloor(project);

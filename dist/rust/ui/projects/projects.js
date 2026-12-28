@@ -2,6 +2,7 @@ import { conflictState, createDraftStorage, variantDraft } from "../../storage/d
 import { downloadVariant, listRecoveries, saveVariantFile, watchRecoveries } from "../../storage/recovery.js";
 import { startWalls } from "../walls/walls.js";
 import { startOpenings } from "../openings/openings.js";
+import { startLevels } from "../levels/levels.js";
 
 function projectName(json) {
   try {
@@ -87,6 +88,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   function renderTools() {
     openings.render();
     walls.render();
+    levels.render();
   }
 
   function renderActive() {
@@ -133,7 +135,9 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   }
 
   async function changeVariant(action) {
-    walls.cancelGesture();
+    walls.cancelAll();
+    openings.cancelAll();
+    levels.cancelAll();
     switching = true;
     controls.disabled = activePanel.disabled = true;
     status.textContent = "";
@@ -218,9 +222,16 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   };
   const openings = startOpenings(root.querySelector("#openings"), editorContext);
   const walls = startWalls(root.querySelector("#walls"), editorContext);
+  const levels = startLevels(root.querySelector("#levels"), {
+    ...editorContext,
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); },
+  });
   const openingsRoot = root.querySelector("#openings");
-  openingsRoot.addEventListener("pointerdown", () => walls.cancelGesture(), true);
-  openingsRoot.addEventListener("focusin", () => walls.cancelGesture(), true);
+  for (const event of ["pointerdown", "focusin"]) {
+    openingsRoot.addEventListener(event, () => { walls.cancelAll(); levels.cancelAll(); }, true);
+    root.querySelector("#walls").addEventListener(event, () => { openings.cancelAll(); levels.cancelAll(); }, true);
+    root.querySelector("#levels").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); }, true);
+  }
 
   try {
     const initial = await withStorage((storage) => storage.load());
@@ -282,7 +293,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     editActive((project) => project.rename(nameInput.value));
   });
   floors.addEventListener("change", () => {
-    walls.cancelGesture();
+    walls.cancelAll(); openings.cancelAll(); levels.cancelAll();
     editActive((project) => project.select_floor(floors.value));
   });
   duplicateButton.addEventListener("click", () => {

@@ -151,7 +151,10 @@ impl VariantProject {
             Ok(false) => return Err("Náhled zastaral.".into()),
             Err(error) => return Err(error.to_string()),
         }
-        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let preview = self
+            .editor
+            .preview(gesture)
+            .unwrap_or_else(|| self.editor.project());
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
@@ -164,7 +167,10 @@ impl VariantProject {
             Ok(false) => return Err("Náhled zastaral.".into()),
             Err(error) => return Err(error.to_string()),
         }
-        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let preview = self
+            .editor
+            .preview(gesture)
+            .unwrap_or_else(|| self.editor.project());
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
@@ -190,7 +196,10 @@ impl VariantProject {
             Ok(false) => return Err("Náhled zastaral.".into()),
             Err(error) => return Err(error.to_string()),
         }
-        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let preview = self
+            .editor
+            .preview(gesture)
+            .unwrap_or_else(|| self.editor.project());
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
@@ -218,7 +227,10 @@ impl VariantProject {
             Ok(false) => return Err("Náhled zastaral.".into()),
             Err(error) => return Err(error.to_string()),
         }
-        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let preview = self
+            .editor
+            .preview(gesture)
+            .unwrap_or_else(|| self.editor.project());
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
@@ -236,7 +248,10 @@ impl VariantProject {
             Ok(false) => return Err("Náhled zastaral.".into()),
             Err(error) => return Err(error.to_string()),
         }
-        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let preview = self
+            .editor
+            .preview(gesture)
+            .unwrap_or_else(|| self.editor.project());
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
@@ -257,7 +272,10 @@ impl VariantProject {
             Ok(false) => return Err("Náhled zastaral.".into()),
             Err(error) => return Err(error.to_string()),
         }
-        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let preview = self
+            .editor
+            .preview(gesture)
+            .unwrap_or_else(|| self.editor.project());
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
@@ -285,7 +303,10 @@ impl VariantProject {
             Ok(false) => return Err("Náhled zastaral.".into()),
             Err(error) => return Err(error.to_string()),
         }
-        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let preview = self
+            .editor
+            .preview(gesture)
+            .unwrap_or_else(|| self.editor.project());
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 

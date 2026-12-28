@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./ui/projects/projects.css">
   <link rel="stylesheet" href="./ui/openings/openings.css">
   <link rel="stylesheet" href="./ui/walls/walls.css">
+  <link rel="stylesheet" href="./ui/levels/levels.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -78,6 +79,47 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="levels" aria-labelledby="levels-title" hidden>
+          <h2 id="levels-title">Výšky a skladby podlaží</h2>
+          <form id="level-floor-form">
+            <label>Operace <select id="level-mode"><option value="edit">Upravit aktivní podlaží</option><option value="add">Přidat podlaží</option></select></label>
+            <label>Název <input id="level-name" required maxlength="80"></label>
+            <label>Hotová podlaha (mm) <input id="level-z" type="number" min="-500000" max="500000" step="any" required></label>
+            <label>Světlá výška (mm) <input id="level-height" type="number" min="200" max="30000" step="any" required></label>
+            <button type="submit">Náhled podlaží</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="level-recalculate">Přepočítat od aktivního podlaží</button>
+            <button type="button" id="level-remove">Náhled odstranění podlaží</button>
+            <button type="button" id="level-confirm" disabled>Potvrdit náhled</button>
+            <button type="button" id="level-cancel" disabled>Zrušit náhled</button>
+            <button type="button" id="level-undo">Zpět</button>
+            <button type="button" id="level-redo">Znovu</button>
+          </div>
+          <p id="level-status" role="status" aria-live="polite"></p>
+          <div class="level-table-wrap"><table aria-label="Uložené a navržené úrovně podlaží">
+            <thead><tr><th>Podlaží</th><th>Uložená hotová podlaha</th><th>Návrh</th><th>Světlá výška</th><th>Strop nad</th></tr></thead>
+            <tbody id="level-rows"></tbody>
+          </table></div>
+          <h3>Skladba aktivního podlaží</h3>
+          <p id="level-assembly-summary"></p>
+          <form id="level-layer-form">
+            <label>Skladba <select id="level-assembly-kind"><option value="ceiling">Strop nad podlažím</option><option value="floorBase">Nejnižší podlaha</option></select></label>
+            <label>Operace <select id="level-layer-action"><option value="add">Přidat vrstvu</option><option value="rename">Přejmenovat</option><option value="thickness">Změnit tloušťku</option><option value="remove">Odebrat vrstvu</option></select></label>
+            <label>Vrstva <select id="level-layer-index"></select></label>
+            <label>Název <input id="level-layer-name" maxlength="80"></label>
+            <label>Tloušťka (mm) <input id="level-layer-mm" type="number" min="1" max="2000" step="1"></label>
+            <button type="submit">Náhled skladby</button>
+          </form>
+          <h3>Základy</h3>
+          <p id="level-foundation-summary"></p>
+          <form id="level-foundation-form">
+            <label>Spodní hrana (mm) <input id="level-foundation-bottom" type="number" min="-500000" max="500000" step="any" required></label>
+            <label>Horní hrana (mm) <input id="level-foundation-top" type="number" min="-500000" max="500000" step="any" required></label>
+            <button type="submit">Náhled základů</button>
+            <button type="button" id="level-foundation-remove">Náhled odstranění základů</button>
+          </form>
+        </section>
         <section id="walls" aria-labelledby="walls-title" hidden>
           <h2 id="walls-title">Zdi podlaží</h2>
           <p id="wall-empty" hidden>V tomto podlaží nejsou zdi.</p>
