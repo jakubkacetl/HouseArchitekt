@@ -5,6 +5,7 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 ## T16-CHROMIUM
 
 - **28. 12. 2026 · T16-A · otevřená technická překážka, bez schváleného odkladu.** Na zdrojovém sestavení `0e50b6d` a dokumentačním základu `53c83c7` odpovídají `/rust/` i WASM přes místní server 8771 HTTP 200; WASM SHA-256 zůstává `3e471823cd1bed4eaad4a697c85ef1a0afd6d2bd9297425ee317e1ecfecfd4b6`. Obě podporované cesty spuštění nativního Chromia (`cua.computer.launch_app`, `sky.launch_app`) nezpřístupnily okno podle následných inventářů. Ruční Rust i původní UI, K1/K6, Undo a vazby zůstávají **UNVERIFIED**. Nejde o FAIL aplikace. Podrobnosti jsou v [osmém dílu protokolu T16](protokoly/T16.md#osmý-omezený-díl--preflight-ručního-ui--28-12-2026). Zopakovat až při dostupném podporovaném cloudovém okně; bez důkazů T16-A/T16 nepřijímat. Tento záznam neposkytuje výjimku pro další blok.
+- **Následná zkouška ve stejné nové relaci.** Místní server znovu vrátil HTTP 200 pro `/rust/` i WASM. Jediná standardní spravovaná navigace na `http://127.0.0.1:8771/rust/` skončila `Browser Use could not read requirements`; viditelné vykreslení nevzniklo. Pokus není FAIL aplikace a neopakuje se bez změny podmínek. [Přesný záznam](protokoly/T16.md#jediná-následná-zkouška-spravované-navigace); K1/K6 a T16-A zůstávají **UNVERIFIED**.
 
 ## T12-Q
 

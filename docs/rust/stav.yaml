@@ -8,7 +8,7 @@ next_block: T16
 card: docs/rust/bloky/T16.yaml
 next_step: work
 next_task: T16-A
-next_action: UI T16 a build z 0e50b6d jsou uloženy. Preflight 28. 12. 2026 znovu nenašel nativní okno Chromia; ruční průchod /rust/ a původním UI čeká na podporované cloudové okno. K1/K6 UNVERIFIED, T16 nepřijato.
+next_action: UI T16 a build z 0e50b6d jsou uloženy. Nativní okno Chromia chybí a jediná následná spravovaná navigace skončila Browser Use could not read requirements. Ruční /rust/ i původní UI čekají na podporovaný cloudový prohlížeč. K1/K6 UNVERIFIED, T16 nepřijato.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -79,7 +79,7 @@ deferred_blocks:
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
-blocker: Nativní Chromium po spuštění přes podporované cloudové UI nevytvořilo okno; místní /rust/ a WASM odpovídají HTTP 200. Bez okna nelze ručně doložit T16-A ani K1/K6. Podrobnosti v protokolu T16.
+blocker: Nativní Chromium po podporovaném spuštění nevytvořilo okno a jediná spravovaná navigace skončila Browser Use could not read requirements; místní /rust/ a WASM odpovídají HTTP 200. Ruční T16-A a K1/K6 UNVERIFIED. Podrobnosti v protokolu T16.
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
   worker: {model: gpt-6-sol, reasoning_effort: medium}
@@ -124,7 +124,7 @@ work_in_progress:
   contract_revision: T16-levels-ui-v1
   protocol: docs/rust/protokoly/T16.md
   checks: {K1: UNVERIFIED, K6: UNVERIFIED}
-  next: Build 0e50b6d a WASM otisk zůstaly shodné. Preflight 28. 12. 2026 znovu ověřil jen HTTP 200; podporované spuštění nativního Chromia přes cua i Sky nevytvořilo okno. Ruční UI, Undo, původní UI a K1/K6 UNVERIFIED. Pokračovat až v podporovaném cloudovém okně.
+  next: Build 0e50b6d a WASM otisk zůstaly shodné. Server 8771 HTTP 200; nativní Chromium bez okna, jediná spravovaná navigace Browser Use could not read requirements. Ruční UI, Undo, původní UI a K1/K6 UNVERIFIED. Pokračovat až v podporovaném cloudovém prohlížeči.
 candidate:
   source_block: T36b
   code_sha: null
