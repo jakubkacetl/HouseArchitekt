@@ -7,13 +7,39 @@ export function startLevels(root, { getActive, onCommit, cancelOthers }) {
   const form = field("floor-form"), mode = field("mode"), name = field("name");
   const z = field("z"), height = field("height"), status = field("status");
   const confirm = field("confirm"), cancel = field("cancel"), rows = field("rows");
+  const assemblyKind = field("assembly-kind"), layerAction = field("layer-action");
+  const layerIndex = field("layer-index"), layerName = field("layer-name"), layerMm = field("layer-mm");
+  const foundationBottom = field("foundation-bottom"), foundationTop = field("foundation-top");
   let pending = false;
 
   function current() { return JSON.parse(getActive().json); }
   function cancelAll() {
+    const wasPending = pending;
     if (pending) getActive()?.editor.cancel_level_preview();
     pending = false;
     confirm.disabled = cancel.disabled = true;
+    if (wasPending && getActive()) { table(current()); showAssembly(current()); }
+  }
+  function showAssembly(project) {
+    const floor = activeFloor(project);
+    const layers = floor?.[assemblyKind.value] ?? [];
+    field("assembly-summary").textContent = floor ?
+      `${floor.name}: ${layers.length ? layers.map(layer => `${layer.name} ${layer.mm} mm`).join(" + ") : "bez vrstev"}; celkem ${mm(layers.reduce((sum, layer) => sum + layer.mm, 0))} mm.` : "";
+    const previous = layerIndex.value;
+    layerIndex.replaceChildren(...layers.map((layer, index) => new Option(`${index + 1}. ${layer.name}`, String(index))));
+    if (layers.some((_, index) => String(index) === previous)) layerIndex.value = previous;
+    const foundation = project.foundation;
+    field("foundation-summary").textContent = foundation ?
+      `Spodní ${mm(foundation.bottom * 1000)} mm, horní ${mm(foundation.top * 1000)} mm.` : "Základy nejsou zadané.";
+  }
+  function syncLayerFields() {
+    const layers = activeFloor(current())?.[assemblyKind.value] ?? [];
+    const layer = layers[Number(layerIndex.value)];
+    layerName.disabled = !["add", "rename"].includes(layerAction.value);
+    layerMm.disabled = !["add", "thickness"].includes(layerAction.value);
+    layerIndex.disabled = layerAction.value === "add";
+    layerName.value = layerAction.value === "add" ? "" : layer?.name ?? "";
+    layerMm.value = layerAction.value === "add" ? "10" : layer?.mm ?? "";
   }
   function table(stored, proposal = null) {
     const original = new Map(stored.floors.map(f => [f.id, f]));
@@ -31,7 +57,7 @@ export function startLevels(root, { getActive, onCommit, cancelOthers }) {
         cell.textContent = value;
         row.append(cell);
       }
-      if (next && (next.z !== floor.z || next.height !== floor.height)) row.dataset.changed = "";
+      if (next && (next.z !== floor.z || next.height !== floor.height || assembly(next) !== assembly(floor))) row.dataset.changed = "";
       rows.append(row);
     }
     for (const floor of proposal?.floors ?? []) {
@@ -62,8 +88,14 @@ export function startLevels(root, { getActive, onCommit, cancelOthers }) {
     if (!active) return;
     mode.value = "edit";
     fields();
-    table(JSON.parse(active.json));
-    field("remove").disabled = JSON.parse(active.json).floors.length <= 1;
+    const project = JSON.parse(active.json);
+    table(project);
+    showAssembly(project);
+    syncLayerFields();
+    foundationBottom.value = project.foundation ? project.foundation.bottom * 1000 : "";
+    foundationTop.value = project.foundation ? project.foundation.top * 1000 : "";
+    field("remove").disabled = project.floors.length <= 1;
+    field("foundation-remove").disabled = !project.foundation;
     field("undo").disabled = !active.editor.undo_count();
     field("redo").disabled = !active.editor.redo_count();
   }
@@ -78,19 +110,27 @@ export function startLevels(root, { getActive, onCommit, cancelOthers }) {
       pending = true;
       confirm.disabled = cancel.disabled = false;
       table(JSON.parse(active.json), proposal);
+      showAssembly(proposal);
       status.textContent = `${label} Potvrďte nebo zrušte návrh.`;
       status.removeAttribute("data-error");
     } catch (error) {
       active.editor.cancel_level_preview();
       pending = false;
       table(JSON.parse(active.json));
+      showAssembly(JSON.parse(active.json));
       status.textContent = `Návrh odmítnut: ${error.message ?? error}`;
       status.dataset.error = "";
     }
   }
   mode.addEventListener("change", () => { cancelAll(); fields(); table(current()); });
+  for (const select of [assemblyKind, layerAction, layerIndex]) select.addEventListener("change", () => {
+    cancelAll(); showAssembly(current()); syncLayerFields();
+  });
   for (const input of [name, z, height]) input.addEventListener("input", () => {
     if (pending) { cancelAll(); table(current()); status.textContent = "Údaje se změnily. Vytvořte nový náhled."; }
+  });
+  for (const input of [layerName, layerMm, foundationBottom, foundationTop]) input.addEventListener("input", () => {
+    if (pending) { cancelAll(); status.textContent = "Údaje se změnily. Vytvořte nový náhled."; }
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -101,6 +141,24 @@ export function startLevels(root, { getActive, onCommit, cancelOthers }) {
     } else {
       preview(editor => editor.update_floor_preview(floor.id, name.value, z.valueAsNumber, height.valueAsNumber), "Úprava podlaží.");
     }
+  });
+  field("layer-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const floor = activeFloor(current());
+    const base = assemblyKind.value === "floorBase";
+    const action = layerAction.value;
+    const index = Number(layerIndex.value);
+    preview(editor => action === "thickness" ?
+      editor.update_level_layer_preview(floor.id, base, index, layerMm.valueAsNumber) :
+      editor.update_level_layer_structure_preview(floor.id, base, action, index, layerName.value, layerMm.valueAsNumber),
+    "Návrh skladby.");
+  });
+  field("foundation-form").addEventListener("submit", event => {
+    event.preventDefault();
+    preview(editor => editor.update_foundation_preview(false, foundationBottom.valueAsNumber, foundationTop.valueAsNumber), "Návrh základů.");
+  });
+  field("foundation-remove").addEventListener("click", () => {
+    preview(editor => editor.update_foundation_preview(true, 0, 0), "Odstranění základů.");
   });
   field("recalculate").addEventListener("click", () => {
     const id = activeFloor(current()).id;
@@ -122,7 +180,7 @@ export function startLevels(root, { getActive, onCommit, cancelOthers }) {
     }
   });
   cancel.addEventListener("click", () => {
-    cancelAll(); table(current()); status.textContent = "Náhled zrušen bez zápisu.";
+    cancelAll(); status.textContent = "Náhled zrušen bez zápisu.";
   });
   for (const [button, action] of [[field("undo"), "undo"], [field("redo"), "redo"]]) {
     button.addEventListener("click", () => {
