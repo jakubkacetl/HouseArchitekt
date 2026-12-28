@@ -2,6 +2,10 @@
 
 Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připoj odkaz z protokolu a u odkladu také z `deferred_blocks` ve [stavu](stav.yaml). Evidence sama nedává výjimku. Odložení povinného kritéria vyžaduje výslovný souhlas. Uzavřené záznamy ponech s datem a odkazem na důkaz. Před závěrečným přijetím projdi všechny záznamy podle [návodu](START.md).
 
+## T16-CHROMIUM
+
+- **28. 12. 2026 · T16-A · otevřená technická překážka, bez schváleného odkladu.** Na zdrojovém sestavení `0e50b6d` a dokumentačním základu `53c83c7` odpovídají `/rust/` i WASM přes místní server 8771 HTTP 200; WASM SHA-256 zůstává `3e471823cd1bed4eaad4a697c85ef1a0afd6d2bd9297425ee317e1ecfecfd4b6`. Obě podporované cesty spuštění nativního Chromia (`cua.computer.launch_app`, `sky.launch_app`) nezpřístupnily okno podle následných inventářů. Ruční Rust i původní UI, K1/K6, Undo a vazby zůstávají **UNVERIFIED**. Nejde o FAIL aplikace. Podrobnosti jsou v [osmém dílu protokolu T16](protokoly/T16.md#osmý-omezený-díl--preflight-ručního-ui--28-12-2026). Zopakovat až při dostupném podporovaném cloudovém okně; bez důkazů T16-A/T16 nepřijímat. Tento záznam neposkytuje výjimku pro další blok.
+
 ## T12-Q
 
 | Pole | Záznam |
