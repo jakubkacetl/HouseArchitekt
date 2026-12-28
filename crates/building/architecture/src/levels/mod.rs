@@ -15,6 +15,8 @@ pub enum LayerError {
     FloorNotFound,
     LayerNotFound,
     InvalidThickness,
+    InvalidName,
+    LayerLimit,
 }
 
 impl fmt::Display for LayerError {
@@ -25,11 +27,82 @@ impl fmt::Display for LayerError {
             Self::InvalidThickness => {
                 f.write_str("Tloušťka vrstvy musí být celé číslo od 1 do 2000 mm.")
             }
+            Self::InvalidName => f.write_str("Zadejte název vrstvy do 80 znaků."),
+            Self::LayerLimit => f.write_str("Skladba už má 16 vrstev."),
         }
     }
 }
 
 impl std::error::Error for LayerError {}
+
+pub enum LayerChange<'a> {
+    Add { name: &'a str, thickness_mm: f64 },
+    Rename { index: usize, name: &'a str },
+    Remove { index: usize },
+}
+
+fn layer_name(name: &str) -> Result<&str, LayerError> {
+    let name = name.trim();
+    if name.is_empty() || name.encode_utf16().count() > 80 {
+        Err(LayerError::InvalidName)
+    } else {
+        Ok(name)
+    }
+}
+
+fn layer_mm(value: f64) -> Result<u32, LayerError> {
+    if !value.is_finite() || value.fract() != 0.0 || !(1.0..=2000.0).contains(&value) {
+        Err(LayerError::InvalidThickness)
+    } else {
+        Ok(value as u32)
+    }
+}
+
+pub fn apply_layer_change(
+    project: &mut schema::Project,
+    floor_id: &str,
+    base_floor: bool,
+    change: LayerChange<'_>,
+) -> Result<(), LayerError> {
+    let floor = project
+        .floors
+        .iter_mut()
+        .find(|floor| floor.id == floor_id)
+        .ok_or(LayerError::FloorNotFound)?;
+    let field = if base_floor {
+        &mut floor.floor_base
+    } else {
+        &mut floor.ceiling
+    };
+    if matches!(change, LayerChange::Add { .. }) && !matches!(field, Field::Value(_)) {
+        *field = Field::Value(Vec::new());
+    }
+    let Field::Value(layers) = field else {
+        return Err(LayerError::LayerNotFound);
+    };
+    match change {
+        LayerChange::Add { name, thickness_mm } => {
+            if layers.len() >= 16 {
+                return Err(LayerError::LayerLimit);
+            }
+            layers.push(schema::Layer {
+                name: layer_name(name)?.into(),
+                mm: layer_mm(thickness_mm)?,
+                extra: Default::default(),
+            });
+        }
+        LayerChange::Rename { index, name } => {
+            layers.get_mut(index).ok_or(LayerError::LayerNotFound)?.name = layer_name(name)?.into();
+        }
+        LayerChange::Remove { index } => {
+            if index >= layers.len() {
+                return Err(LayerError::LayerNotFound);
+            }
+            layers.remove(index);
+        }
+    }
+    Ok(())
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LevelError {

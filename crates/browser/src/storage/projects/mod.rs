@@ -194,6 +194,52 @@ impl VariantProject {
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
+    pub fn update_level_layer_structure_preview(
+        &mut self,
+        floor_id: &str,
+        base_floor: bool,
+        action: &str,
+        index: usize,
+        name: &str,
+        thickness_mm: f64,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Levels)?;
+        let change = match action {
+            "add" => Ok(architecture::levels::LayerChange::Add { name, thickness_mm }),
+            "rename" => Ok(architecture::levels::LayerChange::Rename { index, name }),
+            "remove" => Ok(architecture::levels::LayerChange::Remove { index }),
+            _ => Err("Neznámá změna vrstvy.".to_string()),
+        };
+        match self.editor.update_preview(gesture, |source| {
+            architecture::levels::apply_layer_change(source, floor_id, base_floor, change?)
+                .map_err(|error| error.to_string())
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        encode::to_json(preview).map_err(|error| error.to_string())
+    }
+
+    pub fn update_foundation_preview(
+        &mut self,
+        remove: bool,
+        bottom_mm: f64,
+        top_mm: f64,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Levels)?;
+        match self.editor.update_preview(gesture, |source| {
+            architecture::foundations::apply(source, (!remove).then_some((bottom_mm, top_mm)))
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        encode::to_json(preview).map_err(|error| error.to_string())
+    }
+
     /// Samostatné potvrzení přepočtu od kotvy; změna skladby uložená `z` nepřepisuje.
     pub fn update_level_recalculation_preview(
         &mut self,
