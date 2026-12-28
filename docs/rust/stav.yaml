@@ -8,7 +8,7 @@ next_block: T16
 card: docs/rust/bloky/T16.yaml
 next_step: work
 next_task: T16-A
-next_action: Od uloženého návrhu změny jediné vrstvy pokračovat validovaným přepočtem úrovní a úpravou patra přes jeden Editor; pak napojit UI a ručně ověřit K1/K6. T16 nepřijato.
+next_action: Explicitní přepočet je uložen. Pokračovat validovanou úpravou patra přes stejný Editor, potom UI a ručně ověřit K1/K6. T16 nepřijato.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -117,12 +117,12 @@ work_in_progress:
   block: T16
   task: T16-A
   base_sha: 0c21520d10f6eeb84be24f606d21ddd429afabd7
-  code_sha: 3e65f72c198e63c083ffa87a2e1322938da1a93d
+  code_sha: d567dbb753ca201677e507a2acba1671db20aaa3
   branch: feauture/HouseArchitekt-Rust
-  contract_revision: T16-level-layer-preview-v1
+  contract_revision: T16-level-recalculation-v1
   protocol: docs/rust/protokoly/T16.md
   checks: {K1: UNVERIFIED, K6: UNVERIFIED}
-  next: Rust 1.85.1, fmt a cargo check architecture/browser native i browser WASM PASS. Uložen čistý výpočet a preview jediné vrstvy přes Editor; UI, skutečné chování a K1/K6 UNVERIFIED. První další krok validovaný přepočet a úprava patra v jednom Editoru.
+  next: Rust 1.85.1, fmt a cargo check browser native i WASM PASS. Uložen preview vrstvy i explicitní přepočet s kontrolou schodů a vyřešených tras přes Editor. Úprava patra, UI a K1/K6 UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
