@@ -18,6 +18,7 @@ const REFERENCE_PROJECT: &str = include_str!("../../../../../docs/rust/reference
 enum Tool {
     Opening,
     Wall,
+    Levels,
 }
 
 #[wasm_bindgen]
@@ -114,6 +115,44 @@ impl VariantProject {
             source.active = Field::Value(id.into());
             Ok::<_, String>(())
         })
+    }
+
+    pub fn begin_level_preview(&mut self) -> bool {
+        self.begin_for(Tool::Levels)
+    }
+
+    /// Návrh změny jedné vrstvy; potvrzení a Undo obstará stejný Editor jako u zdí.
+    pub fn update_level_layer_preview(
+        &mut self,
+        floor_id: &str,
+        base_floor: bool,
+        index: usize,
+        thickness_mm: f64,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Levels)?;
+        match self.editor.update_preview(gesture, |source| {
+            architecture::levels::apply_layer_thickness(
+                source,
+                floor_id,
+                base_floor,
+                index,
+                thickness_mm,
+            )
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        encode::to_json(preview).map_err(|error| error.to_string())
+    }
+
+    pub fn commit_level_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Levels)
+    }
+
+    pub fn cancel_level_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Levels)
     }
 
     pub fn to_json(&self) -> Result<String, String> {
