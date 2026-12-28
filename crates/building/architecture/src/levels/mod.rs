@@ -32,7 +32,12 @@ impl std::error::Error for LayerError {}
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LevelError {
     AnchorNotFound,
+    FloorNotFound,
+    InvalidName,
+    InvalidHeight,
     OutOfRange,
+    OpeningHeight,
+    LintelHeight,
     StairOrder,
     RouteOrder,
 }
@@ -41,7 +46,12 @@ impl fmt::Display for LevelError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::AnchorNotFound => f.write_str("Výchozí podlaží už neexistuje."),
+            Self::FloorNotFound => f.write_str("Vybrané podlaží už neexistuje."),
+            Self::InvalidName => f.write_str("Zadejte název podlaží do 80 znaků."),
+            Self::InvalidHeight => f.write_str("Světlá výška musí být 200 až 30 000 mm."),
             Self::OutOfRange => f.write_str("Úroveň musí být v rozsahu −500 000 až +500 000 mm."),
+            Self::OpeningHeight => f.write_str("Některý otvor přesahuje výšku zdi."),
+            Self::LintelHeight => f.write_str("Některý překlad přesahuje výšku zdi."),
             Self::StairOrder => f.write_str("Cílové podlaží schodiště musí zůstat výše."),
             Self::RouteOrder => f.write_str("Pořadí podlaží propojených trasou se nesmí obrátit."),
         }
@@ -49,6 +59,101 @@ impl fmt::Display for LevelError {
 }
 
 impl std::error::Error for LevelError {}
+
+pub struct FloorEdit {
+    pub floor_id: String,
+    pub name: String,
+    pub z: Mm,
+    pub height: Mm,
+}
+
+/// Připraví úpravu jednoho podlaží nad potvrzenou variantou.
+pub fn floor_edit(
+    project: &WorkingProject,
+    floor_id: &str,
+    name: &str,
+    z_mm: f64,
+    height_mm: f64,
+) -> Result<FloorEdit, LevelError> {
+    let name = name.trim();
+    if name.is_empty() || name.encode_utf16().count() > 80 {
+        return Err(LevelError::InvalidName);
+    }
+    if !z_mm.is_finite() || !(-500_000.0..=500_000.0).contains(&z_mm) {
+        return Err(LevelError::OutOfRange);
+    }
+    if !height_mm.is_finite() || !(200.0..=30_000.0).contains(&height_mm) {
+        return Err(LevelError::InvalidHeight);
+    }
+    let floor = project
+        .source()
+        .floors
+        .iter()
+        .find(|floor| floor.id == floor_id)
+        .ok_or(LevelError::FloorNotFound)?;
+    let height_m = height_mm / 1000.0;
+    for wall in &floor.walls {
+        let wall_height = match wall.height {
+            Field::Value(height) => height,
+            _ => height_m,
+        };
+        for opening in &wall.openings {
+            let top = opening.sill + opening.height;
+            if top > wall_height + 0.00001 {
+                return Err(LevelError::OpeningHeight);
+            }
+            if let Field::Value(lintels) = &opening.lintels {
+                for lintel in lintels {
+                    let bottom = if let Field::Value(position) = &lintel.position {
+                        position.bottom
+                    } else {
+                        top + match lintel.bottom_offset {
+                            Field::Value(offset) => offset,
+                            _ => 0.0,
+                        }
+                    };
+                    if bottom + lintel.height > wall_height + 0.00001 {
+                        return Err(LevelError::LintelHeight);
+                    }
+                }
+            }
+        }
+    }
+    let proposed: HashMap<_, _> = project
+        .building()
+        .floors
+        .iter()
+        .map(|floor| {
+            (
+                floor.id.as_str(),
+                if floor.id == floor_id {
+                    z_mm
+                } else {
+                    floor.z.value()
+                },
+            )
+        })
+        .collect();
+    validate_order(project, &proposed)?;
+    Ok(FloorEdit {
+        floor_id: floor_id.into(),
+        name: name.into(),
+        z: Mm::new(z_mm).ok_or(LevelError::OutOfRange)?,
+        height: Mm::new(height_mm).ok_or(LevelError::InvalidHeight)?,
+    })
+}
+
+pub fn apply_floor_edit(source: &mut schema::Project, edit: &FloorEdit) -> Result<(), LevelError> {
+    let floor = source
+        .floors
+        .iter_mut()
+        .find(|floor| floor.id == edit.floor_id)
+        .ok_or(LevelError::FloorNotFound)?;
+    floor.name.clone_from(&edit.name);
+    floor.z = edit.z.value() / 1000.0;
+    floor.height = edit.height.value() / 1000.0;
+    Ok(())
+}
 
 /// Návrh pro výslovné potvrzení přepočtu. Již neplatné odkazy tras nepřidává
 /// mezi platné vazby; zachovává pořadí těch, které byly před návrhem vyřešené.
@@ -68,6 +173,14 @@ pub fn recalculation(
     {
         return Err(LevelError::OutOfRange);
     }
+    validate_order(project, &proposed)?;
+    Ok(result)
+}
+
+fn validate_order(
+    project: &WorkingProject,
+    proposed: &HashMap<&str, f64>,
+) -> Result<(), LevelError> {
     for floor in &project.building().floors {
         if let Field::Value(stairs) = &floor.stairs {
             if stairs.iter().any(|stair| {
@@ -117,7 +230,7 @@ pub fn recalculation(
             }
         }
     }
-    Ok(result)
+    Ok(())
 }
 
 pub fn apply_recalculation(source: &mut schema::Project, proposal: &[(String, Mm)]) {

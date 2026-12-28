@@ -168,6 +168,34 @@ impl VariantProject {
         encode::to_json(preview).map_err(|error| error.to_string())
     }
 
+    pub fn update_floor_preview(
+        &mut self,
+        floor_id: &str,
+        name: &str,
+        z_mm: f64,
+        height_mm: f64,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Levels)?;
+        let proposal = architecture::levels::floor_edit(
+            self.editor.project(),
+            floor_id,
+            name,
+            z_mm,
+            height_mm,
+        )
+        .map_err(|error| error.to_string());
+        match self.editor.update_preview(gesture, |source| {
+            architecture::levels::apply_floor_edit(source, &proposal?)
+                .map_err(|error| error.to_string())
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        encode::to_json(preview).map_err(|error| error.to_string())
+    }
+
     pub fn commit_level_preview(&mut self) -> Result<bool, String> {
         self.commit_for(Tool::Levels)
     }
