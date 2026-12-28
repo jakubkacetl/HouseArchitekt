@@ -8,6 +8,8 @@ use serialization::v1::{
 use std::collections::HashMap;
 use std::fmt;
 
+pub mod commands;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LayerError {
     FloorNotFound,

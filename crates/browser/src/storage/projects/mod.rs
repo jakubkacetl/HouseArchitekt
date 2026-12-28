@@ -121,6 +121,53 @@ impl VariantProject {
         self.begin_for(Tool::Levels)
     }
 
+    pub fn new_floor_defaults(&self) -> Result<String, String> {
+        let (z, height) = architecture::levels::commands::default_new_floor(self.editor.project())
+            .ok_or("Projekt nemá podlaží.")?;
+        Ok(serde_json::json!({"zMm": z.value(), "heightMm": height.value()}).to_string())
+    }
+
+    pub fn update_floor_add_preview(
+        &mut self,
+        id: &str,
+        name: &str,
+        z_mm: f64,
+        height_mm: f64,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Levels)?;
+        let proposal = architecture::levels::commands::new_floor(
+            self.editor.project(),
+            id,
+            name,
+            z_mm,
+            height_mm,
+        )
+        .map_err(|error| error.to_string());
+        match self.editor.update_preview(gesture, |source| {
+            architecture::levels::commands::apply_new_floor(source, &proposal?);
+            Ok::<_, String>(())
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        encode::to_json(preview).map_err(|error| error.to_string())
+    }
+
+    pub fn update_floor_remove_preview(&mut self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Levels)?;
+        match self.editor.update_preview(gesture, |source| {
+            architecture::levels::commands::remove_floor(source, floor_id)
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        encode::to_json(preview).map_err(|error| error.to_string())
+    }
+
     /// Návrh změny jedné vrstvy; potvrzení a Undo obstará stejný Editor jako u zdí.
     pub fn update_level_layer_preview(
         &mut self,
