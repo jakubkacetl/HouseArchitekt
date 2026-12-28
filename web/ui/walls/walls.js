@@ -312,5 +312,5 @@ export function startWalls(root, { getActive, onCommit, WallGesture }) {
       }
     });
   }
-  return { render, cancelGesture };
+  return { render, cancelGesture, cancelAll: stop };
 }

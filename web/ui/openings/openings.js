@@ -187,5 +187,5 @@ export function startOpenings(root, { getActive, onCommit }) {
   });
   undo.addEventListener("click", () => { try { if (getActive().editor.undo()) onCommit(); } catch (error) { status.textContent = String(error); } });
   redo.addEventListener("click", () => { try { if (getActive().editor.redo()) onCommit(); } catch (error) { status.textContent = String(error); } });
-  return { render };
+  return { render, cancelAll: cancelDrag };
 }
