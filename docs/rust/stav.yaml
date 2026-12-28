@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: RUNNING
 next_block: T16
 card: docs/rust/bloky/T16.yaml
-next_step: prepare
+next_step: work
 next_task: T16-A
-next_action: Připravit T16-A podle karty a porovnat původní JS s veřejnými rozhraními. T15-PAN-RIGHT zůstává otevřeno; T15-A/T15 nepřijaty.
+next_action: Doplnit omezené doménové odvození o bezpečné návrhy změn přes jeden Editor a v1 kontrakt, poté UI a ruční ověření. Samotný čistý výpočet zatím není přijetí T16.
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -116,11 +116,13 @@ last_accepted:
 work_in_progress:
   block: T16
   task: T16-A
-  base_sha: e93f6a390e3f86bf9861fc4948800d78afd2d51b
+  base_sha: 0c21520d10f6eeb84be24f606d21ddd429afabd7
+  code_sha: 3a27d179b237aa1f27b702ce5b3b014ef720dc52
   branch: feauture/HouseArchitekt-Rust
+  contract_revision: T16-level-derivation-v1
   protocol: docs/rust/protokoly/T16.md
   checks: {K1: UNVERIFIED, K6: UNVERIFIED}
-  next: Příprava a omezená samostatná část; bez přijetí T16.
+  next: Čisté odvození výšek v architecture je uloženo; Cargo toolchain nedostupný, kompilace, UI a integrace neověřeny. První další krok je sestavení, potom návrhy přes jeden Editor, preview/commit/cancel/Undo a ruční K1/K6.
 candidate:
   source_block: T36b
   code_sha: null
