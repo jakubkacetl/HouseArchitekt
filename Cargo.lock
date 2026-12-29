@@ -17,6 +17,7 @@ name = "browser"
 version = "0.1.0"
 dependencies = [
  "architecture",
+ "drywall",
  "editor",
  "exterior",
  "lintels",
@@ -231,6 +232,7 @@ name = "views"
 version = "0.1.0"
 dependencies = [
  "architecture",
+ "drywall",
  "exterior",
  "lintels",
  "serde",

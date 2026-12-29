@@ -1,7 +1,7 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::preview;
-use crate::tools::{exterior, lintels, openings, rooms, stairs, structure, walls};
+use crate::tools::{drywall, exterior, lintels, openings, rooms, stairs, structure, walls};
 use crate::DimensionTool;
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
@@ -23,6 +23,7 @@ enum Tool {
     Stairs,
     Structure,
     Exterior,
+    Drywall,
 }
 
 #[wasm_bindgen]
@@ -691,6 +692,82 @@ impl VariantProject {
 
     pub fn cancel_exterior_preview(&mut self) -> bool {
         self.cancel_for(Tool::Exterior)
+    }
+
+    pub fn drywall_scene(&self, floor_id: &str, before: bool) -> Result<String, String> {
+        drywall::scene_json(self.editor.project(), floor_id, before)
+    }
+
+    pub fn begin_drywall_preview(&mut self) -> bool {
+        self.begin_for(Tool::Drywall)
+    }
+
+    pub fn preview_drywall_scene(&self, floor_id: &str, before: bool) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Drywall)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        drywall::scene_json(preview, floor_id, before)
+    }
+
+    pub fn update_partition_grid_preview(
+        &mut self,
+        floor_id: &str,
+        wall_id: &str,
+        operation: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Drywall)?;
+        let input = drywall::partition_input(operation, input_json)?;
+        let check = input.is_some();
+        match self.editor.update_preview(gesture, |source| {
+            ::drywall::partitions::commands::apply(source, floor_id, wall_id, input.as_ref())
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        if check {
+            let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+            if let Err(error) = drywall::validate_partition(preview, floor_id, wall_id) {
+                self.cancel_for(Tool::Drywall);
+                return Err(error);
+            }
+        }
+        self.preview_drywall_scene(floor_id, false)
+    }
+
+    pub fn update_ceiling_grid_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+        operation: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Drywall)?;
+        let (create, input) = drywall::ceiling_input(operation, input_json)?;
+        let check = input.is_some();
+        match self.editor.update_preview(gesture, |source| {
+            ::drywall::ceilings::commands::apply(source, floor_id, id, create, input.as_ref())
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        if check {
+            let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+            if let Err(error) = drywall::validate_ceiling(preview, floor_id, id) {
+                self.cancel_for(Tool::Drywall);
+                return Err(error);
+            }
+        }
+        self.preview_drywall_scene(floor_id, false)
+    }
+
+    pub fn commit_drywall_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Drywall)
+    }
+
+    pub fn cancel_drywall_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Drywall)
     }
 
     pub fn preview_stair_layout(&self, floor_id: &str) -> Result<String, String> {
