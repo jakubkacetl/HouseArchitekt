@@ -36,7 +36,8 @@ pub fn apply(
         let index = existing.ok_or("Rastr podhledu už není dostupný.")?;
         if let Some(change) = change {
             let grid = &mut grids[index];
-            grid.room_anchor = change.room_anchor.clone();
+            grid.room_anchor.x = change.room_anchor.x;
+            grid.room_anchor.y = change.room_anchor.y;
             grid.direction = change.direction.clone();
             grid.mount = change.mount.clone();
             grid.main = change.main.clone();
