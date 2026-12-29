@@ -6,9 +6,10 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
   const floor = field("floor"), select = field("select"), kind = field("kind"), phase = field("phase");
   const plan = field("plan"), status = field("status"), detail = field("detail");
   const segmentSelect = field("segment"), insertX = field("insert-x"), insertY = field("insert-y"), insert = field("insert");
+  const nodeSelect = field("node"), moveX = field("move-x"), moveY = field("move-y"), move = field("move");
   const finish = field("finish"), draftCancel = field("draft-cancel");
   const confirm = field("confirm"), cancel = field("cancel");
-  let draft = null, pending = false, selectedSegment = "";
+  let draft = null, pending = false, selectedSegment = "", selectedNode = "";
 
   function message(text, error = false) {
     status.textContent = text;
@@ -43,6 +44,10 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
       new Option(`${part.startIndex + 1}–${part.endIndex + 1} · ${Math.round(part.lengthMm)} mm`, String(part.endIndex)))));
     segmentSelect.value = selected?.segments.some(part => String(part.endIndex) === selectedSegment) ? selectedSegment : "";
     insert.disabled = !selected || !segmentSelect.value || pending || !!draft;
+    nodeSelect.replaceChildren(new Option("Vyberte vnitřní uzel", ""), ...((selected?.points.slice(1, -1) ?? []).map((point, index) =>
+      new Option(`${index + 2} · ${Math.round(point.x_mm)}, ${Math.round(point.y_mm)} mm`, String(index + 1)))));
+    nodeSelect.value = selected?.points.some((_, index) => index > 0 && index + 1 < selected.points.length && String(index) === selectedNode) ? selectedNode : "";
+    move.disabled = !selected || !nodeSelect.value || pending || !!draft;
     for (const route of value.routes) {
       all.push(...route.points);
       for (const part of route.segments) {
@@ -52,7 +57,9 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
           ...(route.id === select.value && String(part.endIndex) === selectedSegment ? { "data-segment-selected": "" } : {}) });
         const caption = node("title", {}, line); caption.textContent = `${route.system} · ${route.id} · úsek ${part.startIndex + 1}`;
         line.addEventListener("click", event => {
-          event.stopPropagation(); cancelAll(); select.value = route.id;
+          event.stopPropagation(); cancelAll();
+          if (select.value !== route.id) selectedNode = "";
+          select.value = route.id;
           selectedSegment = String(part.endIndex);
           const transform = plan.getScreenCTM();
           if (transform) {
@@ -60,6 +67,15 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
             insertX.value = Number(position.x.toFixed(3)); insertY.value = Number(position.y.toFixed(3));
           }
           draw(false);
+        });
+      }
+      if (route.id === select.value) for (let index = 1; index + 1 < route.points.length; index++) {
+        const point = route.points[index];
+        const circle = node("circle", { cx: point.x_mm, cy: point.y_mm, r: 55, class: "routes-node",
+          ...(String(index) === selectedNode ? { "data-node-selected": "" } : {}) });
+        circle.addEventListener("click", event => {
+          event.stopPropagation(); cancelAll(); selectedNode = String(index);
+          moveX.value = point.x_mm; moveY.value = point.y_mm; draw(false);
         });
       }
     }
@@ -146,6 +162,25 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
       message(`Vložení odmítnuto: ${error.message ?? error}`, true);
     }
   });
+  move.addEventListener("click", () => {
+    const active = getActive();
+    if (!active || !select.value || !nodeSelect.value) return;
+    try {
+      const x = moveX.valueAsNumber, y = moveY.valueAsNumber;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Zadejte obě souřadnice v mm.");
+      cancelOthers(); cancelAll();
+      if (!active.editor.begin_route_preview()) throw new Error("Náhled patří jinému nástroji.");
+      active.editor.update_route_preview(floor.value, select.value, JSON.stringify({
+        kind: "moveVertex", index: Number(nodeSelect.value), target: { x: x / 1000, y: y / 1000 },
+      }));
+      pending = true; confirm.disabled = cancel.disabled = false;
+      draw(true); message("Návrh posunu vnitřního uzlu. Potvrďte nebo zrušte.");
+    } catch (error) {
+      active.editor.cancel_route_preview(); pending = false;
+      confirm.disabled = cancel.disabled = true; draw(false);
+      message(`Posun odmítnut: ${error.message ?? error}`, true);
+    }
+  });
   confirm.addEventListener("click", () => {
     if (!pending) return;
     try {
@@ -161,8 +196,14 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
     shared.value = floor.value; shared.dispatchEvent(new Event("change", { bubbles: true }));
   });
   for (const input of [kind, phase]) input.addEventListener("change", () => { cancelAll(); draw(false); });
-  select.addEventListener("change", () => { cancelAll(); selectedSegment = ""; draw(false); });
+  select.addEventListener("change", () => { cancelAll(); selectedSegment = ""; selectedNode = ""; draw(false); });
   segmentSelect.addEventListener("change", () => { cancelAll(); selectedSegment = segmentSelect.value; draw(false); });
+  nodeSelect.addEventListener("change", () => {
+    cancelAll(); selectedNode = nodeSelect.value;
+    const point = scene().routes.find(route => route.id === select.value)?.points[Number(selectedNode)];
+    if (selectedNode && point) { moveX.value = point.x_mm; moveY.value = point.y_mm; }
+    draw(false);
+  });
   root.addEventListener("keydown", event => {
     if (event.key === "Escape" && (draft || pending)) { event.preventDefault(); cancelAll(); draw(false); message("Kreslení nebo náhled zrušen."); }
   });

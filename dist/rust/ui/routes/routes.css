@@ -8,4 +8,6 @@
 #routes .routes-fields input { width: 8rem; }
 #routes-plan .routes-draft { fill: none; stroke: #b07922; stroke-width: 32; stroke-dasharray: 80 55; }
 #routes-plan .routes-point { fill: #b07922; }
+#routes-plan .routes-node { fill: #fff; stroke: #087059; stroke-width: 12; cursor: pointer; }
+#routes-plan .routes-node[data-node-selected] { fill: #087059; }
 #routes [data-error] { color: #9c2c22; }
