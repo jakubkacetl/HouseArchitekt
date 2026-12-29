@@ -688,6 +688,11 @@ impl VariantProject {
         let (create, input) =
             exterior::change::<serialization::v1::schema::Fence>(operation, input_json)?;
         match self.editor.update_preview(gesture, |source| {
+            if !create {
+                if let Some(input) = input.as_ref() {
+                    return editor::changes::fence_routes::reposition(source, floor_id, id, input);
+                }
+            }
             ::exterior::fences::commands::fence(source, floor_id, id, create, input.as_ref())
         }) {
             Ok(true) => self.preview_exterior_snapshot(floor_id),

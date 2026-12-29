@@ -1,5 +1,6 @@
 //! Potvrzený projekt, návrhy gest a historie editace.
 
+pub mod changes;
 mod history;
 mod project;
 mod revision;

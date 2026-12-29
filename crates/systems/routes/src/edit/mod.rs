@@ -283,6 +283,13 @@ pub fn move_endpoint(
     {
         return Err(Error::EndpointLocked);
     }
+    proposed(route, endpoint_geometry(current, index, &target)?)
+}
+
+fn endpoint_geometry(current: &[Point], index: usize, target: &Point) -> Result<Vec<Point>, Error> {
+    if index != 0 && index + 1 != current.len() {
+        return Err(Error::InvalidIndex);
+    }
     let step: isize = if index == 0 { 1 } else { -1 };
     let bend = (index as isize + step) as usize;
     let mut next = current.to_vec();
@@ -295,6 +302,25 @@ pub fn move_endpoint(
                 next[bend] = moved(&current[bend], x, y);
             }
         }
+    }
+    Ok(next)
+}
+
+/// Společný posun již připojených konců. Vazby zůstanou beze změny; obě
+/// koncové úpravy se kontrolují až jako jeden výsledný v1 záznam.
+pub fn move_attached_endpoints(
+    route: &Installation,
+    start: Option<Point>,
+    end: Option<Point>,
+) -> Result<Installation, Error> {
+    let original = points(route)?;
+    valid(original, true)?;
+    let mut next = original.to_vec();
+    if let Some(target) = start {
+        next = endpoint_geometry(&next, 0, &target)?;
+    }
+    if let Some(target) = end {
+        next = endpoint_geometry(&next, next.len() - 1, &target)?;
     }
     proposed(route, next)
 }

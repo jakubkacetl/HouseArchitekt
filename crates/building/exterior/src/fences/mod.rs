@@ -92,13 +92,33 @@ fn mount_size(device: &schema::Installation) -> Option<(f64, f64)> {
     }
 }
 
-/// Vrátí celý návrh posunu, nebo odmítne změnu bez zápisu. Trasu s připojeným
-/// koncem nyní odmítá; souběžný přesun trasy převezme T22.
+/// Vrátí celý návrh posunu, nebo odmítne změnu bez zápisu. Samostatný příkaz
+/// dál odmítá trasu s připojeným koncem.
 pub fn propose_reposition(
     floor: &schema::Floor,
     fence: &schema::Fence,
     a: Point,
     b: Point,
+) -> Result<FenceProposal, Rejection> {
+    propose_reposition_inner(floor, fence, a, b, false)
+}
+
+/// Pouze pro společný Editor příkaz, který ve stejné revizi mění i trasy.
+pub fn propose_reposition_with_routes(
+    floor: &schema::Floor,
+    fence: &schema::Fence,
+    a: Point,
+    b: Point,
+) -> Result<FenceProposal, Rejection> {
+    propose_reposition_inner(floor, fence, a, b, true)
+}
+
+fn propose_reposition_inner(
+    floor: &schema::Floor,
+    fence: &schema::Fence,
+    a: Point,
+    b: Point,
+    with_routes: bool,
 ) -> Result<FenceProposal, Rejection> {
     if ![a.x, a.y, b.x, b.y].iter().all(|v| v.is_finite()) {
         return Err(Rejection::InvalidFence);
@@ -161,7 +181,8 @@ pub fn propose_reposition(
                 return Err(Rejection::DeviceInGate);
             }
             let attached = offset(a, (ux, uy), position);
-            if distance(original, attached) > 1e-7
+            if !with_routes
+                && distance(original, attached) > 1e-7
                 && installations.iter().any(|route| {
                     route.system == device.system
                         && matches!(&route.points, Field::Value(points)

@@ -9,3 +9,5 @@ workspace = true
 
 [dependencies]
 serialization = { path = "../serialization" }
+exterior = { path = "../../building/exterior" }
+routes = { path = "../../systems/routes" }
