@@ -10,7 +10,7 @@ next_block: T22
 card: docs/rust/bloky/T22.yaml
 next_step: work
 next_task: T22-A
-next_action: T22-A partial; společný atomický přesun plotu, zařízení a konce již připojené trasy s limitem 20 mm, potom veřejné views a webová gesta/výkazy. K7/K8 UNVERIFIED; bez T23.
+next_action: T22-A partial; společný zdrojový posun plotu/zařízení/trasy je uložen, nyní veřejné route views a webová gesta/výkazy. K7/K8 a T19-ROUTE-T22 UNVERIFIED; bez T23.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -166,7 +166,7 @@ deferred_blocks:
     evidence: Doména, příkazy, veřejný pohled a webové UI plotů, bran a ploch jsou integrovány; cargo fmt/check, node syntax a Rust build PASS pouze technicky. Funkční UI nebylo ověřeno.
     remaining:
       T19-ATTACH: Posun a otočení plotu přemístí uchycená zařízení se zachovaným offsetem, fenceId, polohou a orientací.
-      T19-ROUTE-T22: Připojený konec trasy zablokuje T19 návrh bez částečného zápisu; po T22 ověřit společný atomický posun.
+      T19-ROUTE-T22: Samostatný posun připojeného konce zůstane zamčený; společný T22 návrh posune plot, zařízení a trasu jedním potvrzením, neplatný segment pod 20 mm odmítne vše včetně historie.
       T19-GATES: Brána/branka, offset, outward, validace překryvu, přesahu a střetu se zařízením.
       T19-SURFACES: Trávník, cesta a chodník, platné obrysy/šířky a skutečně odlišné vzory 800/1200 mm.
       T19-LAYERS-PHASE: Samostatné vrstvy beze změny JSON, fáze uchycených zařízení a přepnutí varianty/podlaží při náhledu.
@@ -269,11 +269,11 @@ work_in_progress:
   block: T22
   task: T22-A
   base_sha: addcf585d9c08529d85360752793892280699470
-  checkpoint_sha: 62436cf77660b69fb096d8160e177b2f0096fbf8
+  checkpoint_sha: b72aa3b1ddce7c57e7ff1269be1416801c575aa3
   status: partial
   protocol: docs/rust/protokoly/T22.md
-  done: Doménové návrhy tras a připojení do jediného Editoru/VariantProject s vlastněným preview/commit/cancel, společnou historií Undo/Redo a v1 validací; samostatné konce s linky/zařízením jsou zamčené. Cargo fmt/check PASS pouze technicky.
-  remaining: Společný atomický přesun plotu/zařízení/konce a neplatný limit, veřejné pohledy a webová gesta; K7/K8 a vlastní scénáře UNVERIFIED.
+  done: Doménové návrhy tras, jediný Editor/VariantProject a společný v1 kandidát posunu plotu, uchycených zařízení a navázaných konců. Samostatné pojistky zachovány; cargo fmt/check PASS pouze technicky.
+  remaining: Veřejné route views a webové kreslení/úpravy, závěrečné funkční ověření K7/K8 a T19-ROUTE-T22 včetně invalidního limitu, Undo a v1; vše UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
