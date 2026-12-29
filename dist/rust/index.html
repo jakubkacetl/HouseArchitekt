@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./ui/stairs/stairs.css">
   <link rel="stylesheet" href="./ui/structure/structure.css">
   <link rel="stylesheet" href="./ui/lintels/coupling.css">
+  <link rel="stylesheet" href="./ui/exterior/exterior.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -83,6 +84,68 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="exterior" aria-labelledby="exterior-title" hidden>
+          <h2 id="exterior-title">Plot, brány a venkovní plochy</h2>
+          <p>Souřadnice a rozměry zadávejte v milimetrech. Připojené konce tras se do převodu sítí nepřesouvají.</p>
+          <div class="variant-actions" aria-label="Vrstvy exteriéru">
+            <label><input id="exterior-show-fences" type="checkbox" checked> Ploty</label>
+            <label><input id="exterior-show-gates" type="checkbox" checked> Brány</label>
+            <label><input id="exterior-show-devices" type="checkbox" checked> Uchycená zařízení</label>
+            <label><input id="exterior-show-surfaces" type="checkbox" checked> Venkovní plochy</label>
+            <label>Fáze zařízení <select id="exterior-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option></select></label>
+          </div>
+          <svg id="exterior-plan" role="img" aria-label="Půdorys plotů, bran, zařízení a venkovních ploch"></svg>
+          <table aria-label="Prvky exteriéru"><thead><tr><th>ID</th><th>Typ nebo počet</th><th>Rozměr nebo body</th></tr></thead><tbody id="exterior-rows"></tbody></table>
+          <h3>Úsek plotu</h3>
+          <form id="exterior-fence-form">
+            <div class="exterior-fields">
+              <label>Operace <select id="exterior-fence-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Plot <select id="exterior-fence-select"></select></label>
+              <label>A X (mm) <input id="exterior-fence-ax" type="number" step="any" required></label>
+              <label>A Y (mm) <input id="exterior-fence-ay" type="number" step="any" required></label>
+              <label>B X (mm) <input id="exterior-fence-bx" type="number" step="any" required></label>
+              <label>B Y (mm) <input id="exterior-fence-by" type="number" step="any" required></label>
+              <label>Tloušťka (mm) <input id="exterior-fence-thickness" type="number" min="30" max="2000" step="any" required></label>
+              <label>Výška (mm) <input id="exterior-fence-height" type="number" min="100" max="10000" step="any" required></label>
+              <button id="exterior-fence-submit" type="submit">Náhled plotu</button>
+            </div>
+          </form>
+          <button id="exterior-fence-remove" type="button">Náhled odstranění plotu</button>
+          <h3>Brána nebo branka</h3>
+          <form id="exterior-gate-form">
+            <div class="exterior-fields">
+              <label>Operace <select id="exterior-gate-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Úsek plotu <select id="exterior-gate-fence"></select></label>
+              <label>Brána <select id="exterior-gate-select"></select></label>
+              <label>Typ <select id="exterior-gate-kind"><option value="gate">Brána</option><option value="wicket">Branka</option></select></label>
+              <label>Střed od A (mm) <input id="exterior-gate-offset" type="number" step="any" required></label>
+              <label>Šířka (mm) <input id="exterior-gate-width" type="number" min="300" max="30000" step="any" required></label>
+              <label>Výška (mm) <input id="exterior-gate-height" type="number" min="100" step="any" required></label>
+              <label><input id="exterior-gate-outward" type="checkbox"> Obrátit směr otevírání</label>
+              <button id="exterior-gate-submit" type="submit">Náhled brány</button>
+            </div>
+          </form>
+          <button id="exterior-gate-remove" type="button">Náhled odstranění brány</button>
+          <h3>Venkovní plocha</h3>
+          <form id="exterior-surface-form">
+            <div class="exterior-fields">
+              <label>Operace <select id="exterior-surface-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Plocha <select id="exterior-surface-select"></select></label>
+              <label>Typ <select id="exterior-surface-kind"><option value="driveway">Cesta · zrno 800 mm</option><option value="sidewalk">Chodník · desky 1200 mm</option><option value="lawn">Trávník</option></select></label>
+              <label>Šířka (mm) <input id="exterior-surface-width" type="number" min="100" max="50000" step="any" required></label>
+              <label>Body X Y (mm), po řádcích <textarea id="exterior-surface-points" required></textarea></label>
+              <button id="exterior-surface-submit" type="submit">Náhled plochy</button>
+            </div>
+          </form>
+          <button id="exterior-surface-remove" type="button">Náhled odstranění plochy</button>
+          <div class="variant-actions">
+            <button id="exterior-confirm" type="button" disabled>Potvrdit</button>
+            <button id="exterior-cancel" type="button" disabled>Zrušit</button>
+            <button id="exterior-undo" type="button">Zpět</button>
+            <button id="exterior-redo" type="button">Znovu</button>
+          </div>
+          <p id="exterior-status" role="status" aria-live="polite"></p>
+        </section>
         <section id="coupling" aria-labelledby="coupling-title" hidden>
           <h2 id="coupling-title">Skupiny překladů a spřažení</h2>
           <p id="coupling-empty" hidden>V aktivním podlaží nejsou otvory s překlady.</p>

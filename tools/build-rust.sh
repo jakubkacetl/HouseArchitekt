@@ -16,7 +16,7 @@ cargo build --locked --release --package browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
     "$build_dir/target/wasm32-unknown-unknown/release/browser.wasm"
 
-mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels}
+mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior}
 cp -- web/index.html web/bootstrap.js dist/rust/
 cp -- web/pilot/lintels.js web/pilot/lintels.css dist/rust/pilot/
 cp -- crates/browser/src/storage/indexed_db/variants.js dist/rust/storage/
@@ -29,6 +29,7 @@ cp -- web/ui/rooms/rooms.js web/ui/rooms/rooms.css dist/rust/ui/rooms/
 cp -- web/ui/stairs/stairs.js web/ui/stairs/stairs.css dist/rust/ui/stairs/
 cp -- web/ui/structure/structure.js web/ui/structure/structure.css dist/rust/ui/structure/
 cp -- web/ui/lintels/coupling.js web/ui/lintels/coupling.css dist/rust/ui/lintels/
+cp -- web/ui/exterior/exterior.js web/ui/exterior/plan.js web/ui/exterior/exterior.css dist/rust/ui/exterior/
 cp -- web/ui/plan.js dist/rust/ui/
 cp -- web/ui/walls/walls.js web/ui/walls/plan.js web/ui/walls/walls.css dist/rust/ui/walls/
 cp -- web/ui/openings/openings.js web/ui/openings/openings.css dist/rust/ui/openings/
