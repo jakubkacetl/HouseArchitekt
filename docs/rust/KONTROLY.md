@@ -2,7 +2,7 @@
 
 [Spuštění](START.md) · [Bloky](BLOKY.md) · [Výchozí měření](reference/T01.md)
 
-Pracuj na kopiích. V průběžném bloku proveď jen část scénáře uvedenou v poli `scope`. Například T04 kontroluje výpočet a chybový stav, historie přichází později. T37 až T40 společně ověří všechny scénáře na jediném sestavení z T36b. Úspěch v dílčí kontrole nestačí k závěrečnému převzetí.
+Pracuj na kopiích. Od rozhodnutí 29. 12. 2026 se všechny zbývající průběžné kontroly a nezávislá review evidují podle karty a provádějí až v závěrečné ověřovací fázi po dokončení implementace T36b-A. T37 až T40 společně ověří všechny scénáře na jediném sestavení z T36b; doplní všechny odložené vlastní scénáře a kontrolní úlohy. Kritéria a rozsah `scope` se nemění. Úspěch v dílčí kontrole nestačí k závěrečnému převzetí.
 
 ## Srovnatelné vstupy
 
