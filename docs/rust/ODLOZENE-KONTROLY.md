@@ -4,7 +4,14 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 ## Režim závěrečného ověření (29. 12. 2026 12:41 CET)
 
-Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16, T17, T18 a T19 jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
+Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16, T17, T18, T19 a T20 jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
+
+## T20-FINAL
+
+- **Implementováno, nepřijato:** T20-A, zdroj a `dist/rust` `d2f8fc6d54a9fc65b85d429c612b3b207c356a5f`, WASM SHA-256 `d7ba7bd53f993bd3ea3f9d0deedb606236e1b2c01f289b7a6ad079a22e226247`, [protokol s přesnými očekáváními](protokoly/T20.md#t20-a-dokončení-implementace--29-12-2026). Balíček drywall, Editor, veřejné pohledy a webové rastry jsou integrované. Syntaxe, kompilace a sestavení PASS pouze technicky. UI a funkční shoda **UNVERIFIED**; `accepted_blocks` se nemění, reviewer není kartou předepsán.
+- **K7 · UNVERIFIED, T38-A:** `T20-PARTITION-OPENINGS` ověřit CW/UA/UW s rozměry SDK zdí, fázemi, dveřmi/balkonovými díly/pouzdrem/oknem; `T20-CEILING-OUTLINE` uzavřený lícový obrys T17, niku a směr x/y; `T20-CEILING-CUTS` schodišťový a komínový prostup, plochu, CD/UD, závěsy a odkryté hrany; `T20-BOARDS-MASS` ruční/D112 rastr, tři desky, vrstvy, rezervu, hmotnostní třídy a materiálový výkaz.
+- **Vlastní scénáře · UNVERIFIED:** `T20-HISTORY-V1` jeden Editor, preview/cancel/Undo/Redo, odmítnutí bez historie, ID a neznámá `extra` včetně kotvy; skutečný obousměrný přenos navíc v K1/T37-A. `T20-UI-LAYERS` samostatné vrstvy příček/podhledů, fáze a přepnutí varianty/patra/nástroje bez změny JSON. `T20-INVALID` duplicitní podhled v místnosti, neplatný rastr a nulová plocha po prostupu se odmítnou atomicky. Úplná očekávání jsou v protokolu a `deferred_blocks`.
+- **Podmínka uzavření:** na jediném neměnném kandidátu T36b doložit všechny uvedené scénáře a K7 v T38-A, související přenos v T37-A; spojit s T18/T19 a T22 pro celý K7. Teprve potom přijmout T20. Před T40/COMPLETE nesmí zůstat tato položka otevřená. Další krok je příprava T21-A.
 
 ## T19-FINAL
 
