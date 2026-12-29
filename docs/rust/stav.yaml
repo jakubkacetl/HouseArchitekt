@@ -10,7 +10,7 @@ next_block: T22
 card: docs/rust/bloky/T22.yaml
 next_step: work
 next_task: T22-A
-next_action: T22-A partial; webové vložení bodu z vybraného úseku je uloženo, nyní posun vnitřního uzlu a úseku, potom terminální gesta. K7/K8 a T19-ROUTE-T22 UNVERIFIED; bez T23.
+next_action: T22-A partial; webový posun vnitřního uzlu je uložen, nyní posun vnitřního úseku bez přidání bodu, potom terminální gesta. K7/K8 a T19-ROUTE-T22 UNVERIFIED; bez T23.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -269,11 +269,11 @@ work_in_progress:
   block: T22
   task: T22-A
   base_sha: addcf585d9c08529d85360752793892280699470
-  checkpoint_sha: f229b569062a353be5f48388fc5cffb5007166c4
+  checkpoint_sha: 05a7b9978f5baca8e2e85e169cd51b6658db87bb
   status: partial
   protocol: docs/rust/protokoly/T22.md
-  done: Doménové návrhy tras, jediný Editor/VariantProject, společný v1 kandidát plotu/zařízení/tras, veřejný route pohled, webové kreslení přes Rust Draft a vložení bodu do vybraného úseku; poslední díl node syntax a diff PASS pouze technicky.
-  remaining: Webový posun vnitřního uzlu a úseku a terminální gesta; funkční K7/K8 a T19-ROUTE-T22 včetně invalidního limitu, Undo a v1 UNVERIFIED.
+  done: Doménové návrhy tras, jediný Editor/VariantProject, společný v1 kandidát plotu/zařízení/tras, veřejný route pohled, webové kreslení přes Rust Draft, vložení bodu a číselný posun vnitřního uzlu; poslední díl node syntax a diff PASS pouze technicky.
+  remaining: Webový posun vnitřního úseku bez nového bodu a terminální gesta; funkční K7/K8 a T19-ROUTE-T22 včetně invalidního limitu, Undo a v1 UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
