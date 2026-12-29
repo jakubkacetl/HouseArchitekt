@@ -4,7 +4,7 @@ const fmt = value => new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 }
 const metres = value => value / 1000;
 const option = (label, value) => new Option(label, value);
 
-export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
+export function startDrywall(root, { getActive, getLayersScene, onCommit, cancelOthers }) {
   const field = key => root.querySelector(`#drywall-${key}`);
   const status = field("status"), confirm = field("confirm"), cancel = field("cancel");
   const wallSelect = field("wall-select"), ceilingSelect = field("ceiling-select"), roomSelect = field("room-select");
@@ -13,11 +13,9 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
   const active = () => getActive();
   const source = () => JSON.parse(active().json);
   const floor = () => { const p = source(); return p.floors.find(f => f.id === p.active) ?? p.floors[0]; };
-  const before = () => field("phase").value === "before";
-  const scene = preview => JSON.parse(preview
-    ? active().editor.preview_drywall_scene(floorId, before())
-    : active().editor.drywall_scene(floorId, before()));
-  const roomLayout = () => JSON.parse(active().editor.room_layout(floorId, false)).rooms;
+  const before = () => ["before", "existing", "removed"].includes(field("phase").value);
+  const scene = preview => getLayersScene(preview).slices[0].drywall ?? { partitions: [], ceilings: [] };
+  const roomLayout = () => JSON.parse(active().editor.room_layout(floorId, before())).rooms;
   const currentWall = () => floor().walls.find(w => w.id === wallSelect.value);
   const currentCeiling = () => (floor().ceilingGrids ?? []).find(g => g.id === ceilingSelect.value);
   const message = (text, error = false) => { status.textContent = text; status.toggleAttribute("data-error", error); };
@@ -37,9 +35,9 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
     }
   }
   function draw(data, selectedId = ceilingSelect.value) {
-    drawDrywall(field("plan"), data, roomLayout(), {
+    drawDrywall(field("plan"), data, getLayersScene(pending).slices[0].rooms?.rooms ?? [], {
       partitions: field("show-partitions").checked,
-      ceilings: field("show-ceilings").checked && !before(),
+      ceilings: field("show-ceilings").checked,
     });
     rows(field("partition-rows"), data.partitions.map(w => [
       w.wallId, `${w.studs.filter(s => s.kind === "cw").length} / ${w.studs.filter(s => s.kind === "ua").length}`,
@@ -121,7 +119,7 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
     try {
       if (!current.editor.begin_drywall_preview()) throw new Error("Náhled patří jinému nástroji.");
       const selectedId = update(current.editor);
-      const data = JSON.parse(current.editor.preview_drywall_scene(floorId, before()));
+      const data = scene(true);
       pending = true; confirm.disabled = cancel.disabled = false;
       draw(data, selectedId); message("Návrh SDK. Potvrďte nebo zrušte.");
     } catch (error) {

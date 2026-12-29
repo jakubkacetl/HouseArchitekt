@@ -96,7 +96,7 @@
         <section id="drywall" aria-labelledby="drywall-title" hidden>
           <h2 id="drywall-title">Sádrokartonové rastry</h2>
           <div class="variant-actions" aria-label="Vrstvy sádrokartonu">
-            <label>Fáze zdí <select id="drywall-phase"><option value="after">Po úpravě</option><option value="before">Před úpravou</option></select></label>
+            <label>Fáze zdí <select id="drywall-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
             <label><input id="drywall-show-partitions" type="checkbox" checked> Příčky</label>
             <label><input id="drywall-show-ceilings" type="checkbox" checked> Podhledy</label>
           </div>
@@ -149,7 +149,7 @@
             <label><input id="exterior-show-gates" type="checkbox" checked> Brány</label>
             <label><input id="exterior-show-devices" type="checkbox" checked> Uchycená zařízení</label>
             <label><input id="exterior-show-surfaces" type="checkbox" checked> Venkovní plochy</label>
-            <label>Fáze zařízení <select id="exterior-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option></select></label>
+            <label>Fáze zařízení <select id="exterior-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
           </div>
           <svg id="exterior-plan" role="img" aria-label="Půdorys plotů, bran, zařízení a venkovních ploch"></svg>
           <table aria-label="Prvky exteriéru"><thead><tr><th>ID</th><th>Typ nebo počet</th><th>Rozměr nebo body</th></tr></thead><tbody id="exterior-rows"></tbody></table>
@@ -221,7 +221,7 @@
         </section>
         <section id="structure" aria-labelledby="structure-title" hidden>
           <h2 id="structure-title">Trámy a komíny</h2>
-          <label>Stav zdí pro místnostní trámy <select id="structure-phase-view"><option value="after">Po úpravě</option><option value="before">Před úpravou</option></select></label>
+          <label>Stav zdí pro místnostní trámy <select id="structure-phase-view"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
           <h3>Trámy aktivního podlaží</h3>
           <table aria-label="Odvozené trámy"><thead><tr><th>ID</th><th>Úseky</th><th>Průřez</th><th>Spodní / horní líc</th><th>Reference</th></tr></thead><tbody id="structure-beam-rows"></tbody></table>
           <svg id="structure-beam-plan" role="img" aria-label="Trámy z aktuálního obrysu místnosti"></svg>

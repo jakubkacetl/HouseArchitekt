@@ -225,6 +225,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
 
   const editorContext = {
     getActive: () => !switching && active && activeEditor ? { json: active.json, editor: activeEditor } : null,
+    getLayersScene: (preview = false) => layers.scene(preview),
     WallGesture,
     onCommit: () => {
       const json = activeEditor.to_json();

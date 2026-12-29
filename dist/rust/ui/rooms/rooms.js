@@ -1,7 +1,7 @@
 const number = value => new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 4 }).format(value);
 const svgNS = "http://www.w3.org/2000/svg";
 
-export function startRooms(root, { getActive, onCommit, cancelOthers }) {
+export function startRooms(root, { getActive, getLayersScene, onCommit, cancelOthers }) {
   const phase = root.querySelector("#room-phase");
   const select = root.querySelector("#room-select");
   const name = root.querySelector("#room-name");
@@ -17,10 +17,8 @@ export function startRooms(root, { getActive, onCommit, cancelOthers }) {
     return project.active ?? project.floors[0]?.id;
   }
   function layout(preview = false) {
-    const active = getActive();
-    if (!active) return null;
-    const method = preview ? "preview_room_layout" : "room_layout";
-    return JSON.parse(active.editor[method](floorId(), phase.value === "before"));
+    if (!getActive()) return null;
+    return getLayersScene(preview).slices[0].rooms ?? { rooms: [] };
   }
   function draw(data) {
     rows.replaceChildren();

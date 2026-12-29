@@ -22,12 +22,13 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     ["exterior-show-fences", "fences"], ["exterior-show-gates", "gates"], ["exterior-show-devices", "devices"],
     ["exterior-show-surfaces", "surfaces"],
   ];
-  const oldPhase = ["room-phase", "structure-phase-view", "drywall-phase", "exterior-phase"];
+  const oldPhase = ["structure-phase-view", "drywall-phase", "exterior-phase"];
   const inputs = new Map();
   function syncLegacy() {
     for (const [id, key] of legacy) root.ownerDocument.getElementById(id).checked = visibility[key];
     const basis = ["before", "existing", "removed"].includes(phase.value) ? "before" : "after";
-    for (const id of oldPhase) root.ownerDocument.getElementById(id).value = basis;
+    root.ownerDocument.getElementById("room-phase").value = basis;
+    for (const id of oldPhase) root.ownerDocument.getElementById(id).value = phase.value;
   }
   function changed() { syncLegacy(); render(); onVisibilityChange(); }
   for (const [key, title] of [...groups.map(([key, title]) => [key, title]),
@@ -49,6 +50,9 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     inputs.get(key).checked = visibility[key]; changed();
   });
   for (const id of oldPhase) root.ownerDocument.getElementById(id).addEventListener("change", event => {
+    phase.value = event.currentTarget.value; changed();
+  });
+  root.ownerDocument.getElementById("room-phase").addEventListener("change", event => {
     phase.value = event.currentTarget.value; changed();
   });
   // Vlastnictví náhledu drží Editor. Stávající nástroje signalizují jeho
@@ -113,26 +117,31 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       svg.setAttribute("viewBox", `${x - 300} ${y - 300} ${Math.max(1000, Math.max(...xs) - x + 600)} ${Math.max(1000, Math.max(...ys) - y + 600)}`);
     } else svg.setAttribute("viewBox", "0 0 6000 4000");
   }
+  function scene(preview = false) {
+    const active = getActive();
+    const project = JSON.parse(active.json);
+    const floor = project.floors.find(item => item.id === project.active) ?? project.floors[0];
+    const options = JSON.stringify({ phaseView: phase.value, lintelNotes: false, ...visibility,
+      ...Object.fromEntries(Object.entries(labels).map(([key, value]) => [`labels.${key}`, value])) });
+    if (preview) return JSON.parse(active.editor.preview_layers_scene(floor.id, options));
+    return JSON.parse(active.editor.layers_scene(floor.id, options));
+  }
   function render() {
     const active = getActive();
     root.hidden = !active;
     if (!active) { svg.replaceChildren(); status.textContent = ""; return; }
-    const project = JSON.parse(active.json);
-    const floor = project.floors.find(item => item.id === project.active) ?? project.floors[0];
     try {
-      const options = JSON.stringify({ phaseView: phase.value, ...visibility,
-        ...Object.fromEntries(Object.entries(labels).map(([key, value]) => [`labels.${key}`, value])) });
-      let scene;
+      let value;
       try {
-        scene = active.editor.preview_layers_scene(floor.id, options);
+        value = scene(true);
       } catch {
-        scene = active.editor.layers_scene(floor.id, options);
+        value = scene(false);
       }
-      draw(JSON.parse(scene));
+      draw(value);
       status.textContent = "";
     } catch (error) {
       svg.replaceChildren(); status.textContent = `Půdorys vrstev nelze odvodit: ${error.message ?? error}`;
     }
   }
-  return { render };
+  return { render, scene, phase: () => phase.value };
 }

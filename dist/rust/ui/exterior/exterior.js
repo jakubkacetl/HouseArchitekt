@@ -5,7 +5,7 @@ const metres = value => Number(value) / 1000;
 const option = id => new Option(id, id);
 const id = prefix => `${prefix}-${crypto.randomUUID()}`;
 
-export function startExterior(root, { getActive, onCommit, cancelOthers }) {
+export function startExterior(root, { getActive, getLayersScene, onCommit, cancelOthers }) {
   const field = key => root.querySelector(`#exterior-${key}`);
   const status = field("status"), confirm = field("confirm"), cancel = field("cancel");
   const plan = field("plan"), fenceMode = field("fence-mode"), fenceSelect = field("fence-select");
@@ -15,7 +15,7 @@ export function startExterior(root, { getActive, onCommit, cancelOthers }) {
   const source = () => JSON.parse(getActive().json);
   const floor = () => { const project = source(); return project.floors.find(item => item.id === project.active) ?? project.floors[0]; };
   const snapshot = (preview = false) => JSON.parse(preview ? getActive().editor.preview_exterior_snapshot(floorId) : getActive().editor.exterior_snapshot(floorId));
-  const scene = preview => JSON.parse(preview ? getActive().editor.preview_exterior_scene(floorId) : getActive().editor.exterior_scene(floorId));
+  const scene = preview => getLayersScene(preview).exterior ?? { fences: [], surfaces: [] };
   const currentFence = () => snapshot().fences.find(item => item.id === fenceSelect.value);
   const currentGate = () => snapshot().fences.find(item => item.id === gateFence.value)?.gates.find(item => item.id === gateSelect.value);
   const currentSurface = () => snapshot().outdoor.find(item => item.id === surfaceSelect.value);
