@@ -8,9 +8,9 @@ verification_mode: final_only
 phase: implementation
 next_block: T21
 card: docs/rust/bloky/T21.yaml
-next_step: prepare
+next_step: work
 next_task: T21-A
-next_action: T20-A implementováno a integrované v d2f8fc6, nikoli přijato; K7 a všechny T20 scénáře UNVERIFIED. Příště připravit T21-A společné vrstvy a fáze; T21-Q až při závěrečném ověření.
+next_action: T21-A partial; 4fba0f0 ukládá čtecí Rust kontrakt vrstev, fází a popisků nad T17–T20. Dále přesný společný obrys pro all/existing/new/removed a webové UI. K7 a T21-Q UNVERIFIED, bez T22.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -238,7 +238,15 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T21
+  task: T21-A
+  base_sha: d4b79f34a352be3992655913090255a3a590251a
+  checkpoint_sha: 4fba0f01c5cf07dc23ee762924b02bf32b5eeaa2
+  status: partial
+  protocol: docs/rust/protokoly/T21.md
+  done: Čtecí volba původních klíčů vrstev a šesti fází, pohled T17–T20 z jediného WorkingProject a potvrzené/náhledové revize Editoru. Cargo fmt/check PASS pouze technicky.
+  remaining: Přesná geometrie all a výběrových fází, webové společné vrstvy/popisky pro půdorys a náhled, build dist/rust, deferred registr K7/vlastních scénářů/T21-Q. Funkční shoda UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
