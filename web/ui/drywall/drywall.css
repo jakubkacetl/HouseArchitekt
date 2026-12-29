@@ -1,5 +1,6 @@
 #drywall { border-top: 1px solid #c9d4db; margin-top: 1.5rem; padding-top: 1rem; }
 #drywall .drywall-fields { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
+#drywall .drywall-fields[hidden] { display: none; }
 #drywall .drywall-fields label { display: grid; gap: .15rem; }
 #drywall .drywall-fields input { inline-size: 8rem; max-inline-size: 100%; }
 #drywall-plan { display: block; inline-size: 100%; block-size: min(58vw, 430px); min-block-size: 230px;

@@ -86,6 +86,7 @@ pub struct Mass {
     pub total_kg_m2: f64,
     pub class_limit_kg_m2: f64,
     pub main_spacing_mm: f64,
+    pub mount_spacing_mm: f64,
     pub hanger_spacing_mm: f64,
 }
 #[derive(Serialize)]
@@ -280,6 +281,7 @@ pub fn scene<'a>(
                             total_kg_m2: m.total_kg_m2,
                             class_limit_kg_m2: m.class.limit_kg_m2,
                             main_spacing_mm: m.class.main_spacing_mm,
+                            mount_spacing_mm: ceilings::MOUNT_SPACING_MM,
                             hanger_spacing_mm: m.class.hanger_spacing_mm,
                         });
                         item.materials = layout.materials.map(|m| Materials {

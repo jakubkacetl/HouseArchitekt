@@ -36,7 +36,7 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
       host.append(tr);
     }
   }
-  function draw(data) {
+  function draw(data, selectedId = ceilingSelect.value) {
     drawDrywall(field("plan"), data, roomLayout(), {
       partitions: field("show-partitions").checked,
       ceilings: field("show-ceilings").checked && !before(),
@@ -51,6 +51,18 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
       g.materials ? `${g.materials.boards} desek · CD ${g.materials.cdStock}, UD ${g.materials.udStock} ks · ${fmt(g.mass.totalKgM2)} kg/m²`
         : g.error ? "—" : "Ruční rastr", g.error ?? (g.complex ? "Prostupy / nika" : "Odvozeno"),
     ]));
+    const selected = data.ceilings.find(g => g.id === selectedId) ?? data.ceilings[0];
+    field("ceiling-summary").textContent = !selected ? "" : selected.error ? selected.error : selected.materials
+      ? `${selected.grid.board ?? "Starší hmotnost"}, ${selected.grid.layers} vrstva/vrstvy, snížení ${selected.grid.drop} mm. ` +
+        `Třída do ${selected.mass.classLimitKgM2} kg/m²; rozteče nosné CD / montážní CD / závěsů ` +
+        `${selected.mass.mainSpacingMm} / ${selected.mass.mountSpacingMm} / ${selected.mass.hangerSpacingMm} mm. ` +
+        `Výkaz: desky ${selected.materials.boards} ks, CD ${selected.materials.cdStock} ks, spojky CD ${selected.materials.cdSplices} ks, ` +
+        `UD ${selected.materials.udStock} ks, kotvení UD ${selected.materials.udFixings} bodů, závěsy ${selected.hangers.length} ks, ` +
+        `křížové spojky ${selected.connectors} ks, šrouby ${selected.materials.screwsPerLayer} ks na vrstvu, ` +
+        `tmel ${fmt(selected.materials.fillerKg)} kg, páska ${fmt(selected.materials.jointTapeMm)} mm. ` +
+        `Prostupy a vnitřní rohy vyžadují místní dopracování.`
+      : `Starší ruční rastr: nosný CD ${fmt(selected.mainLengthMm)} mm, montážní CD ${fmt(selected.mountLengthMm)} mm, ` +
+        `závěsy ${selected.hangers.length} ks, křížové spojky ${selected.connectors} ks.`;
   }
   function wallFields() {
     const grid = currentWall()?.sdkGrid;
@@ -108,10 +120,10 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
     cancelOthers(); cancelAll(); const current = active(); if (!current) return;
     try {
       if (!current.editor.begin_drywall_preview()) throw new Error("Náhled patří jinému nástroji.");
-      update(current.editor);
+      const selectedId = update(current.editor);
       const data = JSON.parse(current.editor.preview_drywall_scene(floorId, before()));
       pending = true; confirm.disabled = cancel.disabled = false;
-      draw(data); message("Návrh SDK. Potvrďte nebo zrušte.");
+      draw(data, selectedId); message("Návrh SDK. Potvrďte nebo zrušte.");
     } catch (error) {
       current.editor.cancel_drywall_preview(); pending = false; confirm.disabled = cancel.disabled = true;
       try { draw(scene(false)); } catch { /* odmítnutý návrh nemá odvozený pohled */ }
@@ -148,7 +160,7 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
         grid.board = board.value; grid.extraMass = field("extra-mass").valueAsNumber; delete grid.mass;
       }
     }
-    preview(editor => editor.update_ceiling_grid_preview(floorId, target, add ? "add" : "edit", JSON.stringify(grid)));
+    preview(editor => { editor.update_ceiling_grid_preview(floorId, target, add ? "add" : "edit", JSON.stringify(grid)); return target; });
   });
   field("ceiling-remove").addEventListener("click", () => preview(editor => editor.update_ceiling_grid_preview(floorId, ceilingSelect.value, "remove", "")));
   confirm.addEventListener("click", () => {
