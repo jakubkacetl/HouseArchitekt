@@ -6,13 +6,13 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T17
-card: docs/rust/bloky/T17.yaml
+next_block: T18
+card: docs/rust/bloky/T18.yaml
 next_step: prepare
-next_task: T17-B
-next_action: T17-A implementováno a integrováno v c0b9011, bez akceptačních kontrol. Následuje T17-B, schody a otvory ve stropě podle karty; T17 jako blok není přijatý ani dokončený.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16]
-implemented_tasks: [T17-A]
+next_task: T18-A
+next_action: T17-A/B implementováno a sestaveno v c0b9011 a d6369b2, bez akceptačních kontrol. T17-Q, K1/K2/K3/K6 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T18-A, blok T17 nepřijat.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17]
+implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -100,27 +100,28 @@ deferred_blocks:
     resume: Závěrečná fáze na neměnném kandidátu T36b po dokončení implementací, K1/K6 a všechny vlastní scénáře.
     required_before: [T40, COMPLETE, release]
   - block: T17
-    task: T17-A
+    task: T17-Q
     status: open
-    checkpoint_sha: c0b9011e01cb84e4480670e1648ccbf8e3017613
+    checkpoint_sha: d6369b28bdf2c7183ab3230defa4fa6afb0c369e
     protocol: docs/rust/protokoly/T17.md
     record: "docs/rust/ODLOZENE-KONTROLY.md#t17-final"
-    implemented_tasks: [T17-A]
+    implemented_tasks: [T17-A, T17-B]
     accepted_tasks: []
-    code_sha: c0b9011e01cb84e4480670e1648ccbf8e3017613
-    wasm_sha256: 125b4d0efa206de04c426e9ac07c5be0ab056b63d941600cbfe259c87de273c4
+    code_shas: [c0b9011e01cb84e4480670e1648ccbf8e3017613, d6369b28bdf2c7183ab3230defa4fa6afb0c369e]
+    code_sha: d6369b28bdf2c7183ab3230defa4fa6afb0c369e
+    wasm_sha256: 937e9468d1d2d0044b00d146439b61b578399a6054afc5423ef31edca9e8c64b
     checks: {K1: UNVERIFIED, K2: UNVERIFIED, K3: UNVERIFIED, K6: UNVERIFIED}
     independent_review: {id: T17-Q, status: UNVERIFIED}
-    evidence: cargo fmt/check, node syntax, Rust build a obnovitelný zdrojový commit; bez funkčního měření UI či přejímky.
+    evidence: T17-A/B cargo fmt/check, node syntax, Rust build a vzdálené zdrojové commity; bez funkčního měření UI či přejímky.
     remaining:
       T17-A: V původním a Rust UI doložit stejné obrysy mezi líci, názvy a plochy po změně zdi a fáze, tři referenční plochy 19.7025 m2, více místností a vazbu na konstrukce a topení.
       K1: Skutečný obousměrný export/import v1 po změně názvu a Undo bez ztráty extra polí.
       K2_K3: Stejný Editor a historie, náhled a odmítnutí neplatných dat bez zápisu.
       K6: Přepnutí podlaží, fáze, varianty a nástrojů při náhledu názvu; přepočet po změně tloušťky či polohy zdi.
       T17-Q: Nezávislá kontrola K1/K2/K3/K6, půdorysu, ovládání a předání odvozeného obrysu.
-      T17-B: Implementovat schody, cíl ve vyšším patře a odpovídající otvor stropu.
+      T17-B: V původním a Rust UI doložit referenční stairs-1 ground→upper, 3000 mm převýšení, 16 stupňů, obrys 900 x 2900 mm, otvor ve stropě ground a příchozí otvor v podlaze upper; nové schody míří na nejbližší vyšší patro, změna z/ramene přepočítá geometrii. Přidání, úprava, smazání, Cancel a Undo/Redo zachovají v1 extra pole a nepřidají duplicity.
     exception: Jakub 29. 12. 2026 12:41 CET výslovně schválil závěrečné ověření po dokončení přepisu.
-    resume: Po T17-B a dalších implementacích ověřit na neměnném kandidátu T36b v T37-A a T38-A i samostatné T17-Q; bez výsledků nepřijímat.
+    resume: Po dalších implementacích ověřit na neměnném kandidátu T36b v T37-A a T38-A i samostatné T17-Q; bez výsledků nepřijímat.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
