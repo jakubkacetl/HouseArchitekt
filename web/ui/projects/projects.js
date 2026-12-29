@@ -9,6 +9,7 @@ import { startStructure } from "../structure/structure.js";
 import { startCoupling } from "../lintels/coupling.js";
 import { startExterior } from "../exterior/exterior.js";
 import { startDrywall } from "../drywall/drywall.js";
+import { startLayers } from "../layers/layers.js";
 
 function projectName(json) {
   try {
@@ -101,6 +102,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     coupling.render();
     exterior.render();
     drywall.render();
+    layers.render();
   }
 
   function renderActive() {
@@ -268,6 +270,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); },
   });
+  const layers = startLayers(root.querySelector("#layers"), editorContext);
   const openingsRoot = root.querySelector("#openings");
   for (const event of ["pointerdown", "focusin"]) {
     openingsRoot.addEventListener(event, () => { walls.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
