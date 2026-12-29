@@ -169,6 +169,118 @@ pub struct Scene<'a> {
 fn point(x: f64, y: f64) -> Point {
     Point { x_mm: x, y_mm: y }
 }
+
+fn outdoor_label_anchor(surface: &exterior::Surface) -> Option<Point> {
+    let points = &surface.points;
+    if surface.kind != "lawn" {
+        // routeLabelPlacement v původním JS: polovina délky lomené trasy.
+        let mut remaining = points
+            .windows(2)
+            .map(|pair| (pair[1].x_mm - pair[0].x_mm).hypot(pair[1].y_mm - pair[0].y_mm))
+            .sum::<f64>()
+            / 2.0;
+        for pair in points.windows(2) {
+            let length = (pair[1].x_mm - pair[0].x_mm).hypot(pair[1].y_mm - pair[0].y_mm);
+            if length == 0.0 {
+                continue;
+            }
+            if remaining > length {
+                remaining -= length;
+                continue;
+            }
+            let fraction = remaining / length;
+            return Some(point(
+                pair[0].x_mm + (pair[1].x_mm - pair[0].x_mm) * fraction,
+                pair[0].y_mm + (pair[1].y_mm - pair[0].y_mm) * fraction,
+            ));
+        }
+        return None;
+    }
+
+    // outdoorLabelAnchor v původním JS vybírá největší část po ear clippingu.
+    // Výpočet v metrech zachovává původní toleranci 1e-9.
+    let coordinates: Vec<_> = points
+        .iter()
+        .map(|p| (p.x_mm / 1000.0, p.y_mm / 1000.0))
+        .collect();
+    let turn = |a: usize, b: usize, c: usize| {
+        let (ax, ay) = coordinates[a];
+        let (bx, by) = coordinates[b];
+        let (cx, cy) = coordinates[c];
+        (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    };
+    let area = |indices: &[usize]| -> f64 {
+        if indices.len() < 3 {
+            return 0.0;
+        }
+        (0..indices.len())
+            .map(|i| turn(indices[0], indices[i], indices[(i + 1) % indices.len()]) / 2.0)
+            .sum()
+    };
+    let mut winding: Vec<usize> = (0..points.len()).collect();
+    if area(&winding) <= 0.0 {
+        winding.reverse();
+    }
+    let mut polygon: Vec<usize> = (0..winding.len())
+        .filter(|&i| {
+            turn(
+                winding[(i + winding.len() - 1) % winding.len()],
+                winding[i],
+                winding[(i + 1) % winding.len()],
+            )
+            .abs()
+                > 1e-9
+        })
+        .map(|i| winding[i])
+        .collect();
+    if polygon.is_empty() {
+        return None;
+    }
+    let mut pieces = Vec::new();
+    if !polygon.iter().enumerate().all(|(i, _)| {
+        turn(
+            polygon[(i + polygon.len() - 1) % polygon.len()],
+            polygon[i],
+            polygon[(i + 1) % polygon.len()],
+        ) >= 0.0
+    }) {
+        while polygon.len() > 3 {
+            let ear = (0..polygon.len()).find(|&i| {
+                let a = polygon[(i + polygon.len() - 1) % polygon.len()];
+                let b = polygon[i];
+                let c = polygon[(i + 1) % polygon.len()];
+                turn(a, b, c) > 1e-9
+                    && polygon.iter().all(|&p| {
+                        p == a
+                            || p == b
+                            || p == c
+                            || turn(a, b, p) < -1e-9
+                            || turn(b, c, p) < -1e-9
+                            || turn(c, a, p) < -1e-9
+                    })
+            })?;
+            pieces.push(vec![
+                polygon[(ear + polygon.len() - 1) % polygon.len()],
+                polygon[ear],
+                polygon[(ear + 1) % polygon.len()],
+            ]);
+            polygon.remove(ear);
+        }
+    }
+    pieces.push(polygon);
+    let largest = pieces.into_iter().reduce(|largest, candidate| {
+        if area(&candidate) > area(&largest) {
+            candidate
+        } else {
+            largest
+        }
+    })?;
+    let count = largest.len() as f64;
+    Some(point(
+        largest.iter().map(|&i| points[i].x_mm).sum::<f64>() / count,
+        largest.iter().map(|&i| points[i].y_mm).sum::<f64>() / count,
+    ))
+}
 fn lintels(
     project: &WorkingProject,
     floor: &schema::Floor,
@@ -409,12 +521,12 @@ pub fn scene<'a>(
     if let Some(view) = &mut exterior {
         if visibility.label_outdoor {
             for surface in &view.surfaces {
-                if let Some(at) = surface.points.first() {
+                if let Some(at) = outdoor_label_anchor(surface) {
                     exterior_labels.push(Label {
                         category: "outdoor",
                         id: surface.id.clone(),
                         text: surface.label.into(),
-                        at: point(at.x_mm, at.y_mm),
+                        at,
                     });
                 }
             }
