@@ -37,21 +37,20 @@ export function drawExterior(svg, scene, { fences = true, gates = true, devices 
     else add(svg, "path", { d: path, fill: "none", stroke: fill,
       "stroke-width": surface.width_mm, "stroke-linejoin": "round", "stroke-linecap": "butt" });
   }
-  if (!fences) return;
   for (const fence of scene.fences) {
     const dx = fence.b.x_mm - fence.a.x_mm, dy = fence.b.y_mm - fence.a.y_mm;
     const length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length;
     const at = offset => ({ x: fence.a.x_mm + ux * offset, y: fence.a.y_mm + uy * offset });
-    const spans = gates ? [...fence.gates].sort((a, b) => a.start_mm - b.start_mm) : [];
+    const spans = [...fence.gates].sort((a, b) => a.start_mm - b.start_mm);
     let from = 0;
     for (const gate of spans) {
-      if (gate.start_mm > from) {
+      if (fences && gate.start_mm > from) {
         const a = at(from), b = at(gate.start_mm);
         add(svg, "line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "#4e5e57", "stroke-width": fence.thickness_mm });
       }
       from = gate.end_mm;
     }
-    if (length > from) {
+    if (fences && length > from) {
       const a = at(from), b = at(length);
       add(svg, "line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "#4e5e57", "stroke-width": fence.thickness_mm });
     }

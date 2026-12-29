@@ -121,7 +121,7 @@ export function startExterior(root, { getActive, onCommit, cancelOthers }) {
   }
   function point(x, y) { return { x: metres(x), y: metres(y) }; }
   field("fence-form").addEventListener("submit", event => {
-    event.preventDefault(); const add = fenceMode.value === "add", old = currentFence();
+    event.preventDefault(); const add = fenceMode.value === "add", old = add ? null : currentFence();
     const target = add ? id("fence") : fenceSelect.value;
     const input = { ...(old ?? {}), id: target,
       a: { ...(old?.a ?? {}), ...point(number("fence-ax"), number("fence-ay")) },
@@ -132,7 +132,7 @@ export function startExterior(root, { getActive, onCommit, cancelOthers }) {
   });
   field("fence-remove").addEventListener("click", () => preview(editor => editor.update_fence_preview(floorId, fenceSelect.value, "remove", "")));
   field("gate-form").addEventListener("submit", event => {
-    event.preventDefault(); const add = gateMode.value === "add", old = currentGate();
+    event.preventDefault(); const add = gateMode.value === "add", old = add ? null : currentGate();
     const target = add ? id("gate") : gateSelect.value;
     const input = { ...(old ?? {}), id: target, type: field("gate-kind").value,
       offset: metres(number("gate-offset")), width: metres(number("gate-width")),
@@ -150,7 +150,7 @@ export function startExterior(root, { getActive, onCommit, cancelOthers }) {
   field("surface-form").addEventListener("submit", event => {
     event.preventDefault();
     try {
-      const add = surfaceMode.value === "add", old = currentSurface(), target = add ? id("outdoor") : surfaceSelect.value;
+      const add = surfaceMode.value === "add", old = add ? null : currentSurface(), target = add ? id("outdoor") : surfaceSelect.value;
       const kind = field("surface-kind").value;
       const input = { ...(old ?? {}), id: target, kind, points: pointsFromText() };
       if (kind === "lawn") delete input.width; else input.width = metres(number("surface-width"));
