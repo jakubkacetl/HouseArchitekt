@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
+status: READY
 verification_mode: final_only
 phase: implementation
 next_block: T19
 card: docs/rust/bloky/T19.yaml
 next_step: work
 next_task: T19-A
-next_action: T19-A rozpracováno; 195841e ukládá čistý návrh plotu a odmítnutí připojené trasy, 88992ba čtecí styly trávníku, cesty a chodníku. Dále bezpečné příkazy v jednom Editoru, pohled a UI; K7 a vlastní scénáře UNVERIFIED.
+next_action: T19-A rozpracováno; a9d017c/97cf5bf/dc3d88c ukládají příkazy plotu, bran a ploch, preview v jediném Editoru a veřejný odvozený pohled. Dále jen webové formuláře, půdorys/vzory a dist/rust; K7 a vlastní scénáře UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -190,11 +190,11 @@ work_in_progress:
   block: T19
   task: T19-A
   base_sha: 506df4d37a11fecd4af7a0ea60a2e64ddabd08ba
-  checkpoint_sha: 88992ba8aa7a80f950cf8d313534e9a0c9764377
+  checkpoint_sha: dc3d88c12be9af0bcd4b32cac4ac6c0e4c9d8f07
   status: partial
   protocol: docs/rust/protokoly/T19.md
-  done: Samostatný balíček exterior, čistý návrh přesunu plotu/bran/zařízení s odmítnutím připojené trasy a čtecí styly lawn/driveway/sidewalk s rozdílnými vzory. Cargo fmt/check PASS pouze technicky.
-  remaining: Příkazy add/edit/remove plotu a brány, Editor preview/commit/cancel/Undo, veřejný pohled, UI a vykreslení ploch s vlastními vzory, úplný registr odložených K7 a všech scénářů. Funkční chování UNVERIFIED.
+  done: Balíček exterior, čistý návrh plotu se zábranou připojené trasy, styly povrchů, příkazy add/edit/remove plotu/brány/plochy v jediném Editoru, preview/commit/cancel/Undo a odvozená veřejná exterior scéna. Cargo fmt/check PASS pouze technicky.
+  remaining: Webové formuláře, půdorys a skutečné vykreslení rozdílných vzorů, dist/rust sestavení, úplný registr odložených K7 a všech scénářů. Funkční chování UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
