@@ -6,12 +6,12 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T18
-card: docs/rust/bloky/T18.yaml
+next_block: T19
+card: docs/rust/bloky/T19.yaml
 next_step: prepare
-next_task: T18-A
-next_action: T18-A rozpracováno; f84eac7, d0625cc a e06c9b1 ukládají doménu/pohledy trámů, komínů, spřažení i jejich náhledové příkazy v jednom Editoru. Doplnit UI konstrukcí a integrační vazby; teprve potom označit T18 implementovaný. Kontroly odloženy.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17]
+next_task: T19-A
+next_action: Připravit T19-A podle karty (plot, brány, cesty a vazba zařízení); T18 implementovaný, ale K2/K7 a všechny vlastní scénáře zůstávají UNVERIFIED do závěrečné fáze. T19 dosud nezahájen.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -123,6 +123,33 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 12:41 CET výslovně schválil závěrečné ověření po dokončení přepisu.
     resume: Po dalších implementacích ověřit na neměnném kandidátu T36b v T37-A a T38-A i samostatné T17-Q; bez výsledků nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T18
+    task: T18-A
+    status: open
+    checkpoint_sha: b67042a5143a420d17b01c6853f0e13ca903ea6b
+    protocol: docs/rust/protokoly/T18.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t18-final"
+    implemented_tasks: [T18-A]
+    accepted_tasks: []
+    code_shas: [f84eac77421c37d2183415e0cbbb53a03303bbf4, d0625ccb5d06a3c0ebb238f319b2a2505f88de93, e06c9b1fe2dd067fb44a33583a63a40cf078e3bf, b67042a5143a420d17b01c6853f0e13ca903ea6b]
+    code_sha: b67042a5143a420d17b01c6853f0e13ca903ea6b
+    wasm_sha256: c281029df820bbf03f2005a347079a07fc6f410cc2497aef8684f9829b71ffc8
+    checks: {K2: UNVERIFIED, K7: UNVERIFIED}
+    independent_review: null
+    evidence: Doména, příkazy, odvozené pohledy a webové ovládání trámů, komínů a spřažení jsou integrovány; cargo fmt/check, node syntax a Rust build PASS pouze technicky. Funkční UI nebylo ověřeno.
+    remaining:
+      K2: Referenční změna lintel-2 160 na 180 mm a dveří na 1100 mm, společné délky a popis, dva Undo/Redo, zachování S1, poznámky, tří tyčí a odsazení.
+      K7: Referenční obrys, rozteče trámů, komínové prostupy, viditelnost trámů a zachování skrytých prvků v JSON; širší K7 s SDK a exteriérem dokončit po jejich implementaci.
+      T18-BEAM-HEIGHT: Horní/spodní líc +3100/+2860 mm při vyšší hotové podlaze +3100, spodním stropu +3000, trámu 240 mm a nulovém offsetu.
+      T18-BEAM-ROOM-PHASE: Místnostní obrys po změně zdi a fáze, rozteče, přímý trám, přepnutí reference upperFloor/ceiling a viditelnost.
+      T18-CHIMNEY-CUT: Rozměr, 1–4 průduchy, výška a průnik obou desek po změně patra či komína; skutečný 3D projev až v pozdějším 3D bloku.
+      T18-COUPLING-S1: Vazba S1 na otvor, poznámka, počet tyčí, společný rozsah, průřez a štítek po změně dveří.
+      T18-COUPLING-INVALID: Singleton, limity tyčí/poznámky, střet s lícem, neplatný návrh bez zápisu.
+      T18-HISTORY: Add/edit/remove trámu a komína, editace spřažení, preview/cancel/Undo/Redo jedním Editorem; přepnutí patra, varianty a nástroje zruší vlastní náhled.
+      T18-V1: Přenos referenčních i cizích polí v1, vazeb a skrytých prvků bez duplicit.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K2 v T37-A, K7 v T38-A a všechny vlastní scénáře; bez důkazů T18 nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -159,15 +186,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T18
-  task: T18-A
-  base_sha: 7e389ead5d1d47f9f998f338a1028fbc0bdbd1e5
-  checkpoint_sha: e06c9b1fe2dd067fb44a33583a63a40cf078e3bf
-  status: partial
-  protocol: docs/rust/protokoly/T18.md
-  done: Odvozené přímé a místnostní trámy; komíny, průduchy a průniky desek; skupiny S1–S6, společný rozsah a tyče; náhledové příkazy trámů/komínů/spřažení stejného Editoru a veřejné pohledy. Tři zdrojové commity a WASM sestavení.
-  remaining: UI trámů/komínů/spřažení v /rust/ a vazby z projektu; potom úplný záznam odložených K2/K7, vlastní přejímky a implementace T18.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
