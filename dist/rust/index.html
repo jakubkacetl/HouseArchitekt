@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="./ui/levels/levels.css">
   <link rel="stylesheet" href="./ui/rooms/rooms.css">
   <link rel="stylesheet" href="./ui/stairs/stairs.css">
+  <link rel="stylesheet" href="./ui/structure/structure.css">
+  <link rel="stylesheet" href="./ui/lintels/coupling.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -81,6 +83,67 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="coupling" aria-labelledby="coupling-title" hidden>
+          <h2 id="coupling-title">Skupiny překladů a spřažení</h2>
+          <p id="coupling-empty" hidden>V aktivním podlaží nejsou otvory s překlady.</p>
+          <label>Otvor <select id="coupling-opening"></select></label>
+          <table aria-label="Díly překladů"><thead><tr><th>ID</th><th>Podélný rozsah</th><th>Odsazení / šířka</th><th>Skupina</th></tr></thead><tbody id="coupling-rows"></tbody></table>
+          <svg id="coupling-section" role="img" aria-label="Příčný řez překlady ve zdi"></svg>
+          <table aria-label="Spřažené skupiny"><thead><tr><th>Skupina</th><th>Díly</th><th>Společný rozsah</th><th>Tyče</th><th>Poznámka</th></tr></thead><tbody id="coupling-group-rows"></tbody></table>
+          <p id="coupling-summary"></p>
+          <form id="coupling-form">
+            <div id="coupling-part-fields"></div>
+            <div id="coupling-group-fields"></div>
+            <button type="submit" id="coupling-submit">Náhled spřažení</button>
+          </form>
+          <div class="variant-actions"><button type="button" id="coupling-confirm" disabled>Potvrdit</button><button type="button" id="coupling-cancel" disabled>Zrušit</button><button type="button" id="coupling-undo">Zpět</button><button type="button" id="coupling-redo">Znovu</button></div>
+          <p id="coupling-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="structure" aria-labelledby="structure-title" hidden>
+          <h2 id="structure-title">Trámy a komíny</h2>
+          <label>Stav zdí pro místnostní trámy <select id="structure-phase-view"><option value="after">Po úpravě</option><option value="before">Před úpravou</option></select></label>
+          <h3>Trámy aktivního podlaží</h3>
+          <table aria-label="Odvozené trámy"><thead><tr><th>ID</th><th>Úseky</th><th>Průřez</th><th>Spodní / horní líc</th><th>Reference</th></tr></thead><tbody id="structure-beam-rows"></tbody></table>
+          <svg id="structure-beam-plan" role="img" aria-label="Trámy z aktuálního obrysu místnosti"></svg>
+          <form id="structure-beam-form">
+            <label>Operace <select id="structure-beam-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+            <label>Trám <select id="structure-beam-select"></select></label>
+            <label>Umístění <select id="structure-beam-placement"><option value="direct">Přímý</option><option value="room">V místnosti</option></select></label>
+            <label>A X (mm) <input id="structure-beam-ax" type="number" step="any"></label>
+            <label>A Y (mm) <input id="structure-beam-ay" type="number" step="any"></label>
+            <label>B X (mm) <input id="structure-beam-bx" type="number" step="any"></label>
+            <label>B Y (mm) <input id="structure-beam-by" type="number" step="any"></label>
+            <label>Kotva X (mm) <input id="structure-beam-anchorx" type="number" step="any"></label>
+            <label>Kotva Y (mm) <input id="structure-beam-anchory" type="number" step="any"></label>
+            <label>Směr (°) <input id="structure-beam-angle" type="number" min="0" max="180" step="any"></label>
+            <label>Rozteč (mm) <input id="structure-beam-spacing" type="number" min="10" max="20000" step="any"></label>
+            <label>Šířka (mm) <input id="structure-beam-width" type="number" min="10" max="5000" step="any" required></label>
+            <label>Výška (mm) <input id="structure-beam-height" type="number" min="10" max="5000" step="any" required></label>
+            <label>Odsazení (mm) <input id="structure-beam-level" type="number" min="-10000" max="10000" step="any" required></label>
+            <label>Výšková reference <select id="structure-beam-reference"><option value="upperFloor">Podlaha nad místností, horní líc</option><option value="ceiling">Spodní líc stropu, spodní líc</option></select></label>
+            <label>Fáze <select id="structure-beam-phase"><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
+            <button type="submit" id="structure-beam-submit">Náhled trámu</button>
+          </form>
+          <button type="button" id="structure-beam-remove">Náhled odstranění trámu</button>
+          <h3>Komíny aktivního podlaží</h3>
+          <table aria-label="Odvozené komíny"><thead><tr><th>ID</th><th>Průduchy</th><th>Spodní / horní líc</th></tr></thead><tbody id="structure-chimney-rows"></tbody></table>
+          <svg id="structure-chimney-plan" role="img" aria-label="Komíny a prostupy stropem"></svg>
+          <p id="structure-chimney-cut-summary"></p>
+          <form id="structure-chimney-form">
+            <label>Operace <select id="structure-chimney-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+            <label>Komín <select id="structure-chimney-select"></select></label>
+            <label>A X (mm) <input id="structure-chimney-ax" type="number" step="any" required></label>
+            <label>A Y (mm) <input id="structure-chimney-ay" type="number" step="any" required></label>
+            <label>B X (mm) <input id="structure-chimney-bx" type="number" step="any" required></label>
+            <label>B Y (mm) <input id="structure-chimney-by" type="number" step="any" required></label>
+            <label>Průduchy <input id="structure-chimney-flues" type="number" min="1" max="4" step="1" required></label>
+            <label>Výška (mm, prázdné dle podlaží) <input id="structure-chimney-height" type="number" min="100" max="50000" step="any"></label>
+            <button type="submit" id="structure-chimney-submit">Náhled komína</button>
+          </form>
+          <button type="button" id="structure-chimney-remove">Náhled odstranění komína</button>
+          <div class="variant-actions"><button type="button" id="structure-confirm" disabled>Potvrdit</button><button type="button" id="structure-cancel" disabled>Zrušit</button><button type="button" id="structure-undo">Zpět</button><button type="button" id="structure-redo">Znovu</button></div>
+          <p id="structure-status" role="status" aria-live="polite"></p>
+        </section>
         <section id="stairs" aria-labelledby="stairs-title" hidden>
           <h2 id="stairs-title">Schodiště a otvory ve stropě</h2>
           <p id="stair-empty" hidden>V tomto podlaží není schodiště ani příchozí otvor.</p>

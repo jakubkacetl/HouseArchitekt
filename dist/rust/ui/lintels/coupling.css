@@ -1,0 +1,9 @@
+#coupling { border-top: 1px solid #c9d4db; padding-top: .8rem; }
+#coupling #coupling-part-fields, #coupling #coupling-group-fields { display: flex; flex-wrap: wrap; gap: .7rem; margin: .6rem 0; }
+#coupling label { display: grid; gap: .2rem; }
+#coupling .coupling-group-field { border: 1px solid #c9d4db; padding: .5rem; }
+#coupling textarea { max-width: 17rem; }
+#coupling svg { width: 100%; min-height: 130px; border: 1px solid #aaa; background: #f8f8f6; }
+#coupling svg rect { fill: #d4e7d6; stroke: #285b43; stroke-width: 2; }
+#coupling svg rect.coupled { fill: #b7d1eb; }
+#coupling-status[data-error] { color: #9a2424; }
