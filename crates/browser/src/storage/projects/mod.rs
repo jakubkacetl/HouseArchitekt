@@ -415,6 +415,62 @@ impl VariantProject {
         structure::beam_layout_json(self.editor.project(), floor_id, before)
     }
 
+    pub fn preview_beam_layout(&self, floor_id: &str, before: bool) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        structure::beam_layout_json(preview, floor_id, before)
+    }
+
+    pub fn update_beam_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+        create: bool,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        let change = structure::beam_change(input_json)?;
+        match self.editor.update_preview(gesture, |source| {
+            ::structure::beams::commands::apply(source, floor_id, id, create, Some(&change))
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let before = change.phase == "removed";
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        let phase = if before {
+            architecture::rooms::Phase::Before
+        } else {
+            architecture::rooms::Phase::After
+        };
+        let layouts = ::structure::beams::layouts(preview, floor_id, phase)?;
+        let beam = layouts
+            .iter()
+            .find(|beam| beam.id == id)
+            .ok_or("Trám v náhledu chybí.")?;
+        if let Some(error) = beam.error {
+            return Err(error.into());
+        }
+        self.preview_beam_layout(floor_id, before)
+    }
+
+    pub fn update_beam_remove_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        match self.editor.update_preview(gesture, |source| {
+            ::structure::beams::commands::apply(source, floor_id, id, false, None)
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        self.preview_beam_layout(floor_id, false)
+    }
+
     pub fn chimney_scene(&self, floor_id: &str) -> Result<String, String> {
         structure::chimney_scene_json(self.editor.project(), floor_id)
     }

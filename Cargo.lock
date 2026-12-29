@@ -20,6 +20,7 @@ dependencies = [
  "editor",
  "lintels",
  "primitives",
+ "serde",
  "serde_json",
  "serialization",
  "structure",

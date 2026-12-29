@@ -1,4 +1,5 @@
 //! Přímé i místnostní trámy. Geometrie se vždy odvozuje z aktuálních zdí.
+pub mod commands;
 use architecture::{
     dimensions::faces::PlanPoint,
     levels,
