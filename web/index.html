@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./ui/openings/openings.css">
   <link rel="stylesheet" href="./ui/walls/walls.css">
   <link rel="stylesheet" href="./ui/levels/levels.css">
+  <link rel="stylesheet" href="./ui/rooms/rooms.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -79,6 +80,25 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="rooms" aria-labelledby="rooms-title" hidden>
+          <h2 id="rooms-title">Místnosti aktivního podlaží</h2>
+          <label>Stav zdí <select id="room-phase"><option value="after">Po úpravě</option><option value="before">Před úpravou</option></select></label>
+          <p id="room-empty" hidden>Uzavřená místnost zatím nebyla odvozena.</p>
+          <table aria-label="Odvozené místnosti"><thead><tr><th>Název</th><th>Čistá plocha</th></tr></thead><tbody id="room-rows"></tbody></table>
+          <svg id="room-plan" role="img" aria-label="Obrysy místností mezi líci zdí"></svg>
+          <form id="room-form">
+            <label>Místnost <select id="room-select"></select></label>
+            <label>Název <input id="room-name" maxlength="80" required></label>
+            <button id="room-submit" type="submit">Náhled názvu</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="room-confirm" disabled>Potvrdit</button>
+            <button type="button" id="room-cancel" disabled>Zrušit</button>
+            <button type="button" id="room-undo">Zpět</button>
+            <button type="button" id="room-redo">Znovu</button>
+          </div>
+          <p id="room-status" role="status" aria-live="polite"></p>
+        </section>
         <section id="levels" aria-labelledby="levels-title" hidden>
           <h2 id="levels-title">Výšky a skladby podlaží</h2>
           <form id="level-floor-form">

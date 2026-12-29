@@ -657,6 +657,113 @@ export class VariantProject {
         }
     }
     /**
+     * Odvozené obrysy vždy vycházejí z potvrzeného projektu stejného editoru.
+     * @param {string} floor_id
+     * @param {boolean} before
+     * @returns {string}
+     */
+    room_layout(floor_id, before) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(floor_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.variantproject_room_layout(this.__wbg_ptr, ptr0, len0, before);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * @param {string} floor_id
+     * @param {boolean} before
+     * @returns {string}
+     */
+    preview_room_layout(floor_id, before) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(floor_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.variantproject_preview_room_layout(this.__wbg_ptr, ptr0, len0, before);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * @returns {boolean}
+     */
+    begin_room_preview() {
+        const ret = wasm.variantproject_begin_room_preview(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @param {string} floor_id
+     * @param {boolean} before
+     * @param {number} room_index
+     * @param {string} new_id
+     * @param {string} name
+     * @returns {string}
+     */
+    update_room_label_preview(floor_id, before, room_index, new_id, name) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const ptr0 = passStringToWasm0(floor_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(new_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len2 = WASM_VECTOR_LEN;
+            const ret = wasm.variantproject_update_room_label_preview(this.__wbg_ptr, ptr0, len0, before, room_index, ptr1, len1, ptr2, len2);
+            var ptr4 = ret[0];
+            var len4 = ret[1];
+            if (ret[3]) {
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+        }
+    }
+    /**
+     * @returns {boolean}
+     */
+    commit_room_preview() {
+        const ret = wasm.variantproject_commit_room_preview(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] !== 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    cancel_room_preview() {
+        const ret = wasm.variantproject_cancel_room_preview(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * @param {string} floor_id
      * @param {string} wall_id
      * @param {string} opening_id

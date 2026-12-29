@@ -1,7 +1,7 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::preview;
-use crate::tools::{openings, walls};
+use crate::tools::{openings, rooms, walls};
 use crate::DimensionTool;
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
@@ -19,6 +19,7 @@ enum Tool {
     Opening,
     Wall,
     Levels,
+    Rooms,
 }
 
 #[wasm_bindgen]
@@ -320,6 +321,87 @@ impl VariantProject {
 
     pub fn to_json(&self) -> Result<String, String> {
         encode::to_json(self.editor.project()).map_err(|error| error.to_string())
+    }
+
+    /// Odvozené obrysy vždy vycházejí z potvrzeného projektu stejného editoru.
+    pub fn room_layout(&self, floor_id: &str, before: bool) -> Result<String, String> {
+        rooms::layout_json(self.editor.project(), floor_id, before)
+    }
+
+    pub fn preview_room_layout(&self, floor_id: &str, before: bool) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Rooms)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        rooms::layout_json(preview, floor_id, before)
+    }
+
+    pub fn begin_room_preview(&mut self) -> bool {
+        self.begin_for(Tool::Rooms)
+    }
+
+    pub fn update_room_label_preview(
+        &mut self,
+        floor_id: &str,
+        before: bool,
+        room_index: usize,
+        new_id: &str,
+        name: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Rooms)?;
+        let project = self.editor.project();
+        let floor = project
+            .building()
+            .floors
+            .iter()
+            .find(|floor| floor.id == floor_id)
+            .ok_or("Chybí podlaží.")?;
+        let phase = if before {
+            architecture::rooms::Phase::Before
+        } else {
+            architecture::rooms::Phase::After
+        };
+        let room = architecture::rooms::derive(project, floor, phase)
+            .into_iter()
+            .nth(room_index)
+            .ok_or("Místnost už není dostupná.")?;
+        let existing_id = project
+            .source()
+            .floors
+            .iter()
+            .find(|floor| floor.id == floor_id)
+            .and_then(|floor| match &floor.room_labels {
+                Field::Value(labels) => labels.iter().find(|label| {
+                    architecture::rooms::inside(
+                        PlanPoint(label.p.x * 1000.0, label.p.y * 1000.0),
+                        &room.outline,
+                    )
+                }),
+                _ => None,
+            })
+            .map(|label| label.id.clone());
+        match self.editor.update_preview(gesture, |source| {
+            architecture::rooms::set_label(
+                source,
+                floor_id,
+                existing_id.as_deref(),
+                new_id,
+                name,
+                room.anchor,
+            )
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        rooms::layout_json(preview, floor_id, before)
+    }
+
+    pub fn commit_room_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Rooms)
+    }
+
+    pub fn cancel_room_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Rooms)
     }
 
     pub fn opening_snapshot(

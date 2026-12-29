@@ -1,0 +1,4 @@
+#room-plan { width: 100%; min-height: 220px; border: 1px solid #aaa; background: #f8f8f6; }
+#room-plan polygon { fill: #d7e9dc; stroke: #285b43; stroke-width: 20; cursor: pointer; }
+#room-plan polygon:focus { outline: none; fill: #afd7b6; stroke: #173e2e; }
+#room-status[data-error] { color: #9a2424; }
