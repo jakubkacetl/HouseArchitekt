@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T21
 card: docs/rust/bloky/T21.yaml
 next_step: work
 next_task: T21-A
-next_action: T21-A partial; 6296e72 doplňuje přesný společný fázový obrys all/existing/new/removed pro místnosti a místnostní trámy. Dále webové vrstvy/fáze a polohy popisků. K7 a T21-Q UNVERIFIED, bez T22.
+next_action: T21-A partial; 6296e72 přesný fázový obrys, 9ef105e a 23bb9a2 kotvy popisků překladů a ploch. Čekat na kapacitu pro souhrnný text překladů a společné webové vrstvy/fáze; K7 a T21-Q UNVERIFIED, bez T22.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -221,7 +221,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: Kapacita pětihodinového okna nepokrývá bezpečně další integrování příkazů a předání; obnovit po zvýšení dostupné kapacity. Kontroly nejsou překážkou.
+  pause_reason: 29. 12. 18:44 CET zbývá 13 % pětihodinové a 73 % týdenní kapacity. Po malých uložených dílech není další integrace bezpečně drobná; obnovit po zvýšení dostupné kapacity. Kontroly nejsou překážkou.
 baseline:
   block: T01
   source: archived_js_measurements
