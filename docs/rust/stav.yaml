@@ -3,12 +3,16 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: BLOCKED
-next_block: T16
-card: docs/rust/bloky/T16.yaml
-next_step: work
-next_task: T16-A
-next_action: UI T16 a build z 0e50b6d jsou uloženy. Nativní okno Chromia chybí a jediná následná spravovaná navigace skončila Browser Use could not read requirements. Ruční /rust/ i původní UI čekají na podporovaný cloudový prohlížeč. K1/K6 UNVERIFIED, T16 nepřijato.
+status: READY
+verification_mode: final_only
+phase: implementation
+next_block: T17
+card: docs/rust/bloky/T17.yaml
+next_step: prepare
+next_task: T17-A
+next_action: T16 implementováno a sestaveno, všechny zbývající kontroly odloženy do závěrečné fáze na pokyn Jakuba 29. 12. 2026 ve 12:41 CET. Zahájit T17-A při dostupné vývojové cloudové relaci a kapacitě; nečekat na prohlížeč.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16]
+implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -77,9 +81,27 @@ deferred_blocks:
     exception: Jakub 28. 12. 2026 ve 22:14 CET výslovně schválil jen zahájení T16 přes needs T15; T15-A ani T15 nepřijaty.
     resume: Před T36b preflight pouze nově podporovaných schopností. Dokončit K6 a znovu doložit v T38-A na jediném kandidátu; uzavřít po přijetí Astrou.
     required_before: [T40, COMPLETE, release]
+  - block: T16
+    task: T16-A
+    status: open
+    checkpoint_sha: 6b31e4d70aa1a7f65c712245dab241e5b53fc03e
+    protocol: docs/rust/protokoly/T16.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t16-final"
+    implemented_tasks: [T16-A]
+    accepted_tasks: []
+    code_sha: 0e50b6dc6072ab534700a75deb398b87e9570a74
+    wasm_sha256: 3e471823cd1bed4eaad4a697c85ef1a0afd6d2bd9297425ee317e1ecfecfd4b6
+    checks: {K1: UNVERIFIED, K6: UNVERIFIED}
+    evidence: Integrovaná Rust doména a UI, kompilace a build PASS, HTTP 200 pouze statické dosažení. Žádné skutečné ruční UI ověření.
+    remaining:
+      K1: Skutečný obousměrný export a opětovné otevření JSON, zachování aktivního patra, výšek, skladeb a přesného offsetu.
+      K6: Všechny scénáře karty a protokolu včetně vrstev, přepočtu, základů, přepnutí, historie, hraničních výšek, odděleného mazání upper a ground, obnovy vazeb, srovnání původního UI a regresí.
+    exception: Jakub 29. 12. 2026 12:41 CET výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu.
+    resume: Závěrečná fáze na neměnném kandidátu T36b po dokončení implementací, K1/K6 a všechny vlastní scénáře.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
-blocker: Nativní Chromium po podporovaném spuštění nevytvořilo okno a jediná spravovaná navigace skončila Browser Use could not read requirements; místní /rust/ a WASM odpovídají HTTP 200. Ruční T16-A a K1/K6 UNVERIFIED. Podrobnosti v protokolu T16.
+blocker: null
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
   worker: {model: gpt-6-sol, reasoning_effort: medium}
@@ -88,7 +110,7 @@ roles:
 limits:
   concurrent_sol_max: 2
   blocks_per_run_max: 1
-  auto_continue: false
+  auto_continue: true
   window_options_minutes: [300, 360]
   handoff_reserve_minutes: {300: 45, 360: 60}
 window:
@@ -96,7 +118,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: Výslovný odklad T15-PAN-RIGHT při zahájení T16; T15-A/T15 nepřijaty a K6 UNVERIFIED.
+  pause_reason: null
 baseline:
   block: T01
   source: archived_js_measurements
@@ -113,18 +135,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T16
-  task: T16-A
-  base_sha: 0c21520d10f6eeb84be24f606d21ddd429afabd7
-  code_sha: 0e50b6dc6072ab534700a75deb398b87e9570a74
-  wasm_source_sha: 0e50b6dc6072ab534700a75deb398b87e9570a74
-  wasm_sha256: 3e471823cd1bed4eaad4a697c85ef1a0afd6d2bd9297425ee317e1ecfecfd4b6
-  branch: feauture/HouseArchitekt-Rust
-  contract_revision: T16-levels-ui-v1
-  protocol: docs/rust/protokoly/T16.md
-  checks: {K1: UNVERIFIED, K6: UNVERIFIED}
-  next: Build 0e50b6d a WASM otisk zůstaly shodné. Server 8771 HTTP 200; nativní Chromium bez okna, jediná spravovaná navigace Browser Use could not read requirements. Ruční UI, Undo, původní UI a K1/K6 UNVERIFIED. Pokračovat až v podporovaném cloudovém prohlížeči.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
