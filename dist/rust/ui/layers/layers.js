@@ -8,26 +8,47 @@ const groups = [
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
 
-export function startLayers(root, { getActive }) {
+export function startLayers(root, { getActive, onVisibilityChange = () => {} }) {
   const phase = root.querySelector("#layers-phase");
   const switches = root.querySelector("#layers-switches");
   const svg = root.querySelector("#layers-plan");
   const status = root.querySelector("#layers-status");
   const visibility = Object.fromEntries(groups.map(([key]) => [key, true]));
   const labels = Object.fromEntries(labelGroups.map(key => [key, true]));
+  const legacy = [
+    ["drywall-show-partitions", "partitions"], ["drywall-show-ceilings", "ceilingGrid"],
+    ["exterior-show-fences", "fences"], ["exterior-show-devices", "devices"],
+    ["exterior-show-surfaces", "surfaces"],
+  ];
+  const oldPhase = ["room-phase", "structure-phase-view", "drywall-phase", "exterior-phase"];
+  const inputs = new Map();
+  function syncLegacy() {
+    for (const [id, key] of legacy) root.ownerDocument.getElementById(id).checked = visibility[key];
+    const basis = ["before", "existing", "removed"].includes(phase.value) ? "before" : "after";
+    for (const id of oldPhase) root.ownerDocument.getElementById(id).value = basis;
+  }
+  function changed() { syncLegacy(); render(); onVisibilityChange(); }
   for (const [key, title] of [...groups.map(([key, title]) => [key, title]),
     ...labelGroups.map(key => [`labels.${key}`, `Popisek · ${key}`])]) {
     const input = document.createElement("input");
     input.type = "checkbox"; input.checked = true;
+    inputs.set(key, input);
     const label = document.createElement("label");
     label.append(input, ` ${title}`); switches.append(label);
     input.addEventListener("change", () => {
       if (key.startsWith("labels.")) labels[key.slice(7)] = input.checked;
       else visibility[key] = input.checked;
-      render();
+      changed();
     });
   }
-  phase.addEventListener("change", () => render());
+  phase.addEventListener("change", changed);
+  for (const [id, key] of legacy) root.ownerDocument.getElementById(id).addEventListener("change", event => {
+    visibility[key] = event.currentTarget.checked;
+    inputs.get(key).checked = visibility[key]; changed();
+  });
+  for (const id of oldPhase) root.ownerDocument.getElementById(id).addEventListener("change", event => {
+    phase.value = event.currentTarget.value; changed();
+  });
   // Vlastnictví náhledu drží Editor. Stávající nástroje signalizují jeho
   // začátek a konec dostupností potvrzovacího tlačítka.
   const ownerPanel = root.closest("#active-variant");

@@ -115,7 +115,7 @@ export function startRooms(root, { getActive, onCommit, cancelOthers }) {
     }
   });
   cancel.addEventListener("click", () => { cancelAll(); render(); status.textContent = "Náhled zrušen."; });
-  phase.addEventListener("change", render);
+  phase.addEventListener("change", () => refreshVisibility());
   select.addEventListener("change", () => { cancelAll(); syncName(layout()); });
   name.addEventListener("input", () => { if (pending) { cancelAll(); status.textContent = "Údaje se změnily. Vytvořte nový náhled."; } });
   for (const [id, action] of [["room-undo", "undo"], ["room-redo", "redo"]]) {
@@ -125,5 +125,8 @@ export function startRooms(root, { getActive, onCommit, cancelOthers }) {
       catch (error) { status.textContent = String(error); status.dataset.error = ""; }
     });
   }
-  return { render, cancelAll };
+  function refreshVisibility() {
+    if (getActive()) draw(layout(pending));
+  }
+  return { render, cancelAll, refreshVisibility };
 }
