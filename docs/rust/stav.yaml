@@ -10,7 +10,7 @@ next_block: T18
 card: docs/rust/bloky/T18.yaml
 next_step: prepare
 next_task: T18-A
-next_action: T18-A rozpracováno; f84eac7 ukládá doménu a čtecí rozhraní trámů včetně reference upperFloor. Doplnit komíny, skupiny překladů/spřažení, zápis přes jediný Editor, UI a výstup; teprve pak označit T18 implementovaný. Kontroly odloženy.
+next_action: T18-A rozpracováno; f84eac7 ukládá trámy a d0625cc komíny, prostupy, spřažení, veřejné pohledy a náhledové příkazy jediného Editoru. Doplnit zápis trámů a UI konstrukcí, teprve pak označit T18 implementovaný. Kontroly odloženy.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -163,11 +163,11 @@ work_in_progress:
   block: T18
   task: T18-A
   base_sha: 7e389ead5d1d47f9f998f338a1028fbc0bdbd1e5
-  checkpoint_sha: f84eac77421c37d2183415e0cbbb53a03303bbf4
+  checkpoint_sha: d0625ccb5d06a3c0ebb238f319b2a2505f88de93
   status: partial
   protocol: docs/rust/protokoly/T18.md
-  done: Odvozené přímé a místnostní trámy, fáze, výšky upperFloor a ceiling, čtecí adaptér stejného Editoru, WASM sestavení.
-  remaining: Komíny, skupiny překladů a spřažení, úpravy/preview/Undo a UI; potom úplný záznam odložených K2/K7, vlastní přejímky a implementace T18.
+  done: Odvozené přímé a místnostní trámy; komíny, průduchy a průniky desek; skupiny S1–S6, společný rozsah a tyče; náhledové příkazy komína/spřažení stejného Editoru a veřejné pohledy. Dva zdrojové commity a WASM sestavení.
+  remaining: Přidání/úpravy/odebrání trámů přes Editor, UI trámů/komínů/spřažení a propojení, potom úplný záznam odložených K2/K7, vlastní přejímky a implementace T18.
 candidate:
   source_block: T36b
   code_sha: null
