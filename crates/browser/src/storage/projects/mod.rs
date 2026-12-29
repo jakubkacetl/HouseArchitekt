@@ -600,6 +600,10 @@ impl VariantProject {
         exterior::snapshot_json(self.editor.project(), floor_id)
     }
 
+    pub fn exterior_scene(&self, floor_id: &str) -> Result<String, String> {
+        exterior::scene_json(self.editor.project(), floor_id)
+    }
+
     pub fn begin_exterior_preview(&mut self) -> bool {
         self.begin_for(Tool::Exterior)
     }
@@ -608,6 +612,12 @@ impl VariantProject {
         let gesture = Self::for_tool(&self.gesture, Tool::Exterior)?;
         let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
         exterior::snapshot_json(preview, floor_id)
+    }
+
+    pub fn preview_exterior_scene(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Exterior)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        exterior::scene_json(preview, floor_id)
     }
 
     pub fn update_fence_preview(

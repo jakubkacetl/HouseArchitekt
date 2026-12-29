@@ -60,3 +60,8 @@ pub fn snapshot_json(project: &WorkingProject, floor_id: &str) -> Result<String,
     })
     .map_err(|e| e.to_string())
 }
+
+pub fn scene_json(project: &WorkingProject, floor_id: &str) -> Result<String, String> {
+    serde_json::to_string(&views::exterior::scene(project, floor_id)?)
+        .map_err(|error| error.to_string())
+}

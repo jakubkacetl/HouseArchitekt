@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 architecture = { path = "../../building/architecture" }
+exterior = { path = "../../building/exterior" }
 serialization = { path = "../../project/serialization" }
 structure = { path = "../../building/structure" }
 lintels = { path = "../../building/lintels" }
