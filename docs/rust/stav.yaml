@@ -10,7 +10,7 @@ next_block: T22
 card: docs/rust/bloky/T22.yaml
 next_step: work
 next_task: T22-A
-next_action: T22-A partial; navázat Editor příkazy a vlastněným preview/commit/cancel/Undo nad routes::edit, potom společný atomický posun plotu, zařízení a konce trasy, views/browser/UI. K7/K8 UNVERIFIED; bez T23.
+next_action: T22-A partial; společný atomický přesun plotu, zařízení a konce již připojené trasy s limitem 20 mm, potom veřejné views a webová gesta/výkazy. K7/K8 UNVERIFIED; bez T23.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -269,11 +269,11 @@ work_in_progress:
   block: T22
   task: T22-A
   base_sha: addcf585d9c08529d85360752793892280699470
-  checkpoint_sha: 22bcaf4b1c8f499eb2e1957c78527fef2896becc
+  checkpoint_sha: 62436cf77660b69fb096d8160e177b2f0096fbf8
   status: partial
   protocol: docs/rust/protokoly/T22.md
-  done: Doménové vratné návrhy kreslení/dokončení, vnitřních uzlů, vložení bodu a vnitřního úseku nad v1, zamčené konce a validace 19,99 mm/40 bodů; cargo fmt/check PASS pouze technicky.
-  remaining: Editor preview/commit/cancel/Undo, společný atomický přesun plotu/zařízení/konce a neplatný limit, veřejné pohledy, browser a web; K7/K8 a vlastní scénáře UNVERIFIED.
+  done: Doménové návrhy tras a připojení do jediného Editoru/VariantProject s vlastněným preview/commit/cancel, společnou historií Undo/Redo a v1 validací; samostatné konce s linky/zařízením jsou zamčené. Cargo fmt/check PASS pouze technicky.
+  remaining: Společný atomický přesun plotu/zařízení/konce a neplatný limit, veřejné pohledy a webová gesta; K7/K8 a vlastní scénáře UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
