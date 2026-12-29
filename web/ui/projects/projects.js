@@ -8,6 +8,7 @@ import { startStairs } from "../stairs/stairs.js";
 import { startStructure } from "../structure/structure.js";
 import { startCoupling } from "../lintels/coupling.js";
 import { startExterior } from "../exterior/exterior.js";
+import { startRoutes } from "../routes/routes.js";
 import { startDrywall } from "../drywall/drywall.js";
 import { startLayers } from "../layers/layers.js";
 
@@ -21,7 +22,7 @@ function projectName(json) {
   return "Nečitelná varianta";
 }
 
-export async function startProjects(root, VariantProject, openStorage, WallGesture) {
+export async function startProjects(root, VariantProject, openStorage, WallGesture, RouteDraft) {
   const controls = root.querySelector("#variant-controls");
   const saved = root.querySelector("#saved-variant");
   const openButton = root.querySelector("#open-variant");
@@ -101,6 +102,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     structure.render();
     coupling.render();
     exterior.render();
+    routes.render();
     drywall.render();
     layers.render();
   }
@@ -157,7 +159,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     structure.cancelAll();
     coupling.cancelAll();
     exterior.cancelAll();
-    drywall.cancelAll();
+    drywall.cancelAll(); routes.cancelAll();
     switching = true;
     controls.disabled = activePanel.disabled = true;
     status.textContent = "";
@@ -227,6 +229,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     getActive: () => !switching && active && activeEditor ? { json: active.json, editor: activeEditor } : null,
     getLayersScene: (preview = false) => layers.scene(preview),
     WallGesture,
+    RouteDraft,
     onCommit: () => {
       const json = activeEditor.to_json();
       if (json !== active.json) {
@@ -245,31 +248,35 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   const walls = startWalls(root.querySelector("#walls"), editorContext);
   const levels = startLevels(root.querySelector("#levels"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
   });
   const rooms = startRooms(root.querySelector("#rooms"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
   });
   const stairs = startStairs(root.querySelector("#stairs"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
   });
   const structure = startStructure(root.querySelector("#structure"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
   });
   const coupling = startCoupling(root.querySelector("#coupling"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
   });
   const exterior = startExterior(root.querySelector("#exterior"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); drywall.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
+  });
+  const routes = startRoutes(root.querySelector("#routes"), {
+    ...editorContext,
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
   });
   const drywall = startDrywall(root.querySelector("#drywall"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); routes.cancelAll(); },
   });
   const layers = startLayers(root.querySelector("#layers"), {
     ...editorContext,
@@ -280,15 +287,16 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   });
   const openingsRoot = root.querySelector("#openings");
   for (const event of ["pointerdown", "focusin"]) {
-    openingsRoot.addEventListener(event, () => { walls.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#walls").addEventListener(event, () => { openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#levels").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#rooms").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#stairs").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#structure").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#coupling").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#exterior").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); drywall.cancelAll(); }, true);
-    root.querySelector("#drywall").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); }, true);
+    openingsRoot.addEventListener(event, () => { walls.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#walls").addEventListener(event, () => { openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#levels").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#rooms").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#stairs").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#structure").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#coupling").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#exterior").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); drywall.cancelAll(); routes.cancelAll(); }, true);
+    root.querySelector("#routes").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);
+    root.querySelector("#drywall").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); routes.cancelAll(); }, true);
   }
 
   try {
@@ -351,7 +359,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     editActive((project) => project.rename(nameInput.value));
   });
   floors.addEventListener("change", () => {
-    walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll();
+    walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll();
     editActive((project) => project.select_floor(floors.value));
   });
   duplicateButton.addEventListener("click", () => {

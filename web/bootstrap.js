@@ -12,7 +12,7 @@ try {
   startupStatus.hidden = true;
   const projects = document.querySelector("#projects");
   projects.hidden = false;
-  void startProjects(projects, wasm.VariantProject, openVariantStorage, wasm.WallGesture);
+  void startProjects(projects, wasm.VariantProject, openVariantStorage, wasm.WallGesture, wasm.RouteDraft);
 } catch (error) {
   console.error("Náhled překladů se nepodařilo spustit.", error);
   startupStatus.textContent = "Výpočet WebAssembly se nepodařilo načíst.";

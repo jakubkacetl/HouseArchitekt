@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./ui/structure/structure.css">
   <link rel="stylesheet" href="./ui/lintels/coupling.css">
   <link rel="stylesheet" href="./ui/exterior/exterior.css">
+  <link rel="stylesheet" href="./ui/routes/routes.css">
   <link rel="stylesheet" href="./ui/drywall/drywall.css">
   <link rel="stylesheet" href="./ui/layers/layers.css">
   <script type="module" src="./bootstrap.js"></script>
@@ -92,6 +93,32 @@
           <div id="layers-switches" class="layers-switches" aria-label="Viditelnost vrstev a popisků"></div>
           <svg id="layers-plan" role="img" aria-label="Společný půdorys vrstev"></svg>
           <p id="layers-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="routes" aria-labelledby="routes-title" hidden>
+          <h2 id="routes-title">Trasy instalací</h2>
+          <p>Podlaží <select id="routes-floor" aria-label="Podlaží trasy"></select></p>
+          <div class="routes-fields">
+            <label>Trasa <select id="routes-select"></select></label>
+            <label>Systém a typ <select id="routes-kind">
+              <option value="electricity:cable">Elektro · kabel</option><option value="electricity:dataCable">Elektro · datový kabel</option><option value="electricity:ledStrip">Elektro · LED pásek</option>
+              <option value="water:cold">Voda · studená</option><option value="water:hot">Voda · teplá</option><option value="water:circulation">Voda · cirkulace</option>
+              <option value="drain:sewer">Odpadní potrubí</option><option value="gas:gasPipe">Plynové potrubí</option>
+              <option value="radiator:supply">Radiátor · přívod</option><option value="radiator:return">Radiátor · zpátečka</option>
+              <option value="underfloor:feed">Podlahové topení · přívod</option><option value="underfloor:return">Podlahové topení · zpátečka</option>
+            </select></label>
+            <label>Fáze nové trasy <select id="routes-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+          </div>
+          <p>Levý klik začne trasu a přidává body. Shift uvolní osové vedení. Pravý klik ji dokončí na posledním bodě.</p>
+          <svg id="routes-plan" role="img" aria-label="Půdorys tras; kliknutím kreslete"></svg>
+          <div class="variant-actions">
+            <button id="routes-finish" type="button" disabled>Dokončit návrh</button>
+            <button id="routes-draft-cancel" type="button" disabled>Zrušit kreslení</button>
+            <button id="routes-confirm" type="button" disabled>Potvrdit</button>
+            <button id="routes-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="routes-undo" type="button">Zpět</button>
+            <button id="routes-redo" type="button">Znovu</button>
+          </div>
+          <p id="routes-detail"></p><p id="routes-status" role="status" aria-live="polite"></p>
         </section>
         <section id="drywall" aria-labelledby="drywall-title" hidden>
           <h2 id="drywall-title">Sádrokartonové rastry</h2>

@@ -4,6 +4,7 @@ mod gestures;
 mod layers;
 mod pilot;
 mod preview;
+mod route_draft;
 mod storage;
 mod tools;
 
@@ -20,5 +21,6 @@ pub use pilot::{
 };
 
 pub use gestures::WallGesture;
+pub use route_draft::RouteDraft;
 pub use storage::projects::VariantProject;
 pub use tools::dimensions::DimensionTool;

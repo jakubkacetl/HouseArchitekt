@@ -7,6 +7,7 @@ const groups = [
   ["ceilingGrid", "Podhledy"], ["partitions", "SDK příčky"],
   ["chimneys", "Komíny"], ["fences", "Ploty"], ["gates", "Brány"],
   ["surfaces", "Venkovní plochy"], ["devices", "Uchycená zařízení"],
+  ["routes", "Trasy instalací"],
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
 
@@ -107,6 +108,10 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       }
       for (const surface of scene.exterior.surfaces) track(surface.points);
       drawExterior(svg, scene.exterior, scene.visibility, { append: true });
+    }
+    for (const route of scene.routes?.routes ?? []) {
+      track(route.points);
+      for (const segment of route.segments) line(route.points[segment.startIndex], route.points[segment.endIndex], "layers-route", `${route.system} · ${route.id}`);
     }
     for (const label of scene.exteriorLabels) {
       track([label.at]); node("text", { x: label.at.x_mm, y: label.at.y_mm, class: "layers-label" }, label.text).textContent = label.text;

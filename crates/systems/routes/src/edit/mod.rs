@@ -140,6 +140,23 @@ impl Draft {
     }
 }
 
+/// Mřížka 50 mm a osové vedení kliknutí podle `installationSnap` původního JS.
+pub fn snapped_point(previous: Option<&Point>, target: Point, free: bool) -> Point {
+    let mut result = moved(
+        &target,
+        (target.x / 0.05).round() * 0.05,
+        (target.y / 0.05).round() * 0.05,
+    );
+    if let Some(previous) = previous.filter(|_| !free) {
+        if (result.x - previous.x).abs() > (result.y - previous.y).abs() {
+            result.y = previous.y;
+        } else {
+            result.x = previous.x;
+        }
+    }
+    result
+}
+
 /// Konce jsou v tomto dílu zamčené; samostatná vazba na zařízení a plot přijde s T22.
 pub fn move_vertex(
     route: &Installation,
