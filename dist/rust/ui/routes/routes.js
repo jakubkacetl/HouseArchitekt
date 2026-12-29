@@ -6,6 +6,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
   const floor = field("floor"), select = field("select"), kind = field("kind"), phase = field("phase");
   const plan = field("plan"), status = field("status"), detail = field("detail");
   const segmentSelect = field("segment"), insertX = field("insert-x"), insertY = field("insert-y"), insert = field("insert");
+  const shiftX = field("shift-x"), shiftY = field("shift-y"), shift = field("shift");
   const nodeSelect = field("node"), moveX = field("move-x"), moveY = field("move-y"), move = field("move");
   const finish = field("finish"), draftCancel = field("draft-cancel");
   const confirm = field("confirm"), cancel = field("cancel");
@@ -44,6 +45,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
       new Option(`${part.startIndex + 1}–${part.endIndex + 1} · ${Math.round(part.lengthMm)} mm`, String(part.endIndex)))));
     segmentSelect.value = selected?.segments.some(part => String(part.endIndex) === selectedSegment) ? selectedSegment : "";
     insert.disabled = !selected || !segmentSelect.value || pending || !!draft;
+    shift.disabled = !selected || !segmentSelect.value || Number(segmentSelect.value) <= 1 || Number(segmentSelect.value) >= selected.points.length - 1 || pending || !!draft;
     nodeSelect.replaceChildren(new Option("Vyberte vnitřní uzel", ""), ...((selected?.points.slice(1, -1) ?? []).map((point, index) =>
       new Option(`${index + 2} · ${Math.round(point.x_mm)}, ${Math.round(point.y_mm)} mm`, String(index + 1)))));
     nodeSelect.value = selected?.points.some((_, index) => index > 0 && index + 1 < selected.points.length && String(index) === selectedNode) ? selectedNode : "";
@@ -160,6 +162,25 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
       active.editor.cancel_route_preview(); pending = false;
       confirm.disabled = cancel.disabled = true; draw(false);
       message(`Vložení odmítnuto: ${error.message ?? error}`, true);
+    }
+  });
+  shift.addEventListener("click", () => {
+    const active = getActive();
+    if (!active || !select.value || !segmentSelect.value || shift.disabled) return;
+    try {
+      const dx = shiftX.valueAsNumber, dy = shiftY.valueAsNumber;
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw new Error("Zadejte obě změny v mm.");
+      cancelOthers(); cancelAll();
+      if (!active.editor.begin_route_preview()) throw new Error("Náhled patří jinému nástroji.");
+      active.editor.update_route_preview(floor.value, select.value, JSON.stringify({
+        kind: "moveSegment", index: Number(segmentSelect.value), dx: dx / 1000, dy: dy / 1000,
+      }));
+      pending = true; confirm.disabled = cancel.disabled = false;
+      draw(true); message("Návrh posunu vnitřního úseku. Potvrďte nebo zrušte.");
+    } catch (error) {
+      active.editor.cancel_route_preview(); pending = false;
+      confirm.disabled = cancel.disabled = true; draw(false);
+      message(`Posun odmítnut: ${error.message ?? error}`, true);
     }
   });
   move.addEventListener("click", () => {
