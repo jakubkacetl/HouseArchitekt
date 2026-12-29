@@ -6,6 +6,10 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 je implementovaný, ale nepřijatý; další blok T17 je povolen. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T18-PARTIAL
+
+- **T18-A rozpracováno, nikoli implementováno jako celá karta.** Zdrojový checkpoint `f84eac77421c37d2183415e0cbbb53a03303bbf4`, [protokol T18](protokoly/T18.md), WASM SHA-256 `be2f69762f5fbd21dec240e847d9ad3e55d58514747ad1e65d3248df9ecff127`. Odvozené úseky a výšky trámů jsou sestavené, UI a funkční shoda **UNVERIFIED**. Výslovný Jakubův scénář `T18-BEAM-HEIGHT`: při podlaze nad místností +3100 mm, spodním stropu +3000 mm, trámu 240 mm a offsetu 0 má být horní/spodní líc +3100/+2860 mm, protože `upperFloor` odkazuje na hotovou podlahu nahoře. Toto je očekávání pro závěrečné K7/T38-A, ne provedená kontrola. K2, K7, vazby překladů, spřažení, komíny a všechny vlastní scénáře T18 zůstávají před dokončením T18-A otevřené; po integraci je plně rozepsat do `deferred_blocks` a zde. Žádný funkční PASS.
+
 ## T17-FINAL
 
 - **T17-A/B implementováno, nepřijato.** Zdrojové commity `c0b9011e01cb84e4480670e1648ccbf8e3017613` a `d6369b28bdf2c7183ab3230defa4fa6afb0c369e`, výsledný WASM SHA-256 `937e9468d1d2d0044b00d146439b61b578399a6054afc5423ef31edca9e8c64b`, [protokol T17](protokoly/T17.md). Kompilace a sestavení PASS; funkční shoda, UI, historie, 3D otvor a skutečný přenos **UNVERIFIED**. T17 je v `implemented_blocks`, nikoli v `accepted_blocks`; další krok je T18-A.

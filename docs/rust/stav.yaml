@@ -10,7 +10,7 @@ next_block: T18
 card: docs/rust/bloky/T18.yaml
 next_step: prepare
 next_task: T18-A
-next_action: T17-A/B implementováno a sestaveno v c0b9011 a d6369b2, bez akceptačních kontrol. T17-Q, K1/K2/K3/K6 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T18-A, blok T17 nepřijat.
+next_action: T18-A rozpracováno; f84eac7 ukládá doménu a čtecí rozhraní trámů včetně reference upperFloor. Doplnit komíny, skupiny překladů/spřažení, zápis přes jediný Editor, UI a výstup; teprve pak označit T18 implementovaný. Kontroly odloženy.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -159,7 +159,15 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T18
+  task: T18-A
+  base_sha: 7e389ead5d1d47f9f998f338a1028fbc0bdbd1e5
+  checkpoint_sha: f84eac77421c37d2183415e0cbbb53a03303bbf4
+  status: partial
+  protocol: docs/rust/protokoly/T18.md
+  done: Odvozené přímé a místnostní trámy, fáze, výšky upperFloor a ceiling, čtecí adaptér stejného Editoru, WASM sestavení.
+  remaining: Komíny, skupiny překladů a spřažení, úpravy/preview/Undo a UI; potom úplný záznam odložených K2/K7, vlastní přejímky a implementace T18.
 candidate:
   source_block: T36b
   code_sha: null
