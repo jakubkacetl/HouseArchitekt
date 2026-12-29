@@ -6,6 +6,11 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 je implementovaný, ale nepřijatý; další blok T17 je povolen. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T17-FINAL
+
+- **T17-A implementováno, nepřijato; T17-B je další krok.** Zdroj `c0b9011e01cb84e4480670e1648ccbf8e3017613`, WASM SHA-256 `125b4d0efa206de04c426e9ac07c5be0ab056b63d941600cbfe259c87de273c4`, [protokol T17](protokoly/T17.md). Kompilace a sestavení PASS; funkční shoda, UI, historie a skutečný přenos **UNVERIFIED**. T17 není v `accepted_blocks` ani v `implemented_blocks`.
+- **K1/K2/K3/K6 a nezávislá T17-Q UNVERIFIED.** Stabilní scénáře `T17-A-ROOM-REFERENCE` (tři plochy 19,7025 m²), `T17-A-ROOM-WALL` (lícový obrys po posunu/tloušťce, T-spoj, více místností a použití konstrukcemi/topením), `T17-A-ROOM-PHASE` (před/po, otevřený obrys) a `T17-A-ROOM-NAME` (název, preview/cancel/Undo/Redo, přepínání, v1 extra) jsou přesně popsány v protokolu. K1 včetně skutečného obousměrného JSON přenosu přiřadit T37-A, K2/K3 rovněž T37-A, K6 a geometrii T38-A. Nezávislé T17-Q spustit až po T36b-A na neměnném kandidátu. T17-B přidá schody do vyššího patra a otvor stropu; jeho scénáře do tohoto záznamu doplnit při implementaci. Jakub 29. 12. 2026 ve 12:41 CET výslovně schválil odklad všech zbývajících kontrol do závěrečné fáze. Bez skutečných důkazů nepřijímat T17, T40 ani `COMPLETE` a nevydávat.
+
 ## T16-FINAL
 
 - **T16-A · K1/K6, všechny ruční scénáře UNVERIFIED.** Implementace a sestavení `0e50b6dc6072ab534700a75deb398b87e9570a74`, WASM `3e471823cd1bed4eaad4a697c85ef1a0afd6d2bd9297425ee317e1ecfecfd4b6`; dokumentační checkpoint `6b31e4d70aa1a7f65c712245dab241e5b53fc03e`. [Protokol T16](protokoly/T16.md) zachovává všechny doklady a scénáře. Kompilace, sestavení a statický HTTP PASS, ne ruční UI.

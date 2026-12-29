@@ -9,10 +9,10 @@ phase: implementation
 next_block: T17
 card: docs/rust/bloky/T17.yaml
 next_step: prepare
-next_task: T17-A
-next_action: T16 implementováno a sestaveno, všechny zbývající kontroly odloženy do závěrečné fáze na pokyn Jakuba 29. 12. 2026 ve 12:41 CET. Zahájit T17-A při dostupné vývojové cloudové relaci a kapacitě; nečekat na prohlížeč.
+next_task: T17-B
+next_action: T17-A implementováno a integrováno v c0b9011, bez akceptačních kontrol. Následuje T17-B, schody a otvory ve stropě podle karty; T17 jako blok není přijatý ani dokončený.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16]
-implemented_tasks: []
+implemented_tasks: [T17-A]
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -98,6 +98,29 @@ deferred_blocks:
       K6: Všechny scénáře karty a protokolu včetně vrstev, přepočtu, základů, přepnutí, historie, hraničních výšek, odděleného mazání upper a ground, obnovy vazeb, srovnání původního UI a regresí.
     exception: Jakub 29. 12. 2026 12:41 CET výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu.
     resume: Závěrečná fáze na neměnném kandidátu T36b po dokončení implementací, K1/K6 a všechny vlastní scénáře.
+    required_before: [T40, COMPLETE, release]
+  - block: T17
+    task: T17-A
+    status: open
+    checkpoint_sha: c0b9011e01cb84e4480670e1648ccbf8e3017613
+    protocol: docs/rust/protokoly/T17.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t17-final"
+    implemented_tasks: [T17-A]
+    accepted_tasks: []
+    code_sha: c0b9011e01cb84e4480670e1648ccbf8e3017613
+    wasm_sha256: 125b4d0efa206de04c426e9ac07c5be0ab056b63d941600cbfe259c87de273c4
+    checks: {K1: UNVERIFIED, K2: UNVERIFIED, K3: UNVERIFIED, K6: UNVERIFIED}
+    independent_review: {id: T17-Q, status: UNVERIFIED}
+    evidence: cargo fmt/check, node syntax, Rust build a obnovitelný zdrojový commit; bez funkčního měření UI či přejímky.
+    remaining:
+      T17-A: V původním a Rust UI doložit stejné obrysy mezi líci, názvy a plochy po změně zdi a fáze, tři referenční plochy 19.7025 m2, více místností a vazbu na konstrukce a topení.
+      K1: Skutečný obousměrný export/import v1 po změně názvu a Undo bez ztráty extra polí.
+      K2_K3: Stejný Editor a historie, náhled a odmítnutí neplatných dat bez zápisu.
+      K6: Přepnutí podlaží, fáze, varianty a nástrojů při náhledu názvu; přepočet po změně tloušťky či polohy zdi.
+      T17-Q: Nezávislá kontrola K1/K2/K3/K6, půdorysu, ovládání a předání odvozeného obrysu.
+      T17-B: Implementovat schody, cíl ve vyšším patře a odpovídající otvor stropu.
+    exception: Jakub 29. 12. 2026 12:41 CET výslovně schválil závěrečné ověření po dokončení přepisu.
+    resume: Po T17-B a dalších implementacích ověřit na neměnném kandidátu T36b v T37-A a T38-A i samostatné T17-Q; bez výsledků nepřijímat.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
