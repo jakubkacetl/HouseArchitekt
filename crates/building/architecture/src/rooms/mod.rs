@@ -11,16 +11,38 @@ const JOIN_MM: f64 = 0.01;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
+    All,
     Before,
     After,
+    Existing,
+    Removed,
+    New,
 }
 
 impl Phase {
     pub fn includes(self, phase: &Field<String>) -> bool {
-        match (self, phase) {
-            (Self::Before, Field::Value(value)) if value == "new" => false,
-            (Self::After, Field::Value(value)) if value == "removed" => false,
-            _ => true,
+        let value = match phase {
+            Field::Value(value) => value.as_str(),
+            _ => "existing",
+        };
+        match self {
+            Self::All => true,
+            Self::Before => value != "new",
+            Self::After => value != "removed",
+            Self::Existing => value == "existing",
+            Self::Removed => value == "removed",
+            Self::New => value == "new",
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Before => "before",
+            Self::After => "after",
+            Self::Existing => "existing",
+            Self::Removed => "removed",
+            Self::New => "new",
         }
     }
 }

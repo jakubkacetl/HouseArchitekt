@@ -54,10 +54,7 @@ pub fn layout(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<
     Ok(Layout {
         floor_id: floor_id.into(),
         z_mm: floor.z.value(),
-        phase: match phase {
-            Phase::Before => "before",
-            Phase::After => "after",
-        },
+        phase: phase.as_str(),
         rooms,
     })
 }

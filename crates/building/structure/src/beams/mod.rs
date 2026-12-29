@@ -32,8 +32,7 @@ pub struct Layout {
 }
 
 fn visible(phase: &Field<String>, view: Phase) -> bool {
-    !matches!((view, phase), (Phase::Before, Field::Value(value)) if value == "new")
-        && !matches!((view, phase), (Phase::After, Field::Value(value)) if value == "removed")
+    view.includes(phase)
 }
 
 /// Horní líc `upperFloor` sleduje hotovou podlahu nejbližšího vyššího podlaží.

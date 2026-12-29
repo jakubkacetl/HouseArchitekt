@@ -23,24 +23,16 @@ pub enum PhaseView {
 
 impl PhaseView {
     fn includes(self, field: &Field<String>) -> bool {
-        let phase = match field {
-            Field::Value(value) => value.as_str(),
-            _ => "existing",
-        };
-        match self {
-            Self::All => true,
-            Self::Before => phase != "new",
-            Self::After => phase != "removed",
-            Self::Existing => phase == "existing",
-            Self::Removed => phase == "removed",
-            Self::New => phase == "new",
-        }
+        self.phase().includes(field)
     }
-    fn basis(self) -> Vec<Phase> {
+    fn phase(self) -> Phase {
         match self {
-            Self::All => vec![Phase::Before, Phase::After],
-            Self::Before | Self::Removed => vec![Phase::Before],
-            _ => vec![Phase::After],
+            Self::All => Phase::All,
+            Self::Before => Phase::Before,
+            Self::After => Phase::After,
+            Self::Existing => Phase::Existing,
+            Self::Removed => Phase::Removed,
+            Self::New => Phase::New,
         }
     }
 }
@@ -154,7 +146,7 @@ pub struct Lintel {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PhaseSlice<'a> {
-    /// `all` vrací dvě porovnávací vrstvy, ne jeden smíšený odvozený obrys.
+    /// Jediný společný filtr všech odběratelů místnostní geometrie.
     pub geometry_basis: &'static str,
     pub rooms: Option<rooms::Layout>,
     pub beams: Vec<structure::Beam>,
@@ -177,23 +169,15 @@ pub struct Scene<'a> {
 fn point(x: f64, y: f64) -> Point {
     Point { x_mm: x, y_mm: y }
 }
-fn phase_match(view: PhaseView, basis: Phase, field: &Field<String>) -> bool {
-    view.includes(field)
-        && match basis {
-            Phase::Before => PhaseView::Before.includes(field),
-            Phase::After => PhaseView::After.includes(field),
-        }
-}
 fn lintels(
     project: &WorkingProject,
     floor: &schema::Floor,
-    filter: PhaseView,
-    basis: Phase,
+    phase: Phase,
 ) -> (Vec<Lintel>, Vec<Label>) {
     let mut parts = Vec::new();
     let mut labels = Vec::new();
     for wall in &floor.walls {
-        if !phase_match(filter, basis, &wall.phase) {
+        if !phase.includes(&wall.phase) {
             continue;
         }
         let dx = (wall.b.x - wall.a.x) * 1000.0;
@@ -205,7 +189,7 @@ fn lintels(
         let u = (dx / length, dy / length);
         let n = (-u.1, u.0);
         for opening in &wall.openings {
-            if !phase_match(filter, basis, &opening.phase) {
+            if !phase.includes(&opening.phase) {
                 continue;
             }
             let Ok(layout) = crate::lintels::coupling(project, &floor.id, &wall.id, &opening.id)
@@ -220,7 +204,7 @@ fn lintels(
                 let Some(item) = source.iter().find(|item| item.id == part.id) else {
                     continue;
                 };
-                if !phase_match(filter, basis, &item.phase) {
+                if !phase.includes(&item.phase) {
                     continue;
                 }
                 let at = |s: f64| {
@@ -269,7 +253,7 @@ pub fn scene<'a>(
         .ok_or("Chybí podlaží.")?;
     let visibility = Visibility::from(request);
     let mut slices = Vec::new();
-    for basis in request.phase_view.basis() {
+    for basis in [request.phase_view.phase()] {
         let mut labels = Vec::new();
         let room_layout = if visibility.rooms {
             Some(rooms::layout(project, floor_id, basis)?)
@@ -293,15 +277,6 @@ pub fn scene<'a>(
         } else {
             Vec::new()
         };
-        if !matches!(
-            request.phase_view,
-            PhaseView::Before | PhaseView::After | PhaseView::All
-        ) {
-            beams.retain(|b| {
-                matches!(&floor.beams,Field::Value(items) if items.iter().any(|item|
-                    item.id == b.id && request.phase_view.includes(&item.phase)))
-            });
-        }
         if visibility.label_beams {
             for beam in &beams {
                 if let Some(at) = beam
@@ -330,13 +305,13 @@ pub fn scene<'a>(
         if let Some(view) = &mut drywall {
             view.partitions.retain(|p| {
                 visibility.partitions
-                    && floor.walls.iter().any(|w| {
-                        w.id == p.wall_id && phase_match(request.phase_view, basis, &w.phase)
-                    })
+                    && floor
+                        .walls
+                        .iter()
+                        .any(|w| w.id == p.wall_id && basis.includes(&w.phase))
             });
-            // Podhledy nemají v1 fázi; proto se čtou z téhož after obrysu i v before řezu.
-            if basis == Phase::Before && (visibility.ceiling_grid || visibility.label_ceiling_grid)
-            {
+            // Podhled v1 nemá fázi; vždy používá uložený obrys po úpravě.
+            if basis != Phase::After && (visibility.ceiling_grid || visibility.label_ceiling_grid) {
                 view.ceilings = drywall::scene(project, floor_id, Phase::After)?.ceilings;
             }
             if visibility.label_ceiling_grid {
@@ -357,7 +332,7 @@ pub fn scene<'a>(
             }
         }
         let (lintels, lintel_labels) = if visibility.lintels || visibility.label_lintels {
-            lintels(project, floor, request.phase_view, basis)
+            lintels(project, floor, basis)
         } else {
             (Vec::new(), Vec::new())
         };
@@ -365,11 +340,7 @@ pub fn scene<'a>(
             labels.extend(lintel_labels);
         }
         slices.push(PhaseSlice {
-            geometry_basis: if basis == Phase::Before {
-                "before"
-            } else {
-                "after"
-            },
+            geometry_basis: basis.as_str(),
             rooms: if visibility.rooms { room_layout } else { None },
             beams,
             drywall,
