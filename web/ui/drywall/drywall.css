@@ -1,0 +1,20 @@
+#drywall { border-top: 1px solid #c9d4db; margin-top: 1.5rem; padding-top: 1rem; }
+#drywall .drywall-fields { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
+#drywall .drywall-fields label { display: grid; gap: .15rem; }
+#drywall .drywall-fields input { inline-size: 8rem; max-inline-size: 100%; }
+#drywall-plan { display: block; inline-size: 100%; block-size: min(58vw, 430px); min-block-size: 230px;
+  border: 1px solid #9aaeb7; background: #f8faf7; margin: .8rem 0 1rem; }
+#drywall table { inline-size: 100%; border-collapse: collapse; margin: .4rem 0 1rem; }
+#drywall th, #drywall td { text-align: left; border-bottom: 1px solid #d8e0e2; padding: .25rem; }
+#drywall [data-error] { color: #9c2c22; }
+.drywall-room { fill: #ecf2f1; stroke: #a7bab6; stroke-width: 15; cursor: pointer; }
+.drywall-room:focus { stroke: #087059; stroke-width: 35; outline: none; }
+.drywall-cd-main { stroke: #176452; stroke-width: 26; pointer-events: none; }
+.drywall-cd-mount { stroke: #4b7f8e; stroke-width: 17; stroke-dasharray: 85 40; pointer-events: none; }
+.drywall-ud { stroke: #435d52; stroke-width: 30; pointer-events: none; }
+.drywall-cut { stroke: #b36d2b; stroke-width: 30; pointer-events: none; }
+.drywall-hanger { fill: #165a4d; pointer-events: none; }
+.drywall-wall { stroke: #59666f; stroke-width: 75; cursor: pointer; }
+.drywall-opening { stroke: #f8faf7; stroke-width: 88; pointer-events: none; }
+.drywall-cw { fill: #1e7b55; pointer-events: none; }
+.drywall-ua { fill: #bc6a2b; pointer-events: none; }

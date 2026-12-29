@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./ui/structure/structure.css">
   <link rel="stylesheet" href="./ui/lintels/coupling.css">
   <link rel="stylesheet" href="./ui/exterior/exterior.css">
+  <link rel="stylesheet" href="./ui/drywall/drywall.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -84,6 +85,53 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="drywall" aria-labelledby="drywall-title" hidden>
+          <h2 id="drywall-title">Sádrokartonové rastry</h2>
+          <div class="variant-actions" aria-label="Vrstvy sádrokartonu">
+            <label>Fáze zdí <select id="drywall-phase"><option value="after">Po úpravě</option><option value="before">Před úpravou</option></select></label>
+            <label><input id="drywall-show-partitions" type="checkbox" checked> Příčky</label>
+            <label><input id="drywall-show-ceilings" type="checkbox" checked> Podhledy</label>
+          </div>
+          <svg id="drywall-plan" role="img" aria-label="Půdorys rastrů příček a podhledů"></svg>
+          <h3>Rastr příčky</h3>
+          <form id="drywall-partition-form" class="drywall-fields">
+            <label>Zeď <select id="drywall-wall-select"></select></label>
+            <label>Rozteč CW (mm) <input id="drywall-spacing" type="number" min="100" max="625" step="1" required></label>
+            <label>Ostění <select id="drywall-jambs"><option value="cw">CW</option><option value="ua">UA</option></select></label>
+            <button type="submit">Náhled rastru příčky</button>
+            <button type="button" id="drywall-partition-remove">Náhled odebrání</button>
+          </form>
+          <table aria-label="SDK příčky"><thead><tr><th>Zeď</th><th>Stojiny CW/UA</th><th>Profily CW/UA/UW</th><th>Stav</th></tr></thead><tbody id="drywall-partition-rows"></tbody></table>
+          <h3>Rastr podhledu</h3>
+          <form id="drywall-ceiling-form">
+            <div class="drywall-fields">
+              <label>Operace <select id="drywall-ceiling-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Podhled <select id="drywall-ceiling-select"></select></label>
+              <label>Místnost <select id="drywall-room-select"></select></label>
+              <label>Směr nosného CD <select id="drywall-direction"><option value="x">Osa X</option><option value="y">Osa Y</option></select></label>
+              <label>Systém <select id="drywall-system"><option value="d112">D112 CD/CD</option><option value="manual">Starší ruční rastr</option></select></label>
+            </div>
+            <div id="drywall-manual-fields" class="drywall-fields" hidden>
+              <label>Montážní CD (mm) <input id="drywall-mount" type="number" min="100" max="500" step="1"></label>
+              <label>Nosný CD (mm) <input id="drywall-main" type="number" min="100" max="1000" step="1"></label>
+              <label>Závěsy (mm) <input id="drywall-hanger" type="number" min="100" max="900" step="1"></label>
+            </div>
+            <div id="drywall-d112-fields" class="drywall-fields">
+              <label>Deska 12,5 mm <select id="drywall-board"><option value="white">WHITE</option><option value="red">RED PIANO</option><option value="blue">BLUE AKUSTIK</option><option value="legacy">Starší ruční hmotnost</option></select></label>
+              <label>Vrstvy <select id="drywall-layers"><option value="1">1</option><option value="2">2</option></select></label>
+              <label id="drywall-extra-wrap">Další zatížení (kg/m²) <input id="drywall-extra-mass" type="number" min="0" max="50" step="0.1"></label>
+              <label id="drywall-mass-wrap" hidden>Starší celková hmotnost (kg/m²) <input id="drywall-mass" type="number" min="0" max="50" step="0.1"></label>
+              <label>Snížení (mm) <input id="drywall-drop" type="number" min="70" max="30000" step="1"></label>
+              <label>Rezerva desek (%) <input id="drywall-reserve" type="number" min="0" max="30" step="1"></label>
+              <label>Podklad závěsů <select id="drywall-substrate"><option value="other">Jiný / neověřený</option><option value="concrete">Ověřený beton</option></select></label>
+            </div>
+            <button type="submit" id="drywall-ceiling-submit">Náhled podhledu</button>
+            <button type="button" id="drywall-ceiling-remove">Náhled odstranění</button>
+          </form>
+          <table aria-label="SDK podhledy a výkaz"><thead><tr><th>Podhled</th><th>Plocha</th><th>CD / UD / závěsy</th><th>Desky a hmotnost</th><th>Stav</th></tr></thead><tbody id="drywall-ceiling-rows"></tbody></table>
+          <div class="variant-actions"><button type="button" id="drywall-confirm" disabled>Potvrdit</button><button type="button" id="drywall-cancel" disabled>Zrušit</button><button type="button" id="drywall-undo">Zpět</button><button type="button" id="drywall-redo">Znovu</button></div>
+          <p id="drywall-status" role="status" aria-live="polite"></p>
+        </section>
         <section id="exterior" aria-labelledby="exterior-title" hidden>
           <h2 id="exterior-title">Plot, brány a venkovní plochy</h2>
           <p>Souřadnice a rozměry zadávejte v milimetrech. Připojené konce tras se do převodu sítí nepřesouvají.</p>

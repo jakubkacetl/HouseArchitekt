@@ -41,6 +41,7 @@ pub struct Stud {
     pub low_mm: f64,
     pub top_mm: f64,
     pub kind: &'static str,
+    pub plan: Point,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -56,6 +57,8 @@ pub struct Opening {
     pub right_mm: f64,
     pub low_mm: f64,
     pub top_mm: f64,
+    pub plan_a: Point,
+    pub plan_b: Point,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -103,6 +106,7 @@ pub struct Materials {
 pub struct Ceiling<'a> {
     pub id: &'a str,
     pub grid: &'a schema::CeilingGrid,
+    pub room_index: Option<usize>,
     pub room_outline: Vec<Point>,
     pub main: Vec<Segment>,
     pub mount: Vec<Segment>,
@@ -148,13 +152,15 @@ pub fn scene<'a>(
         if !phase.includes(&wall.phase) {
             continue;
         }
+        let wall_a =
+            architecture::dimensions::faces::PlanPoint(wall.a.x * 1000.0, wall.a.y * 1000.0);
+        let wall_b =
+            architecture::dimensions::faces::PlanPoint(wall.b.x * 1000.0, wall.b.y * 1000.0);
         let mut item = Partition {
             wall_id: &wall.id,
             grid,
-            a: architecture::dimensions::faces::PlanPoint(wall.a.x * 1000.0, wall.a.y * 1000.0)
-                .into(),
-            b: architecture::dimensions::faces::PlanPoint(wall.b.x * 1000.0, wall.b.y * 1000.0)
-                .into(),
+            a: wall_a.into(),
+            b: wall_b.into(),
             length_mm: 0.0,
             height_mm: 0.0,
             studs: Vec::new(),
@@ -167,6 +173,7 @@ pub fn scene<'a>(
         };
         match partitions::layout(project, floor_id, &wall.id, phase) {
             Ok(layout) => {
+                let axis = wall_a.to(wall_b).unit();
                 item.length_mm = layout.length_mm;
                 item.height_mm = layout.height_mm;
                 item.studs = layout
@@ -180,6 +187,7 @@ pub fn scene<'a>(
                             partitions::StudKind::Cw => "cw",
                             partitions::StudKind::Ua => "ua",
                         },
+                        plan: wall_a.step(axis, s.x_mm).into(),
                     })
                     .collect();
                 item.rails = layout
@@ -199,6 +207,8 @@ pub fn scene<'a>(
                         right_mm: o.right_mm,
                         low_mm: o.low_mm,
                         top_mm: o.top_mm,
+                        plan_a: wall_a.step(axis, o.left_mm).into(),
+                        plan_b: wall_a.step(axis, o.right_mm).into(),
                     })
                     .collect();
                 item.cw_length_mm = layout.cw_length_mm;
@@ -210,12 +220,26 @@ pub fn scene<'a>(
         partitions.push(item);
     }
     let mut ceilings = Vec::new();
+    let room_outlines = project
+        .building()
+        .floors
+        .iter()
+        .find(|f| f.id == floor_id)
+        .map(|floor| architecture::rooms::derive(project, floor, Phase::After))
+        .unwrap_or_default();
     if phase == Phase::After {
         if let Field::Value(grids) = &source_floor.ceiling_grids {
             for grid in grids {
+                let anchor = architecture::dimensions::faces::PlanPoint(
+                    grid.room_anchor.x * 1000.0,
+                    grid.room_anchor.y * 1000.0,
+                );
                 let mut item = Ceiling {
                     id: &grid.id,
                     grid,
+                    room_index: room_outlines
+                        .iter()
+                        .position(|room| architecture::rooms::inside(anchor, &room.outline)),
                     room_outline: Vec::new(),
                     main: Vec::new(),
                     mount: Vec::new(),
