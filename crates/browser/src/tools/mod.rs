@@ -1,4 +1,5 @@
 pub mod dimensions;
+pub mod exterior;
 pub mod lintels;
 pub mod openings;
 pub mod rooms;

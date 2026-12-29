@@ -1,7 +1,7 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::preview;
-use crate::tools::{lintels, openings, rooms, stairs, structure, walls};
+use crate::tools::{exterior, lintels, openings, rooms, stairs, structure, walls};
 use crate::DimensionTool;
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
@@ -22,6 +22,7 @@ enum Tool {
     Rooms,
     Stairs,
     Structure,
+    Exterior,
 }
 
 #[wasm_bindgen]
@@ -593,6 +594,93 @@ impl VariantProject {
     }
     pub fn cancel_structure_preview(&mut self) -> bool {
         self.cancel_for(Tool::Structure)
+    }
+
+    pub fn exterior_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        exterior::snapshot_json(self.editor.project(), floor_id)
+    }
+
+    pub fn begin_exterior_preview(&mut self) -> bool {
+        self.begin_for(Tool::Exterior)
+    }
+
+    pub fn preview_exterior_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Exterior)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        exterior::snapshot_json(preview, floor_id)
+    }
+
+    pub fn update_fence_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+        operation: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Exterior)?;
+        let (create, input) =
+            exterior::change::<serialization::v1::schema::Fence>(operation, input_json)?;
+        match self.editor.update_preview(gesture, |source| {
+            ::exterior::fences::commands::fence(source, floor_id, id, create, input.as_ref())
+        }) {
+            Ok(true) => self.preview_exterior_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    pub fn update_gate_preview(
+        &mut self,
+        floor_id: &str,
+        fence_id: &str,
+        id: &str,
+        operation: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Exterior)?;
+        let (create, input) =
+            exterior::change::<serialization::v1::schema::Gate>(operation, input_json)?;
+        match self.editor.update_preview(gesture, |source| {
+            ::exterior::fences::commands::gate(
+                source,
+                floor_id,
+                fence_id,
+                id,
+                create,
+                input.as_ref(),
+            )
+        }) {
+            Ok(true) => self.preview_exterior_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    pub fn update_surface_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+        operation: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Exterior)?;
+        let (create, input) =
+            exterior::change::<serialization::v1::schema::Outdoor>(operation, input_json)?;
+        match self.editor.update_preview(gesture, |source| {
+            ::exterior::surfaces::commands::apply(source, floor_id, id, create, input.as_ref())
+        }) {
+            Ok(true) => self.preview_exterior_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    pub fn commit_exterior_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Exterior)
+    }
+
+    pub fn cancel_exterior_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Exterior)
     }
 
     pub fn preview_stair_layout(&self, floor_id: &str) -> Result<String, String> {

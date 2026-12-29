@@ -14,6 +14,7 @@ workspace = true
 [dependencies]
 architecture = { path = "../building/architecture" }
 editor = { path = "../project/editor" }
+exterior = { path = "../building/exterior" }
 lintels = { path = "../building/lintels" }
 structure = { path = "../building/structure" }
 primitives = { path = "../project/primitives" }
