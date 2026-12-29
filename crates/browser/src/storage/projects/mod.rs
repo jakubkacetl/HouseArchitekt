@@ -1,6 +1,6 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
-use crate::tools::{drywall, exterior, lintels, openings, rooms, stairs, structure, walls};
+use crate::tools::{drywall, exterior, lintels, openings, rooms, routes, stairs, structure, walls};
 use crate::DimensionTool;
 use crate::{layers, preview};
 use architecture::dimensions::faces::PlanPoint;
@@ -20,6 +20,7 @@ enum Tool {
     Wall,
     Levels,
     Rooms,
+    Routes,
     Stairs,
     Structure,
     Exterior,
@@ -615,6 +616,45 @@ impl VariantProject {
 
     pub fn exterior_snapshot(&self, floor_id: &str) -> Result<String, String> {
         exterior::snapshot_json(self.editor.project(), floor_id)
+    }
+
+    pub fn route_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        routes::snapshot_json(self.editor.project(), floor_id)
+    }
+
+    pub fn begin_route_preview(&mut self) -> bool {
+        self.begin_for(Tool::Routes)
+    }
+
+    pub fn preview_route_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Routes)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        routes::snapshot_json(preview, floor_id)
+    }
+
+    pub fn update_route_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Routes)?;
+        let operation = routes::operation(input_json)?;
+        match self.editor.update_preview(gesture, |source| {
+            ::routes::edit::apply(source, floor_id, id, operation)
+        }) {
+            Ok(true) => self.preview_route_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    pub fn commit_route_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Routes)
+    }
+
+    pub fn cancel_route_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Routes)
     }
 
     pub fn exterior_scene(&self, floor_id: &str) -> Result<String, String> {

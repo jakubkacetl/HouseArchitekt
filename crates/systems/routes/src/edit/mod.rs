@@ -1,7 +1,7 @@
 //! Vratné návrhy půdorysných bodů trasy nad jediným záznamem v1.
 //! Prostorový prostup a výkaz délky zůstávají v `path.rs`.
 
-use serialization::v1::schema::{Field, Installation, Point};
+use serialization::v1::schema::{self, Field, Installation, Point};
 
 const MIN_SEGMENT_M: f64 = 0.01999;
 const MAX_POINTS: usize = 40;
@@ -16,6 +16,14 @@ pub enum Error {
     EndpointLocked,
     InvalidIndex,
     NoChange,
+}
+
+pub enum Operation {
+    Create(Installation),
+    MoveVertex { index: usize, target: Point },
+    InsertVertex { index: usize, at: Point },
+    MoveSegment { index: usize, dx: f64, dy: f64 },
+    MoveEndpoint { index: usize, target: Point },
 }
 
 fn distance(a: &Point, b: &Point) -> f64 {
@@ -257,4 +265,141 @@ pub fn move_segment(
         next[at] = moved(joint, x, y);
     }
     proposed(route, next)
+}
+
+/// Volný koncový uzel sleduje navazující lom podle `routeWithMovedEndpoint`.
+/// Propojený konec a konce na zařízení zůstávají zamčené do společné změny T22.
+pub fn move_endpoint(
+    route: &Installation,
+    index: usize,
+    target: Point,
+) -> Result<Installation, Error> {
+    let current = points(route)?;
+    if index != 0 && index + 1 != current.len() {
+        return Err(Error::InvalidIndex);
+    }
+    if index == 0 && matches!(&route.start_link, Field::Value(_))
+        || index + 1 == current.len() && matches!(&route.end_link, Field::Value(_))
+    {
+        return Err(Error::EndpointLocked);
+    }
+    let step: isize = if index == 0 { 1 } else { -1 };
+    let bend = (index as isize + step) as usize;
+    let mut next = current.to_vec();
+    next[index] = moved(&current[index], target.x, target.y);
+    if let Ok(other) = usize::try_from(index as isize + 2 * step) {
+        if other < current.len() {
+            let (ux, uy) = direction(&current[index], &current[bend])?;
+            let (vx, vy) = direction(&current[bend], &current[other])?;
+            if let Some((x, y)) = intersection(&next[index], ux, uy, &current[bend], vx, vy) {
+                next[bend] = moved(&current[bend], x, y);
+            }
+        }
+    }
+    proposed(route, next)
+}
+
+/// Editor volá tento příkaz nad jediným kandidátem; jeho `mapping::edit`
+/// následně ověří celý v1 projekt a atomicky odmítne neplatnou změnu.
+pub fn apply(
+    source: &mut schema::Project,
+    floor_id: &str,
+    id: &str,
+    operation: Operation,
+) -> Result<(), String> {
+    if let Operation::MoveEndpoint { index, .. } = &operation {
+        let route = source
+            .floors
+            .iter()
+            .find(|floor| floor.id == floor_id)
+            .and_then(|floor| match &floor.installations {
+                Field::Value(items) => items.iter().find(|item| item.id == id),
+                _ => None,
+            })
+            .ok_or("Trasa už neexistuje.")?;
+        let current = points(route).map_err(|error| format!("Neplatná trasa: {error:?}"))?;
+        let end = if *index == 0 {
+            "start"
+        } else if *index + 1 == current.len() {
+            "end"
+        } else {
+            return Err("Chybný koncový uzel.".into());
+        };
+        if source
+            .floors
+            .iter()
+            .any(|floor| match &floor.installations {
+                Field::Value(items) => items.iter().any(|item| {
+                    [&item.start_link, &item.end_link].into_iter().any(|link| {
+                    matches!(link, Field::Value(link) if link.id == id && link.end == end)
+                })
+                }),
+                _ => false,
+            })
+        {
+            return Err("Konec s příchozím propojením vyžaduje společný přesun.".into());
+        }
+    }
+    let floor = source
+        .floors
+        .iter_mut()
+        .find(|floor| floor.id == floor_id)
+        .ok_or("Chybí podlaží.")?;
+    if !matches!(floor.installations, Field::Value(_)) {
+        floor.installations = Field::Value(Vec::new());
+    }
+    let Field::Value(items) = &mut floor.installations else {
+        unreachable!()
+    };
+    let operation = match operation {
+        Operation::Create(seed) => {
+            if id.is_empty()
+                || seed.id != id
+                || items.iter().any(|item| item.id == id)
+                || items.len() >= 500
+            {
+                return Err("Trasa už existuje nebo chybí její ID / kapacita podlaží.".into());
+            }
+            let Field::Value(initial) = &seed.points else {
+                return Err("Chybí body trasy.".into());
+            };
+            let draft = Draft {
+                points: initial.clone(),
+            };
+            items.push(
+                draft
+                    .finish(&seed)
+                    .map_err(|error| format!("Neplatná trasa: {error:?}"))?,
+            );
+            return Ok(());
+        }
+        other => other,
+    };
+    let position = items
+        .iter()
+        .position(|item| item.id == id)
+        .ok_or("Trasa už neexistuje.")?;
+    if let Operation::MoveEndpoint { index, .. } = &operation {
+        let route = &items[position];
+        let current = points(route).map_err(|error| format!("Neplatná trasa: {error:?}"))?;
+        let endpoint = current.get(*index).ok_or("Chybí koncový bod.")?;
+        if items.iter().any(|other| {
+            other.id != id
+                && other.system == route.system
+                && matches!(&other.p, Field::Value(p) if distance(p, endpoint) < 1e-7)
+        }) {
+            return Err("Konec připojený k zařízení vyžaduje společný přesun.".into());
+        }
+    }
+    let item = &mut items[position];
+    let proposal = match operation {
+        Operation::MoveVertex { index, target } => move_vertex(item, index, target),
+        Operation::InsertVertex { index, at } => insert_vertex(item, index, at),
+        Operation::MoveSegment { index, dx, dy } => move_segment(item, index, dx, dy),
+        Operation::MoveEndpoint { index, target } => move_endpoint(item, index, target),
+        Operation::Create(_) => unreachable!(),
+    }
+    .map_err(|error| format!("Návrh trasy odmítnut: {error:?}"))?;
+    *item = proposal;
+    Ok(())
 }

@@ -4,6 +4,7 @@ pub mod exterior;
 pub mod lintels;
 pub mod openings;
 pub mod rooms;
+pub mod routes;
 pub mod stairs;
 pub mod structure;
 pub mod walls;
