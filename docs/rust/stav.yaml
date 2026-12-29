@@ -3,12 +3,12 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T19
 card: docs/rust/bloky/T19.yaml
-next_step: implement
+next_step: work
 next_task: T19-A
 next_action: T19-A rozpracováno; 195841e ukládá čistý návrh plotu a odmítnutí připojené trasy, 88992ba čtecí styly trávníku, cesty a chodníku. Dále bezpečné příkazy v jednom Editoru, pohled a UI; K7 a vlastní scénáře UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18]
@@ -169,7 +169,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: null
+  pause_reason: Kapacita pětihodinového okna nepokrývá bezpečně další integrování příkazů a předání; obnovit po zvýšení dostupné kapacity. Kontroly nejsou překážkou.
 baseline:
   block: T01
   source: archived_js_measurements
