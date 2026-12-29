@@ -1,4 +1,5 @@
 //! JSON hranice pro editační návrhy tras v jediném Editoru.
+use architecture::rooms::Phase;
 use routes::edit::Operation;
 use serde::Deserialize;
 use serialization::v1::{
@@ -41,4 +42,9 @@ pub fn snapshot_json(project: &WorkingProject, floor_id: &str) -> Result<String,
         _ => Vec::new(),
     };
     serde_json::to_string(&routes).map_err(|error| error.to_string())
+}
+
+pub fn scene_json(project: &WorkingProject, floor_id: &str) -> Result<String, String> {
+    serde_json::to_string(&views::routes::scene(project, floor_id, Phase::All)?)
+        .map_err(|error| error.to_string())
 }

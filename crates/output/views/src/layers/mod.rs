@@ -7,7 +7,7 @@ use serialization::v1::{
     schema::{self, Field},
 };
 
-use crate::{drywall, exterior, rooms, structure};
+use crate::{drywall, exterior, rooms, routes, structure};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -56,6 +56,7 @@ pub struct Request {
     pub gates: Option<bool>,
     pub surfaces: Option<bool>,
     pub devices: Option<bool>,
+    pub routes: Option<bool>,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: Option<bool>,
     #[serde(rename = "labels.beams")]
@@ -83,6 +84,7 @@ pub struct Visibility {
     pub gates: bool,
     pub surfaces: bool,
     pub devices: bool,
+    pub routes: bool,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: bool,
     #[serde(rename = "labels.beams")]
@@ -112,6 +114,7 @@ impl From<&Request> for Visibility {
             gates: exterior && r.gates.unwrap_or(true),
             surfaces: exterior && r.surfaces.unwrap_or(true),
             devices: exterior && r.devices.unwrap_or(true),
+            routes: r.routes.unwrap_or(true),
             label_rooms: r.label_rooms.unwrap_or(true),
             label_beams: beam && r.label_beams.unwrap_or(true),
             label_lintels: lintel && r.label_lintels.unwrap_or(true),
@@ -168,6 +171,7 @@ pub struct Scene<'a> {
     pub slices: Vec<PhaseSlice<'a>>,
     pub chimneys: Option<structure::ChimneyScene>,
     pub exterior: Option<exterior::Scene>,
+    pub routes: Option<routes::Scene>,
     pub exterior_labels: Vec<Label>,
 }
 
@@ -629,6 +633,15 @@ pub fn scene<'a>(
             }
         }
     }
+    let route_scene = if visibility.routes {
+        Some(routes::scene(
+            project,
+            floor_id,
+            request.phase_view.phase(),
+        )?)
+    } else {
+        None
+    };
     Ok(Scene {
         floor_id,
         phase_view: request.phase_view,
@@ -636,6 +649,7 @@ pub fn scene<'a>(
         slices,
         chimneys,
         exterior,
+        routes: route_scene,
         exterior_labels,
     })
 }

@@ -3,4 +3,4 @@
 pub mod edit;
 mod path;
 
-pub use path::{floor_link, path_length, Point3};
+pub use path::{floor_link, path_length, route_path, Point3};

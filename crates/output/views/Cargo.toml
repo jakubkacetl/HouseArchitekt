@@ -14,4 +14,5 @@ exterior = { path = "../../building/exterior" }
 serialization = { path = "../../project/serialization" }
 structure = { path = "../../building/structure" }
 lintels = { path = "../../building/lintels" }
+routes = { path = "../../systems/routes" }
 serde = { version = "1", features = ["derive"] }
