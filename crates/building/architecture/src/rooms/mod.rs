@@ -16,7 +16,7 @@ pub enum Phase {
 }
 
 impl Phase {
-    fn includes(self, phase: &Field<String>) -> bool {
+    pub fn includes(self, phase: &Field<String>) -> bool {
         match (self, phase) {
             (Self::Before, Field::Value(value)) if value == "new" => false,
             (Self::After, Field::Value(value)) if value == "removed" => false,
