@@ -281,6 +281,76 @@ fn outdoor_label_anchor(surface: &exterior::Surface) -> Option<Point> {
         largest.iter().map(|&i| points[i].y_mm).sum::<f64>() / count,
     ))
 }
+
+fn lintel_summary(
+    opening: &schema::Opening,
+    entries: &[(&schema::Lintel, f64, Option<u32>)],
+) -> String {
+    let mut quantities: Vec<(String, usize)> = Vec::new();
+    let mut groups = Vec::new();
+    let mut unconnected = 0;
+    for &(item, length_mm, group) in entries {
+        let title = if item.material == "steel" {
+            match &item.profile {
+                Field::Value(profile) => profile.as_str(),
+                _ => "",
+            }
+        } else {
+            "Betonový překlad"
+        };
+        let description = format!(
+            "{} · {} × {} × {} mm",
+            title,
+            length_mm.round() as i64,
+            (item.width * 1000.0).round() as i64,
+            (item.height * 1000.0).round() as i64
+        );
+        if let Some((_, count)) = quantities.iter_mut().find(|(key, _)| key == &description) {
+            *count += 1;
+        } else {
+            quantities.push((description, 1));
+        }
+        match group {
+            Some(0) => unconnected += 1,
+            Some(group) => groups.push(group),
+            None => {}
+        }
+    }
+    let mut lines = vec![quantities
+        .into_iter()
+        .map(|(description, count)| {
+            if count > 1 {
+                format!("{count}× {description}")
+            } else {
+                description
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" / ")];
+    groups.sort_unstable();
+    groups.dedup();
+    for group in groups {
+        let key = group.to_string();
+        let mut parts = vec![format!("Spřažení S{group}")];
+        if let Field::Value(counts) = &opening.lintel_rod_counts {
+            if let Some(count) = counts.get(&key) {
+                if *count != 0 {
+                    parts.push(format!("{count}× závitová tyč"));
+                }
+            }
+        }
+        if let Field::Value(notes) = &opening.lintel_coupling_notes {
+            if let Some(note) = notes.get(&key).filter(|note| !note.is_empty()) {
+                parts.push(note.clone());
+            }
+        }
+        lines.push(parts.join(" · "));
+    }
+    if unconnected > 0 {
+        lines.push(format!("Nespřažené: {unconnected}"));
+    }
+    lines.join(" · ")
+}
 fn lintels(
     project: &WorkingProject,
     floor: &schema::Floor,
@@ -313,7 +383,7 @@ fn lintels(
                 _ => continue,
             };
             let mut centers = Vec::new();
-            let mut visible_ids = Vec::new();
+            let mut visible_entries = Vec::new();
             for part in layout.parts {
                 let Some(item) = source.iter().find(|item| item.id == part.id) else {
                     continue;
@@ -333,7 +403,7 @@ fn lintels(
                     item,
                     point((a.x_mm + b.x_mm) / 2.0, (a.y_mm + b.y_mm) / 2.0),
                 ));
-                visible_ids.push(item.id.as_str());
+                visible_entries.push((item, part.end_mm - part.start_mm, part.coupling));
                 parts.push(Lintel {
                     id: item.id.clone(),
                     wall_id: wall.id.clone(),
@@ -386,7 +456,7 @@ fn lintels(
                 labels.push(Label {
                     category: "lintels",
                     id: opening.id.clone(),
-                    text: visible_ids.join(" / "),
+                    text: lintel_summary(opening, &visible_entries),
                     at,
                 });
             }
