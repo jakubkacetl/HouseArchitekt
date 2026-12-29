@@ -8,9 +8,9 @@ verification_mode: final_only
 phase: implementation
 next_block: T19
 card: docs/rust/bloky/T19.yaml
-next_step: prepare
+next_step: implement
 next_task: T19-A
-next_action: Připravit T19-A podle karty (plot, brány, cesty a vazba zařízení); T18 implementovaný, ale K2/K7 a všechny vlastní scénáře zůstávají UNVERIFIED do závěrečné fáze. T19 dosud nezahájen.
+next_action: T19-A rozpracováno; 195841e ukládá čistý návrh posunu plotu/brány a zařízení s odmítnutím připojené trasy. Dále příkazy v jednom Editoru, pohled/UI, chodník a cesta; K7 a vlastní scénáře UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -186,7 +186,15 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T19
+  task: T19-A
+  base_sha: 506df4d37a11fecd4af7a0ea60a2e64ddabd08ba
+  checkpoint_sha: 195841e8b29072034c5ab710e21fd0cffbf4dad8
+  status: partial
+  protocol: docs/rust/protokoly/T19.md
+  done: Samostatný balíček exterior a čistý návrh přesunu plotu, bran a uchycených zařízení; odmítnutí návrhu při konci připojené trasy. Cargo fmt/check PASS pouze technicky.
+  remaining: Příkazy add/edit/remove plotu a brány, Editor preview/commit/cancel/Undo, veřejný pohled, UI, cesty a chodník s vlastními vzory, úplný registr odložených K7 a všech scénářů. Funkční chování UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
