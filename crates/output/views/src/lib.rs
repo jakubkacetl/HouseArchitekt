@@ -2,6 +2,7 @@
 pub mod dimensions;
 pub mod drywall;
 pub mod exterior;
+pub mod layers;
 pub mod lintels;
 pub mod openings;
 pub mod rooms;

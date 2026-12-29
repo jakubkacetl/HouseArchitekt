@@ -1,0 +1,433 @@
+//! Jedna čtecí volba vrstev a fází nad existujícími T17–T20 pohledy.
+//! Volba se neukládá do projektu ani historie Editoru.
+use architecture::rooms::Phase;
+use serde::{Deserialize, Serialize};
+use serialization::v1::{
+    decode::WorkingProject,
+    schema::{self, Field},
+};
+
+use crate::{drywall, exterior, rooms, structure};
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum PhaseView {
+    #[default]
+    All,
+    Before,
+    After,
+    Existing,
+    Removed,
+    New,
+}
+
+impl PhaseView {
+    fn includes(self, field: &Field<String>) -> bool {
+        let phase = match field {
+            Field::Value(value) => value.as_str(),
+            _ => "existing",
+        };
+        match self {
+            Self::All => true,
+            Self::Before => phase != "new",
+            Self::After => phase != "removed",
+            Self::Existing => phase == "existing",
+            Self::Removed => phase == "removed",
+            Self::New => phase == "new",
+        }
+    }
+    fn basis(self) -> Vec<Phase> {
+        match self {
+            Self::All => vec![Phase::Before, Phase::After],
+            Self::Before | Self::Removed => vec![Phase::Before],
+            _ => vec![Phase::After],
+        }
+    }
+}
+
+/// Původní klíče `beams`, `lintels`, `ceilingGrid`, `exterior`, `labels.*`
+/// se čtou beze změny; `partitions`, `rooms`, `chimneys` a dílčí exteriér je rozšíření.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Request {
+    #[serde(default, rename = "phaseView")]
+    pub phase_view: PhaseView,
+    pub structure: Option<bool>,
+    pub beams: Option<bool>,
+    pub lintels: Option<bool>,
+    pub ceiling_grid: Option<bool>,
+    pub exterior: Option<bool>,
+    pub partitions: Option<bool>,
+    pub rooms: Option<bool>,
+    pub chimneys: Option<bool>,
+    pub fences: Option<bool>,
+    pub surfaces: Option<bool>,
+    pub devices: Option<bool>,
+    #[serde(rename = "labels.rooms")]
+    pub label_rooms: Option<bool>,
+    #[serde(rename = "labels.beams")]
+    pub label_beams: Option<bool>,
+    #[serde(rename = "labels.lintels")]
+    pub label_lintels: Option<bool>,
+    #[serde(rename = "labels.ceilingGrid")]
+    pub label_ceiling_grid: Option<bool>,
+    #[serde(rename = "labels.outdoor")]
+    pub label_outdoor: Option<bool>,
+}
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Visibility {
+    pub rooms: bool,
+    pub beams: bool,
+    pub lintels: bool,
+    pub ceiling_grid: bool,
+    pub partitions: bool,
+    pub chimneys: bool,
+    pub exterior: bool,
+    pub fences: bool,
+    pub surfaces: bool,
+    pub devices: bool,
+    #[serde(rename = "labels.rooms")]
+    pub label_rooms: bool,
+    #[serde(rename = "labels.beams")]
+    pub label_beams: bool,
+    #[serde(rename = "labels.lintels")]
+    pub label_lintels: bool,
+    #[serde(rename = "labels.ceilingGrid")]
+    pub label_ceiling_grid: bool,
+    #[serde(rename = "labels.outdoor")]
+    pub label_outdoor: bool,
+}
+impl From<&Request> for Visibility {
+    fn from(r: &Request) -> Self {
+        let beam = r.beams.or(r.structure).unwrap_or(true);
+        let lintel = r.lintels.or(r.structure).unwrap_or(true);
+        let ceiling = r.ceiling_grid.or(r.structure).unwrap_or(true);
+        let exterior = r.exterior.unwrap_or(true);
+        Self {
+            rooms: r.rooms.unwrap_or(true),
+            beams: beam,
+            lintels: lintel,
+            ceiling_grid: ceiling,
+            partitions: r.partitions.unwrap_or(true),
+            chimneys: r.chimneys.unwrap_or(true),
+            exterior,
+            fences: exterior && r.fences.unwrap_or(true),
+            surfaces: exterior && r.surfaces.unwrap_or(true),
+            devices: exterior && r.devices.unwrap_or(true),
+            label_rooms: r.label_rooms.unwrap_or(true),
+            label_beams: beam && r.label_beams.unwrap_or(true),
+            label_lintels: lintel && r.label_lintels.unwrap_or(true),
+            label_ceiling_grid: ceiling && r.label_ceiling_grid.unwrap_or(true),
+            label_outdoor: exterior
+                && r.surfaces.unwrap_or(true)
+                && r.label_outdoor.unwrap_or(true),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Point {
+    pub x_mm: f64,
+    pub y_mm: f64,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Label {
+    pub category: &'static str,
+    pub id: String,
+    pub text: String,
+    pub at: Point,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Lintel {
+    pub id: String,
+    pub wall_id: String,
+    pub opening_id: String,
+    pub a: Point,
+    pub b: Point,
+    pub width_mm: f64,
+    pub group: Option<u32>,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhaseSlice<'a> {
+    /// `all` vrací dvě porovnávací vrstvy, ne jeden smíšený odvozený obrys.
+    pub geometry_basis: &'static str,
+    pub rooms: Option<rooms::Layout>,
+    pub beams: Vec<structure::Beam>,
+    pub drywall: Option<drywall::Scene<'a>>,
+    pub lintels: Vec<Lintel>,
+    pub labels: Vec<Label>,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Scene<'a> {
+    pub floor_id: &'a str,
+    pub phase_view: PhaseView,
+    pub visibility: Visibility,
+    pub slices: Vec<PhaseSlice<'a>>,
+    pub chimneys: Option<structure::ChimneyScene>,
+    pub exterior: Option<exterior::Scene>,
+    pub exterior_labels: Vec<Label>,
+}
+
+fn point(x: f64, y: f64) -> Point {
+    Point { x_mm: x, y_mm: y }
+}
+fn phase_match(view: PhaseView, basis: Phase, field: &Field<String>) -> bool {
+    view.includes(field)
+        && match basis {
+            Phase::Before => PhaseView::Before.includes(field),
+            Phase::After => PhaseView::After.includes(field),
+        }
+}
+fn lintels(
+    project: &WorkingProject,
+    floor: &schema::Floor,
+    filter: PhaseView,
+    basis: Phase,
+) -> (Vec<Lintel>, Vec<Label>) {
+    let mut parts = Vec::new();
+    let mut labels = Vec::new();
+    for wall in &floor.walls {
+        if !phase_match(filter, basis, &wall.phase) {
+            continue;
+        }
+        let dx = (wall.b.x - wall.a.x) * 1000.0;
+        let dy = (wall.b.y - wall.a.y) * 1000.0;
+        let length = dx.hypot(dy);
+        if length <= 0.0 {
+            continue;
+        }
+        let u = (dx / length, dy / length);
+        let n = (-u.1, u.0);
+        for opening in &wall.openings {
+            if !phase_match(filter, basis, &opening.phase) {
+                continue;
+            }
+            let Ok(layout) = crate::lintels::coupling(project, &floor.id, &wall.id, &opening.id)
+            else {
+                continue;
+            };
+            let source = match &opening.lintels {
+                Field::Value(items) => items,
+                _ => continue,
+            };
+            for part in layout.parts {
+                let Some(item) = source.iter().find(|item| item.id == part.id) else {
+                    continue;
+                };
+                if !phase_match(filter, basis, &item.phase) {
+                    continue;
+                }
+                let at = |s: f64| {
+                    point(
+                        wall.a.x * 1000.0 + u.0 * s + n.0 * part.transverse_mm,
+                        wall.a.y * 1000.0 + u.1 * s + n.1 * part.transverse_mm,
+                    )
+                };
+                let a = at(part.start_mm);
+                let b = at(part.end_mm);
+                if !matches!(&opening.lintel_label_hidden, Field::Value(true))
+                    && !matches!(&item.label_hidden, Field::Value(true))
+                {
+                    labels.push(Label {
+                        category: "lintels",
+                        id: item.id.clone(),
+                        text: item.id.clone(),
+                        at: point((a.x_mm + b.x_mm) / 2.0, (a.y_mm + b.y_mm) / 2.0),
+                    });
+                }
+                parts.push(Lintel {
+                    id: item.id.clone(),
+                    wall_id: wall.id.clone(),
+                    opening_id: opening.id.clone(),
+                    a,
+                    b,
+                    width_mm: part.width_mm,
+                    group: part.coupling,
+                });
+            }
+        }
+    }
+    (parts, labels)
+}
+
+pub fn scene<'a>(
+    project: &'a WorkingProject,
+    floor_id: &'a str,
+    request: &Request,
+) -> Result<Scene<'a>, String> {
+    let floor = project
+        .source()
+        .floors
+        .iter()
+        .find(|f| f.id == floor_id)
+        .ok_or("Chybí podlaží.")?;
+    let visibility = Visibility::from(request);
+    let mut slices = Vec::new();
+    for basis in request.phase_view.basis() {
+        let mut labels = Vec::new();
+        let room_layout = if visibility.rooms {
+            Some(rooms::layout(project, floor_id, basis)?)
+        } else {
+            None
+        };
+        if visibility.label_rooms {
+            if let Field::Value(items) = &floor.room_labels {
+                for item in items {
+                    labels.push(Label {
+                        category: "rooms",
+                        id: item.id.clone(),
+                        text: item.name.clone(),
+                        at: point(item.p.x * 1000.0, item.p.y * 1000.0),
+                    });
+                }
+            }
+        }
+        let mut beams = if visibility.beams || visibility.label_beams {
+            structure::beams(project, floor_id, basis)?
+        } else {
+            Vec::new()
+        };
+        if !matches!(
+            request.phase_view,
+            PhaseView::Before | PhaseView::After | PhaseView::All
+        ) {
+            beams.retain(|b| {
+                matches!(&floor.beams,Field::Value(items) if items.iter().any(|item|
+                    item.id == b.id && request.phase_view.includes(&item.phase)))
+            });
+        }
+        if visibility.label_beams {
+            for beam in &beams {
+                if let Some(at) = beam
+                    .room_anchor
+                    .as_ref()
+                    .or_else(|| beam.segments.first().map(|s| &s.a))
+                {
+                    labels.push(Label {
+                        category: "beams",
+                        id: beam.id.clone(),
+                        text: beam.id.clone(),
+                        at: point(at.x_mm, at.y_mm),
+                    });
+                }
+            }
+        }
+        if !visibility.beams {
+            beams.clear();
+        }
+        let mut drywall =
+            if visibility.partitions || visibility.ceiling_grid || visibility.label_ceiling_grid {
+                Some(drywall::scene(project, floor_id, basis)?)
+            } else {
+                None
+            };
+        if let Some(view) = &mut drywall {
+            view.partitions.retain(|p| {
+                visibility.partitions
+                    && floor.walls.iter().any(|w| {
+                        w.id == p.wall_id && phase_match(request.phase_view, basis, &w.phase)
+                    })
+            });
+            // Podhledy nemají v1 fázi; proto se čtou z téhož after obrysu i v before řezu.
+            if basis == Phase::Before && (visibility.ceiling_grid || visibility.label_ceiling_grid)
+            {
+                view.ceilings = drywall::scene(project, floor_id, Phase::After)?.ceilings;
+            }
+            if visibility.label_ceiling_grid {
+                for ceiling in &view.ceilings {
+                    labels.push(Label {
+                        category: "ceilingGrid",
+                        id: ceiling.id.into(),
+                        text: ceiling.id.into(),
+                        at: point(
+                            ceiling.grid.room_anchor.x * 1000.0,
+                            ceiling.grid.room_anchor.y * 1000.0,
+                        ),
+                    });
+                }
+            }
+            if !visibility.ceiling_grid {
+                view.ceilings.clear();
+            }
+        }
+        let (lintels, lintel_labels) = if visibility.lintels || visibility.label_lintels {
+            lintels(project, floor, request.phase_view, basis)
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        if visibility.label_lintels {
+            labels.extend(lintel_labels);
+        }
+        slices.push(PhaseSlice {
+            geometry_basis: if basis == Phase::Before {
+                "before"
+            } else {
+                "after"
+            },
+            rooms: if visibility.rooms { room_layout } else { None },
+            beams,
+            drywall,
+            lintels: if visibility.lintels {
+                lintels
+            } else {
+                Vec::new()
+            },
+            labels,
+        });
+    }
+    let chimneys = if visibility.chimneys {
+        Some(structure::chimneys(project, floor_id)?)
+    } else {
+        None
+    };
+    let mut exterior = if visibility.exterior {
+        Some(exterior::scene(project, floor_id)?)
+    } else {
+        None
+    };
+    let mut exterior_labels = Vec::new();
+    if let Some(view) = &mut exterior {
+        if visibility.label_outdoor {
+            for surface in &view.surfaces {
+                if let Some(at) = surface.points.first() {
+                    exterior_labels.push(Label {
+                        category: "outdoor",
+                        id: surface.id.clone(),
+                        text: surface.label.into(),
+                        at: point(at.x_mm, at.y_mm),
+                    });
+                }
+            }
+        }
+        if !visibility.surfaces {
+            view.surfaces.clear();
+            exterior_labels.clear();
+        }
+        if !visibility.fences {
+            view.fences.clear();
+        } else {
+            for fence in &mut view.fences {
+                fence.devices.retain(|device| {
+                    visibility.devices
+                        && matches!(&floor.installations,Field::Value(items) if items.iter().any(|item|
+                            item.id == device.id && request.phase_view.includes(&item.phase)))
+                });
+            }
+        }
+    }
+    Ok(Scene {
+        floor_id,
+        phase_view: request.phase_view,
+        visibility,
+        slices,
+        chimneys,
+        exterior,
+        exterior_labels,
+    })
+}

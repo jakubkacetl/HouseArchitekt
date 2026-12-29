@@ -1,8 +1,8 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
-use crate::preview;
 use crate::tools::{drywall, exterior, lintels, openings, rooms, stairs, structure, walls};
 use crate::DimensionTool;
+use crate::{layers, preview};
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
 use editor::{Commit, Editor, Gesture};
@@ -102,6 +102,22 @@ impl VariantProject {
                 pointer_owner: None,
             })
             .map_err(|error| error.to_string())
+    }
+
+    /// Volba vrstev je parametr čtení; nemění v1 projekt ani počty Undo/Redo.
+    pub fn layers_scene(&self, floor_id: &str, options_json: &str) -> Result<String, String> {
+        layers::scene_json(self.editor.project(), floor_id, options_json)
+    }
+
+    /// Čte vlastníka právě platného náhledu bez založení dalšího Editoru.
+    pub fn preview_layers_scene(
+        &self,
+        floor_id: &str,
+        options_json: &str,
+    ) -> Result<String, String> {
+        let (_, gesture) = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        layers::scene_json(preview, floor_id, options_json)
     }
 
     pub fn rename(&mut self, name: &str) -> Result<(), String> {
