@@ -242,11 +242,11 @@ work_in_progress:
   block: T21
   task: T21-A
   base_sha: d4b79f34a352be3992655913090255a3a590251a
-  checkpoint_sha: 6296e724a2ccc50d162eca6de3ebf0de109826c9
+  checkpoint_sha: 9ef105e65f47104749311dd653a62d709a4ae425
   status: partial
   protocol: docs/rust/protokoly/T21.md
-  done: Čtecí volba původních klíčů vrstev a šesti fází, společný přesný obrys all/existing/new/removed pro místnosti a místnostní trámy, pohled T17–T20 z jediného WorkingProject a potvrzené/náhledové revize Editoru. Cargo fmt/check PASS pouze technicky.
-  remaining: Webové společné vrstvy/fáze/popisky pro půdorys a náhled, přesné polohy vybraných popisků, build dist/rust, deferred registr K7/vlastních scénářů/T21-Q. Funkční shoda UNVERIFIED.
+  done: Čtecí volba původních klíčů vrstev a šesti fází, společný přesný obrys all/existing/new/removed pro místnosti a místnostní trámy, pohled T17–T20 z jediného WorkingProject a potvrzené/náhledové revize Editoru, odvozená společná kotva a uložený posun popisku překladů. Cargo fmt/check PASS pouze technicky.
+  remaining: Kotvy popisků venkovních ploch a původní souhrnný text překladů, webové společné vrstvy/fáze/popisky pro půdorys a náhled, build dist/rust, deferred registr K7/vlastních scénářů/T21-Q. Funkční shoda UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
