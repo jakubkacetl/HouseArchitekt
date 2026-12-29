@@ -5,9 +5,10 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
   const field = name => root.querySelector(`#routes-${name}`);
   const floor = field("floor"), select = field("select"), kind = field("kind"), phase = field("phase");
   const plan = field("plan"), status = field("status"), detail = field("detail");
+  const segmentSelect = field("segment"), insertX = field("insert-x"), insertY = field("insert-y"), insert = field("insert");
   const finish = field("finish"), draftCancel = field("draft-cancel");
   const confirm = field("confirm"), cancel = field("cancel");
-  let draft = null, pending = false;
+  let draft = null, pending = false, selectedSegment = "";
 
   function message(text, error = false) {
     status.textContent = text;
@@ -37,14 +38,30 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
   function draw(preview = pending) {
     const value = scene(preview); plan.replaceChildren();
     const all = [];
+    const selected = value.routes.find(route => route.id === select.value);
+    segmentSelect.replaceChildren(new Option("Vyberte úsek", ""), ...((selected?.segments ?? []).map(part =>
+      new Option(`${part.startIndex + 1}–${part.endIndex + 1} · ${Math.round(part.lengthMm)} mm`, String(part.endIndex)))));
+    segmentSelect.value = selected?.segments.some(part => String(part.endIndex) === selectedSegment) ? selectedSegment : "";
+    insert.disabled = !selected || !segmentSelect.value || pending || !!draft;
     for (const route of value.routes) {
       all.push(...route.points);
-      const polyline = node("polyline", {
-        points: route.points.map(point => `${point.x_mm},${point.y_mm}`).join(" "),
-        class: "routes-line", "aria-selected": String(route.id === select.value),
-      });
-      const caption = node("title", {}, polyline); caption.textContent = `${route.system} · ${route.id}`;
-      polyline.addEventListener("click", event => { event.stopPropagation(); cancelAll(); select.value = route.id; draw(false); });
+      for (const part of route.segments) {
+        const a = route.points[part.startIndex], b = route.points[part.endIndex];
+        const line = node("line", { x1: a.x_mm, y1: a.y_mm, x2: b.x_mm, y2: b.y_mm,
+          class: "routes-line", "aria-selected": String(route.id === select.value),
+          ...(route.id === select.value && String(part.endIndex) === selectedSegment ? { "data-segment-selected": "" } : {}) });
+        const caption = node("title", {}, line); caption.textContent = `${route.system} · ${route.id} · úsek ${part.startIndex + 1}`;
+        line.addEventListener("click", event => {
+          event.stopPropagation(); cancelAll(); select.value = route.id;
+          selectedSegment = String(part.endIndex);
+          const transform = plan.getScreenCTM();
+          if (transform) {
+            const position = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
+            insertX.value = Number(position.x.toFixed(3)); insertY.value = Number(position.y.toFixed(3));
+          }
+          draw(false);
+        });
+      }
     }
     const points = draftPoints(); all.push(...points);
     if (points.length > 1) node("polyline", { points: points.map(point => `${point.x_mm},${point.y_mm}`).join(" "), class: "routes-draft" });
@@ -54,7 +71,6 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
       const x = Math.min(...xs), y = Math.min(...ys);
       plan.setAttribute("viewBox", `${x - 300} ${y - 300} ${Math.max(1000, Math.max(...xs) - x + 600)} ${Math.max(1000, Math.max(...ys) - y + 600)}`);
     } else plan.setAttribute("viewBox", "0 0 6000 4000");
-    const selected = value.routes.find(route => route.id === select.value);
     detail.textContent = selected ? `${selected.system} · ${selected.kind}, ${Math.round(selected.lengthMm)} mm, ${selected.points.length} bodů` : "";
   }
   function render() {
@@ -111,6 +127,25 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
   plan.addEventListener("contextmenu", event => { event.preventDefault(); propose(); });
   finish.addEventListener("click", propose);
   draftCancel.addEventListener("click", () => { discardDraft(); draw(false); message("Kreslení zrušeno."); });
+  insert.addEventListener("click", () => {
+    const active = getActive();
+    if (!active || !select.value || !segmentSelect.value) return;
+    try {
+      const x = insertX.valueAsNumber, y = insertY.valueAsNumber;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Zadejte obě souřadnice v mm.");
+      cancelOthers(); cancelAll();
+      if (!active.editor.begin_route_preview()) throw new Error("Náhled patří jinému nástroji.");
+      active.editor.update_route_preview(floor.value, select.value, JSON.stringify({
+        kind: "insertVertex", index: Number(segmentSelect.value), at: { x: x / 1000, y: y / 1000 },
+      }));
+      pending = true; confirm.disabled = cancel.disabled = false;
+      draw(true); message("Návrh vložení bodu. Potvrďte nebo zrušte.");
+    } catch (error) {
+      active.editor.cancel_route_preview(); pending = false;
+      confirm.disabled = cancel.disabled = true; draw(false);
+      message(`Vložení odmítnuto: ${error.message ?? error}`, true);
+    }
+  });
   confirm.addEventListener("click", () => {
     if (!pending) return;
     try {
@@ -126,7 +161,8 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
     shared.value = floor.value; shared.dispatchEvent(new Event("change", { bubbles: true }));
   });
   for (const input of [kind, phase]) input.addEventListener("change", () => { cancelAll(); draw(false); });
-  select.addEventListener("change", () => { cancelAll(); draw(false); });
+  select.addEventListener("change", () => { cancelAll(); selectedSegment = ""; draw(false); });
+  segmentSelect.addEventListener("change", () => { cancelAll(); selectedSegment = segmentSelect.value; draw(false); });
   root.addEventListener("keydown", event => {
     if (event.key === "Escape" && (draft || pending)) { event.preventDefault(); cancelAll(); draw(false); message("Kreslení nebo náhled zrušen."); }
   });
