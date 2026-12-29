@@ -2,7 +2,7 @@ const ns = "http://www.w3.org/2000/svg";
 const fmt = value => new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 }).format(value);
 const option = (label, value) => new Option(label, value);
 
-export function startStructure(root, { getActive, onCommit, cancelOthers }) {
+export function startStructure(root, { getActive, getLayersScene, onCommit, cancelOthers }) {
   const field = key => root.querySelector(`#structure-${key}`);
   const status = field("status"), confirm = field("confirm"), cancel = field("cancel");
   const beamSelect = field("beam-select"), beamMode = field("beam-mode"), beamPlacement = field("beam-placement");
@@ -11,8 +11,7 @@ export function startStructure(root, { getActive, onCommit, cancelOthers }) {
 
   const project = () => JSON.parse(getActive().json);
   const floor = () => { const value = project(); return value.floors.find(f => f.id === value.active) ?? value.floors[0]; };
-  const before = () => field("phase-view").value === "before";
-  const beamLayout = () => JSON.parse(getActive().editor.beam_layout(floor().id, before()));
+  const beamLayout = (preview = false) => getLayersScene(preview).slices[0].beams;
   const chimneyScene = () => JSON.parse(getActive().editor.chimney_scene(floor().id));
   function cancelAll() {
     if (pending) getActive()?.editor.cancel_structure_preview();
@@ -128,7 +127,7 @@ export function startStructure(root, { getActive, onCommit, cancelOthers }) {
       if (!active.editor.begin_structure_preview()) throw new Error("Náhled patří jinému nástroji.");
       const proposed = JSON.parse(update(active.editor));
       pending = true; confirm.disabled = cancel.disabled = false;
-      if (kind === "beam") drawBeams(proposed); else drawChimneys(proposed);
+      if (kind === "beam") drawBeams(beamLayout(true)); else drawChimneys(proposed);
       status.textContent = "Návrh konstrukce. Potvrďte nebo zrušte."; status.removeAttribute("data-error");
     } catch (error) {
       active.editor.cancel_structure_preview();
@@ -182,9 +181,7 @@ export function startStructure(root, { getActive, onCommit, cancelOthers }) {
     catch (error) { status.textContent = String(error); status.dataset.error = ""; }
   });
   function refreshVisibility() {
-    const current = getActive(); if (!current) return;
-    const method = pending ? "preview_beam_layout" : "beam_layout";
-    drawBeams(JSON.parse(current.editor[method](floor().id, before())));
+    if (getActive()) drawBeams(beamLayout(pending));
   }
   return { render, cancelAll, refreshVisibility };
 }
