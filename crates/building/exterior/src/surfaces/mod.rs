@@ -2,6 +2,7 @@
 //! V1 záznam zůstává vlastníkem bodů, ID i neznámých polí; tento modul nic nezapisuje.
 
 use serialization::v1::schema;
+pub mod commands;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Pattern {

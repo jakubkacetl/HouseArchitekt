@@ -2,6 +2,7 @@
 //! Návrh posunu je jen čtecí: Editor později potvrdí všechny související změny společně.
 
 use serialization::v1::schema::{self, Field};
+pub mod commands;
 
 const EPS: f64 = 1e-5; // metry, stejně jako překryv otvorů v původním JS
 
