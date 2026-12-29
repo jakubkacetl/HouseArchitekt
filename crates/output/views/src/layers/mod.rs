@@ -495,7 +495,7 @@ pub fn scene<'a>(
             labels.extend(lintel_labels);
         }
         slices.push(PhaseSlice {
-            geometry_basis: basis.as_str(),
+            geometry_basis: basis.room_basis().as_str(),
             rooms: if visibility.rooms { room_layout } else { None },
             beams,
             drywall,

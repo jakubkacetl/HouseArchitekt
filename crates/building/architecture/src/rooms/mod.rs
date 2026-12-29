@@ -20,6 +20,15 @@ pub enum Phase {
 }
 
 impl Phase {
+    /// `detectedRooms` v původním JS má dva podklady nezávislé na šesti
+    /// přesných filtrech viditelných prvků.
+    pub fn room_basis(self) -> Self {
+        match self {
+            Self::Before | Self::Existing | Self::Removed => Self::Before,
+            Self::All | Self::After | Self::New => Self::After,
+        }
+    }
+
     pub fn includes(self, phase: &Field<String>) -> bool {
         let value = match phase {
             Field::Value(value) => value.as_str(),
@@ -173,11 +182,12 @@ pub fn derive(project: &WorkingProject, floor: &Floor, phase: Phase) -> Vec<Room
     let Some(source_floor) = project.source().floors.iter().find(|f| f.id == floor.id) else {
         return Vec::new();
     };
+    let basis = phase.room_basis();
     let walls: Vec<_> = floor
         .walls
         .iter()
         .zip(&source_floor.walls)
-        .filter(|(_, source)| phase.includes(&source.phase))
+        .filter(|(_, source)| basis.includes(&source.phase))
         .map(|(wall, _)| {
             let mut wall = wall.clone();
             wall.openings.clear();
