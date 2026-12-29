@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T22
 card: docs/rust/bloky/T22.yaml
 next_step: work
 next_task: T22-A
-next_action: T22-A partial; číselný posun vnitřního úseku je uložen, nyní terminální gesta a ukončení trasy na prvku. K7/K8 a T19-ROUTE-T22 UNVERIFIED; bez T23.
+next_action: T22-A partial; b6ac38d ukládá číselný posun vnitřního úseku. Čekat na kapacitu pro pointer posuny, terminální gesta a ukončení kreslení na prvku; K7/K8 a T19-ROUTE-T22 UNVERIFIED, bez T23.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -248,7 +248,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: null
+  pause_reason: 29. 12. 23:40 CET zbývá 11 % pětihodinové a 59 % týdenní kapacity. Po samostatných uložených dílech další gesta nelze bezpečně dokončit s rezervou; obnovit po zvýšení dostupné kapacity. Kontroly nejsou překážkou.
 baseline:
   block: T01
   source: archived_js_measurements
