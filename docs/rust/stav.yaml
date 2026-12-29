@@ -10,7 +10,7 @@ next_block: T20
 card: docs/rust/bloky/T20.yaml
 next_step: work
 next_task: T20-A
-next_action: T20-A rozpracováno; cdf5025/f90d151 ukládají balíček drywall, odvozený příčkový rastr a skladbu/hmotnost D112. Dále geometrie podhledů nad obrysem T17 a prostupy, pak Editor, pohled a UI. K7 a vlastní scénáře UNVERIFIED.
+next_action: T20-A rozpracováno; 6f9f324 doplňuje odvozenou geometrii ručního a D112 podhledu nad obrysem T17 a prostupy T17/T18. Dále Editor, veřejné pohledy a UI. K7 a vlastní scénáře UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -216,11 +216,11 @@ work_in_progress:
   block: T20
   task: T20-A
   base_sha: c233a71888fd9de249b25a6e47b3a71beb6f8187
-  checkpoint_sha: f90d1518041c91a3ae790f92126bce589d7c59b8
+  checkpoint_sha: 6f9f32440f766e6ae6e8027de99e4dc5e93639c8
   status: partial
   protocol: docs/rust/protokoly/T20.md
-  done: Balíček drywall, příčkový rastr nad dekódovanou zdí/otvory/fází, desky a částečná skladba D112 včetně výpočtu hmotnosti z dodaných délek profilů. Cargo fmt/check PASS pouze technicky.
-  remaining: Úplná geometrie ručního a D112 podhledu nad obrysem T17 a prostupy, výkaz, příkazy stejného Editoru, veřejný pohled, UI, build a úplná evidence K7/vlastních scénářů. Funkční chování UNVERIFIED.
+  done: Balíček drywall, příčkový rastr a D112 skladba; odvozená geometrie ručního a D112 podhledu z T17 obrysu a T17/T18 prostupů, CD/UD, závěsy, křížení, hmotnost a výkaz. Cargo fmt/check PASS pouze technicky.
+  remaining: Příkazy stejného Editoru, veřejný pohled, UI, build a úplná evidence K7/vlastních scénářů. Funkční chování včetně obrysů, prostupů a výkazu UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
