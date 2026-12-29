@@ -1,7 +1,7 @@
 const ns = "http://www.w3.org/2000/svg";
 
-export function drawExterior(svg, scene, { fences = true, gates = true, devices = true, surfaces = true, phase = "all", devicePhases = new Map() } = {}) {
-  svg.replaceChildren();
+export function drawExterior(svg, scene, { fences = true, gates = true, devices = true, surfaces = true, phase = "all", devicePhases = new Map() } = {}, { append = false } = {}) {
+  if (!append) svg.replaceChildren();
   const add = (parent, tag, attrs = {}) => {
     const node = document.createElementNS(ns, tag);
     for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
@@ -29,7 +29,7 @@ export function drawExterior(svg, scene, { fences = true, gates = true, devices 
   const xs = points.map(p => p.x_mm), ys = points.map(p => p.y_mm);
   const minX = xs.length ? Math.min(...xs) : 0, maxX = xs.length ? Math.max(...xs) : 6000;
   const minY = ys.length ? Math.min(...ys) : 0, maxY = ys.length ? Math.max(...ys) : 4000;
-  svg.setAttribute("viewBox", `${minX - 1200} ${minY - 1200} ${Math.max(2000, maxX - minX + 2400)} ${Math.max(2000, maxY - minY + 2400)}`);
+  if (!append) svg.setAttribute("viewBox", `${minX - 1200} ${minY - 1200} ${Math.max(2000, maxX - minX + 2400)} ${Math.max(2000, maxY - minY + 2400)}`);
   if (surfaces) for (const surface of scene.surfaces) {
     const path = surface.points.map((p, index) => `${index ? "L" : "M"}${p.x_mm} ${p.y_mm}`).join(" ");
     const fill = surface.pattern === "solid" ? surface.fill : `url(#exterior-${surface.pattern})`;
