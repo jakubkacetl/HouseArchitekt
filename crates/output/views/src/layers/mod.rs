@@ -53,6 +53,7 @@ pub struct Request {
     pub rooms: Option<bool>,
     pub chimneys: Option<bool>,
     pub fences: Option<bool>,
+    pub gates: Option<bool>,
     pub surfaces: Option<bool>,
     pub devices: Option<bool>,
     #[serde(rename = "labels.rooms")]
@@ -77,6 +78,7 @@ pub struct Visibility {
     pub chimneys: bool,
     pub exterior: bool,
     pub fences: bool,
+    pub gates: bool,
     pub surfaces: bool,
     pub devices: bool,
     #[serde(rename = "labels.rooms")]
@@ -105,6 +107,7 @@ impl From<&Request> for Visibility {
             chimneys: r.chimneys.unwrap_or(true),
             exterior,
             fences: exterior && r.fences.unwrap_or(true),
+            gates: exterior && r.gates.unwrap_or(true),
             surfaces: exterior && r.surfaces.unwrap_or(true),
             devices: exterior && r.devices.unwrap_or(true),
             label_rooms: r.label_rooms.unwrap_or(true),
@@ -605,10 +608,13 @@ pub fn scene<'a>(
             view.surfaces.clear();
             exterior_labels.clear();
         }
-        if !visibility.fences {
+        if !visibility.fences && !visibility.gates && !visibility.devices {
             view.fences.clear();
         } else {
             for fence in &mut view.fences {
+                if !visibility.gates {
+                    fence.gates.clear();
+                }
                 fence.devices.retain(|device| {
                     visibility.devices
                         && matches!(&floor.installations,Field::Value(items) if items.iter().any(|item|

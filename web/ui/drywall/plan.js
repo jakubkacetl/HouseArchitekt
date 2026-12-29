@@ -7,16 +7,16 @@ const add = (svg, tag, attrs = {}) => {
 };
 
 // SVG pouze kreslí odvozený Rust pohled. Délky, prostupy a rozteče se tu nepočítají.
-export function drawDrywall(svg, scene, rooms, layers) {
-  svg.replaceChildren();
+export function drawDrywall(svg, scene, rooms, layers, { append = false } = {}) {
+  if (!append) svg.replaceChildren();
   const all = [...rooms.flatMap(room => room.outline),
     ...scene.partitions.flatMap(wall => [wall.a, wall.b]),
     ...scene.ceilings.flatMap(grid => grid.roomOutline)];
-  if (all.length) {
+  if (all.length && !append) {
     const xs = all.map(point => point.x_mm), ys = all.map(point => point.y_mm);
     const minX = Math.min(...xs), minY = Math.min(...ys);
     svg.setAttribute("viewBox", `${minX - 300} ${minY - 300} ${Math.max(1000, Math.max(...xs) - minX) + 600} ${Math.max(1000, Math.max(...ys) - minY) + 600}`);
-  } else svg.setAttribute("viewBox", "0 0 6000 4000");
+  } else if (!append) svg.setAttribute("viewBox", "0 0 6000 4000");
   rooms.forEach((room, index) => {
     const polygon = add(svg, "polygon", {
       points: room.outline.map(p => `${p.x_mm},${p.y_mm}`).join(" "), class: "drywall-room",

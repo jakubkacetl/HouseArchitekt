@@ -1,9 +1,11 @@
 // Čtecí preference zůstávají mimo v1 projekt a historii Editoru.
+import { drawDrywall } from "../drywall/plan.js";
+import { drawExterior } from "../exterior/plan.js";
 const ns = "http://www.w3.org/2000/svg";
 const groups = [
   ["rooms", "Místnosti"], ["beams", "Trámy"], ["lintels", "Překlady"],
   ["ceilingGrid", "Podhledy"], ["partitions", "SDK příčky"],
-  ["chimneys", "Komíny"], ["fences", "Ploty"],
+  ["chimneys", "Komíny"], ["fences", "Ploty"], ["gates", "Brány"],
   ["surfaces", "Venkovní plochy"], ["devices", "Uchycená zařízení"],
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
@@ -17,7 +19,7 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
   const labels = Object.fromEntries(labelGroups.map(key => [key, true]));
   const legacy = [
     ["drywall-show-partitions", "partitions"], ["drywall-show-ceilings", "ceilingGrid"],
-    ["exterior-show-fences", "fences"], ["exterior-show-devices", "devices"],
+    ["exterior-show-fences", "fences"], ["exterior-show-gates", "gates"], ["exterior-show-devices", "devices"],
     ["exterior-show-surfaces", "surfaces"],
   ];
   const oldPhase = ["room-phase", "structure-phase-view", "drywall-phase", "exterior-phase"];
@@ -84,26 +86,24 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       for (const lintel of slice.lintels) {
         track([lintel.a, lintel.b]); line(lintel.a, lintel.b, "layers-lintel", lintel.id);
       }
-      for (const wall of slice.drywall?.partitions ?? []) {
-        track([wall.a, wall.b]); line(wall.a, wall.b, "layers-partition", wall.wallId);
-      }
-      for (const ceiling of slice.drywall?.ceilings ?? []) {
-        for (const segment of [...ceiling.main, ...ceiling.mount]) {
-          track([segment.a, segment.b]); line(segment.a, segment.b, "layers-ceiling", ceiling.id);
-        }
+      if (slice.drywall) {
+        for (const wall of slice.drywall.partitions) track([wall.a, wall.b]);
+        for (const ceiling of slice.drywall.ceilings) track(ceiling.roomOutline);
+        drawDrywall(svg, slice.drywall, [], { partitions: true, ceilings: true }, { append: true });
       }
       for (const label of slice.labels) {
         track([label.at]); node("text", { x: label.at.x_mm, y: label.at.y_mm, class: "layers-label" }, label.text).textContent = label.text;
       }
     }
     for (const chimney of scene.chimneys?.chimneys ?? []) polygon(track(chimney.outline), "layers-chimney", chimney.id);
-    for (const fence of scene.exterior?.fences ?? []) {
-      track([fence.a, fence.b]); line(fence.a, fence.b, "layers-fence", fence.id);
-      for (const device of fence.devices) {
-        track([device.rendered]); node("circle", { cx: device.rendered.x_mm, cy: device.rendered.y_mm, r: 45, class: "layers-device" }, device.id);
+    if (scene.exterior) {
+      for (const fence of scene.exterior.fences) {
+        track([fence.a, fence.b]);
+        for (const device of fence.devices) track([device.rendered]);
       }
+      for (const surface of scene.exterior.surfaces) track(surface.points);
+      drawExterior(svg, scene.exterior, scene.visibility, { append: true });
     }
-    for (const surface of scene.exterior?.surfaces ?? []) polygon(track(surface.points), "layers-surface", surface.label);
     for (const label of scene.exteriorLabels) {
       track([label.at]); node("text", { x: label.at.x_mm, y: label.at.y_mm, class: "layers-label" }, label.text).textContent = label.text;
     }
