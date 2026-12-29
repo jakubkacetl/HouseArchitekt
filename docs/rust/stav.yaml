@@ -10,7 +10,7 @@ next_block: T21
 card: docs/rust/bloky/T21.yaml
 next_step: work
 next_task: T21-A
-next_action: T21-A partial; 6296e72 přesný fázový obrys, 9ef105e a 23bb9a2 kotvy popisků překladů a ploch. Čekat na kapacitu pro souhrnný text překladů a společné webové vrstvy/fáze; K7 a T21-Q UNVERIFIED, bez T22.
+next_action: T21-A partial; před webovým sjednocením oddělit šest filtrů viditelnosti od původní dvojice podkladů geometrie místností a trámů podle protokolu T21. Čekat na kapacitu pro tuto opravu, souhrnný text překladů a webové vrstvy/fáze; K7 a T21-Q UNVERIFIED, bez T22.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -246,7 +246,7 @@ work_in_progress:
   status: partial
   protocol: docs/rust/protokoly/T21.md
   done: Čtecí volba původních klíčů vrstev a šesti fází, společný přesný obrys all/existing/new/removed pro místnosti a místnostní trámy, pohled T17–T20 z jediného WorkingProject a potvrzené/náhledové revize Editoru, odvozené kotvy popisků překladů a venkovních ploch. Cargo fmt/check PASS pouze technicky.
-  remaining: Původní souhrnný text překladů, webové společné vrstvy/fáze/popisky pro půdorys a náhled, build dist/rust, deferred registr K7/vlastních scénářů/T21-Q. Funkční shoda UNVERIFIED.
+  remaining: Parita dvojího podkladu místností (before/existing/removed před; all/after/new po) odděleně od filtrů viditelnosti, původní souhrnný text překladů, webové společné vrstvy/fáze/popisky pro půdorys a náhled, build dist/rust, deferred registr K7/vlastních scénářů/T21-Q. Funkční shoda UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
