@@ -6,12 +6,12 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T21
-card: docs/rust/bloky/T21.yaml
-next_step: work
-next_task: T21-A
-next_action: T21-A partial; sjednotit přesných šest fází ve starších editovatelných plánech a režim interaktivního skrytí poznámek překladů. Potom deferred registr a T21 implementováno. K7 a T21-Q UNVERIFIED, bez T22.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20]
+next_block: T22
+card: docs/rust/bloky/T22.yaml
+next_step: prepare
+next_task: T22-A
+next_action: Připravit T22-A podle karty; T21 je pouze implementované, K7 a T21-Q čekají na závěrečné ověření. Bez nasazení.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -202,6 +202,33 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit vlastní scénáře a K7 v T38-A, přenos v T37-A; bez důkazů T20 nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T21
+    task: T21-A
+    status: open
+    checkpoint_sha: c5baf5b5b3f98bd0d449e794094d332cc6d92ac2
+    protocol: docs/rust/protokoly/T21.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t21-final"
+    implemented_tasks: [T21-A]
+    accepted_tasks: []
+    code_shas: [9bf7368e83dc6a7c6376026ddfd9f80b468071e4, 726f956b2341425ff4cb15c576e1a828a3aabbe2, cf854a576c0f70c8565cbb2a0cdb7498eed62267, c5baf5b5b3f98bd0d449e794094d332cc6d92ac2]
+    code_sha: c5baf5b5b3f98bd0d449e794094d332cc6d92ac2
+    wasm_sha256: b24db48fcd3ea951e476d8a52902c7650f82f2cadcdce11caf473261a7ffdcd7
+    checks: {K7: UNVERIFIED}
+    independent_review: {id: T21-Q, status: UNVERIFIED, fresh_instance: true}
+    evidence: Společné Rust pohledy a šestifázové webové zobrazení v dist/rust jsou integrovány; syntaxe, cargo fmt/check a build prošly pouze technicky. Funkční UI, K7 a reviewer nebyly ověřeny.
+    remaining:
+      T21-LAYER-INDEPENDENCE: Samostatná viditelnost konstrukcí, SDK, exteriéru a popisků v potvrzeném i vlastněném náhledu, bez změny JSON/historie.
+      T21-PHASE-FILTER: Šest režimů přesně filtruje zdi, otvory, překlady, trámy, SDK a zařízení; plot a plocha nemají fázi.
+      T21-PHASE-FILTER-ROOM: Ground-w3 removed; před rekonstrukcí uzavřená místnost a zdrojově předpovězených 19,7025 m², po rekonstrukci otevřená; viditelné zdi ověřit zvlášť.
+      T21-LABELS: Oddělené popisky, přesné kotvy, text překladů a interaktivní skrytí poznámek bez změny v1.
+      T21-SHARED-SCENE: Potvrzený i vlastněný náhled po změně obrysu/stropu/komína sdílí místnosti, trámy, rastry a prostupy jedné revize.
+      T21-K7-SCOPE: Uzavřená a nekonvexní místnost, trámy, SDK, komín, plot, brána, zařízení, cesta a chodník s 800/1200 mm vzory; připojený konec a limit 20 mm až T22.
+      T21-UI-V1: Přepnutí fáze, varianty, patra, nástroje a vrstvy zachová editaci, ID, extra, JSON a historii.
+      T21-Q: Fresh nezávislá kontrola K7, fází, vrstev a reakce rastrů na obrys až ve final_verification.
+      K7: Porovnat společný půdorys a náhled s původním editorem, exteriér a SDK, bez napojené trasy do T22.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b provést T21-Q a scénáře K7 v T38-A, v1 přenos v T37-A; bez důkazů T21 nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -238,15 +265,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T21
-  task: T21-A
-  base_sha: d4b79f34a352be3992655913090255a3a590251a
-  checkpoint_sha: 85197eace321664c0864ce56caeb52b9d558afd2
-  status: partial
-  protocol: docs/rust/protokoly/T21.md
-  done: Šest filtrů prvků a dva podklady místností, společná Rust scéna a vlastněný preview_layers_scene, sdílené paměťové preference, společný plán používající stávající renderery bran, zařízení, SDK rastrů a vzorů exteriéru, technické sestavení dist/rust.
-  remaining: Šestifázová parita starších editovatelných panelů a interaktivní režim poznámek překladů, deferred registr K7/vlastních scénářů/T21-Q. Funkční shoda UNVERIFIED.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
