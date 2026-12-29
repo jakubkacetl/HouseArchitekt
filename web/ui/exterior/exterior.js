@@ -191,5 +191,6 @@ export function startExterior(root, { getActive, onCommit, cancelOthers }) {
     try { if (getActive().editor[action]()) onCommit(); else render(); }
     catch (error) { message(String(error), true); }
   });
-  return { render, cancelAll };
+  function refreshVisibility() { if (getActive()) draw(pending); }
+  return { render, cancelAll, refreshVisibility };
 }

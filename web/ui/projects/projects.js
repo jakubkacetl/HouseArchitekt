@@ -270,7 +270,13 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); },
   });
-  const layers = startLayers(root.querySelector("#layers"), editorContext);
+  const layers = startLayers(root.querySelector("#layers"), {
+    ...editorContext,
+    onVisibilityChange: () => {
+      rooms.refreshVisibility(); structure.refreshVisibility();
+      exterior.refreshVisibility(); drywall.refreshVisibility();
+    },
+  });
   const openingsRoot = root.querySelector("#openings");
   for (const event of ["pointerdown", "focusin"]) {
     openingsRoot.addEventListener(event, () => { walls.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); }, true);

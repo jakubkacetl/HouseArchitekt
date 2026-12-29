@@ -172,7 +172,7 @@ export function startStructure(root, { getActive, onCommit, cancelOthers }) {
   cancel.addEventListener("click", () => { cancelAll(); render(); status.textContent = "Náhled zrušen."; });
   for (const [select, update] of [[beamMode, beamFields], [beamSelect, beamFields], [beamPlacement, syncPlacement],
     [chimneyMode, chimneyFields], [chimneySelect, chimneyFields]]) select.addEventListener("change", () => { cancelAll(); update(); });
-  field("phase-view").addEventListener("change", () => { cancelAll(); drawBeams(beamLayout()); });
+  field("phase-view").addEventListener("change", () => refreshVisibility());
   for (const input of root.querySelectorAll("input,select")) input.addEventListener("input", () => {
     if (pending) { cancelAll(); status.textContent = "Údaje se změnily. Vytvořte nový náhled."; }
   });
@@ -181,5 +181,10 @@ export function startStructure(root, { getActive, onCommit, cancelOthers }) {
     try { if (getActive().editor[action]()) onCommit(); else render(); }
     catch (error) { status.textContent = String(error); status.dataset.error = ""; }
   });
-  return { render, cancelAll };
+  function refreshVisibility() {
+    const current = getActive(); if (!current) return;
+    const method = pending ? "preview_beam_layout" : "beam_layout";
+    drawBeams(JSON.parse(current.editor[method](floor().id, before())));
+  }
+  return { render, cancelAll, refreshVisibility };
 }

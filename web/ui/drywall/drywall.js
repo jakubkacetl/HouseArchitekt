@@ -176,7 +176,7 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
     cancelAll(); if (key === "wall-select") wallFields(); else ceilingFields(); draw(scene(false));
   });
   for (const key of ["system", "board"]) field(key).addEventListener("change", systemFields);
-  for (const key of ["phase", "show-partitions", "show-ceilings"]) field(key).addEventListener("change", () => { cancelAll(); draw(scene(false)); });
+  for (const key of ["phase", "show-partitions", "show-ceilings"]) field(key).addEventListener("change", () => refreshVisibility());
   field("plan").addEventListener("click", event => {
     const wall = event.target.closest("[data-wall]"); const room = event.target.closest("[data-room]");
     if (wall) { wallSelect.value = wall.dataset.wall; wallFields(); }
@@ -194,5 +194,6 @@ export function startDrywall(root, { getActive, onCommit, cancelOthers }) {
     try { if (active().editor[action]()) onCommit(); else render(); }
     catch (error) { message(String(error), true); }
   });
-  return { render, cancelAll };
+  function refreshVisibility() { if (active()) draw(scene(pending)); }
+  return { render, cancelAll, refreshVisibility };
 }
