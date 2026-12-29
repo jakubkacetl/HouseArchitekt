@@ -28,6 +28,12 @@ export function startLayers(root, { getActive }) {
     });
   }
   phase.addEventListener("change", () => render());
+  // Vlastnictví náhledu drží Editor. Stávající nástroje signalizují jeho
+  // začátek a konec dostupností potvrzovacího tlačítka.
+  const ownerPanel = root.closest("#active-variant");
+  new MutationObserver(() => render()).observe(ownerPanel, {
+    subtree: true, attributes: true, attributeFilter: ["disabled"],
+  });
 
   function node(tag, attributes = {}, title = "") {
     const element = document.createElementNS(ns, tag);
@@ -95,7 +101,13 @@ export function startLayers(root, { getActive }) {
     try {
       const options = JSON.stringify({ phaseView: phase.value, ...visibility,
         ...Object.fromEntries(Object.entries(labels).map(([key, value]) => [`labels.${key}`, value])) });
-      draw(JSON.parse(active.editor.layers_scene(floor.id, options)));
+      let scene;
+      try {
+        scene = active.editor.preview_layers_scene(floor.id, options);
+      } catch {
+        scene = active.editor.layers_scene(floor.id, options);
+      }
+      draw(JSON.parse(scene));
       status.textContent = "";
     } catch (error) {
       svg.replaceChildren(); status.textContent = `Půdorys vrstev nelze odvodit: ${error.message ?? error}`;
