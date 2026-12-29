@@ -1,4 +1,5 @@
 //! Odvozený rastr SDK příčky z dekódované zdi a částí otvorů v1.
+pub mod commands;
 use architecture::{levels, rooms::Phase};
 use serialization::v1::{
     decode::{building::OpeningRole, WorkingProject},

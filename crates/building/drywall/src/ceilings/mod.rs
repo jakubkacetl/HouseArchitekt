@@ -1,5 +1,6 @@
 //! Společný kontrakt D112 a ručního podhledu nad odvozeným obrysem místnosti.
 
+pub mod commands;
 mod geometry;
 pub use geometry::{derive, Layout, MaterialQuantities, Segment};
 
