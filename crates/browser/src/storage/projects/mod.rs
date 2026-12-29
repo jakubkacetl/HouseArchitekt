@@ -1,7 +1,7 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::preview;
-use crate::tools::{openings, rooms, stairs, structure, walls};
+use crate::tools::{lintels, openings, rooms, stairs, structure, walls};
 use crate::DimensionTool;
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
@@ -21,6 +21,7 @@ enum Tool {
     Levels,
     Rooms,
     Stairs,
+    Structure,
 }
 
 #[wasm_bindgen]
@@ -412,6 +413,130 @@ impl VariantProject {
     /// T18: pouze odvozené trámové úseky potvrzené revize stejného Editoru.
     pub fn beam_layout(&self, floor_id: &str, before: bool) -> Result<String, String> {
         structure::beam_layout_json(self.editor.project(), floor_id, before)
+    }
+
+    pub fn chimney_scene(&self, floor_id: &str) -> Result<String, String> {
+        structure::chimney_scene_json(self.editor.project(), floor_id)
+    }
+
+    pub fn coupling_layout(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+    ) -> Result<String, String> {
+        lintels::coupling_json(self.editor.project(), floor_id, wall_id, opening_id)
+    }
+
+    pub fn begin_structure_preview(&mut self) -> bool {
+        self.begin_for(Tool::Structure)
+    }
+
+    pub fn preview_chimney_scene(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        structure::chimney_scene_json(preview, floor_id)
+    }
+
+    pub fn preview_coupling_layout(
+        &self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        lintels::coupling_json(preview, floor_id, wall_id, opening_id)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_chimney_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+        create: bool,
+        ax_mm: f64,
+        ay_mm: f64,
+        bx_mm: f64,
+        by_mm: f64,
+        flues: u32,
+        height_mm: Option<f64>,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        let change = ::structure::chimneys::Change {
+            a: PlanPoint(ax_mm, ay_mm),
+            b: PlanPoint(bx_mm, by_mm),
+            flues,
+            height_mm,
+        };
+        match self.editor.update_preview(gesture, |source| {
+            ::structure::chimneys::apply(source, floor_id, id, create, Some(&change))
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        self.preview_chimney_scene(floor_id)
+    }
+
+    pub fn update_chimney_remove_preview(
+        &mut self,
+        floor_id: &str,
+        id: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        match self.editor.update_preview(gesture, |source| {
+            ::structure::chimneys::apply(source, floor_id, id, false, None)
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        self.preview_chimney_scene(floor_id)
+    }
+
+    pub fn update_coupling_preview(
+        &mut self,
+        floor_id: &str,
+        wall_id: &str,
+        opening_id: &str,
+        groups_json: &str,
+        notes_json: &str,
+        rods_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Structure)?;
+        let groups: Vec<Option<u32>> =
+            serde_json::from_str(groups_json).map_err(|error| error.to_string())?;
+        let notes: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(notes_json).map_err(|error| error.to_string())?;
+        let rods: std::collections::BTreeMap<String, u32> =
+            serde_json::from_str(rods_json).map_err(|error| error.to_string())?;
+        match self.editor.update_preview(gesture, |source| {
+            let opening = source
+                .floors
+                .iter_mut()
+                .find(|floor| floor.id == floor_id)
+                .and_then(|floor| floor.walls.iter_mut().find(|wall| wall.id == wall_id))
+                .and_then(|wall| {
+                    wall.openings
+                        .iter_mut()
+                        .find(|opening| opening.id == opening_id)
+                })
+                .ok_or("Otvor už není dostupný.")?;
+            ::lintels::coupling::apply(opening, &groups, &notes, &rods)
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        self.preview_coupling_layout(floor_id, wall_id, opening_id)
+    }
+
+    pub fn commit_structure_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Structure)
+    }
+    pub fn cancel_structure_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Structure)
     }
 
     pub fn preview_stair_layout(&self, floor_id: &str) -> Result<String, String> {

@@ -11,4 +11,5 @@ workspace = true
 architecture = { path = "../../building/architecture" }
 serialization = { path = "../../project/serialization" }
 structure = { path = "../../building/structure" }
+lintels = { path = "../../building/lintels" }
 serde = { version = "1", features = ["derive"] }

@@ -10,3 +10,4 @@ workspace = true
 
 [dependencies]
 primitives = { path = "../../project/primitives" }
+serialization = { path = "../../project/serialization" }

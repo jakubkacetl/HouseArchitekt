@@ -57,3 +57,93 @@ pub fn beams(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<V
             .collect()
     })
 }
+
+#[derive(Serialize)]
+pub struct Flue {
+    pub center: Point,
+    pub radius_mm: f64,
+}
+#[derive(Serialize)]
+pub struct Chimney {
+    pub id: String,
+    pub floor_id: String,
+    pub outline: Vec<Point>,
+    pub flues: Vec<Flue>,
+    pub bottom_mm: f64,
+    pub top_mm: f64,
+}
+#[derive(Serialize)]
+pub struct Cutout {
+    pub chimney_id: String,
+    pub outline: Vec<Point>,
+}
+#[derive(Serialize)]
+pub struct ChimneyScene {
+    pub floor_id: String,
+    pub chimneys: Vec<Chimney>,
+    pub floor_cutouts: Vec<Cutout>,
+    pub ceiling_cutouts: Vec<Cutout>,
+}
+
+pub fn chimneys(project: &WorkingProject, floor_id: &str) -> Result<ChimneyScene, String> {
+    let floor = project
+        .building()
+        .floors
+        .iter()
+        .find(|floor| floor.id == floor_id)
+        .ok_or("Chybí podlaží.")?;
+    let z = floor.z.value();
+    let ceiling = architecture::levels::ceiling_level(floor).value();
+    let thickness = architecture::levels::ceiling_thickness(floor).value();
+    let next = project
+        .building()
+        .floors
+        .iter()
+        .filter(|other| other.z.value() > z)
+        .min_by(|a, b| a.z.value().total_cmp(&b.z.value()));
+    let (ceiling_bottom, ceiling_top) = if thickness > 0.0 {
+        (ceiling, ceiling + thickness)
+    } else if let Some(next) = next.filter(|next| (next.z.value() - ceiling).abs() < 1.0) {
+        (next.z.value() - 140.0, next.z.value())
+    } else {
+        (
+            ceiling,
+            next.filter(|next| next.z.value() > ceiling)
+                .map_or(ceiling + 140.0, |next| {
+                    (ceiling + 140.0).min(next.z.value())
+                }),
+        )
+    };
+    let make_cut = |bottom, top| {
+        structure::chimneys::cutouts(project, bottom, top)
+            .into_iter()
+            .map(|cut| Cutout {
+                chimney_id: cut.chimney_id,
+                outline: cut.outline.into_iter().map(point).collect(),
+            })
+            .collect()
+    };
+    Ok(ChimneyScene {
+        floor_id: floor_id.into(),
+        chimneys: structure::chimneys::on_floor(project, floor_id)?
+            .into_iter()
+            .map(|item| Chimney {
+                id: item.id,
+                floor_id: item.floor_id,
+                outline: item.outline.into_iter().map(point).collect(),
+                flues: item
+                    .flues
+                    .into_iter()
+                    .map(|flue| Flue {
+                        center: point(flue.center),
+                        radius_mm: flue.radius_mm,
+                    })
+                    .collect(),
+                bottom_mm: item.bottom_mm,
+                top_mm: item.top_mm,
+            })
+            .collect(),
+        floor_cutouts: make_cut(z - 140.0, z),
+        ceiling_cutouts: make_cut(ceiling_bottom, ceiling_top),
+    })
+}

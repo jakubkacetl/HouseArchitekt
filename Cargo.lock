@@ -22,6 +22,7 @@ dependencies = [
  "primitives",
  "serde_json",
  "serialization",
+ "structure",
  "views",
  "wasm-bindgen",
 ]
@@ -56,6 +57,7 @@ name = "lintels"
 version = "0.1.0"
 dependencies = [
  "primitives",
+ "serialization",
 ]
 
 [[package]]
@@ -211,6 +213,7 @@ name = "views"
 version = "0.1.0"
 dependencies = [
  "architecture",
+ "lintels",
  "serde",
  "serialization",
  "structure",

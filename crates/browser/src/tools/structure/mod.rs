@@ -11,3 +11,8 @@ pub fn beam_layout_json(
     let beams = views::structure::beams(project, floor_id, phase)?;
     serde_json::to_string(&beams).map_err(|error| error.to_string())
 }
+
+pub fn chimney_scene_json(project: &WorkingProject, floor_id: &str) -> Result<String, String> {
+    let scene = views::structure::chimneys(project, floor_id)?;
+    serde_json::to_string(&scene).map_err(|error| error.to_string())
+}
