@@ -1,4 +1,7 @@
-//! Společný kontrakt D112 a ručního podhledu; odvozená geometrie se doplní zvlášť.
+//! Společný kontrakt D112 a ručního podhledu nad odvozeným obrysem místnosti.
+
+mod geometry;
+pub use geometry::{derive, Layout, MaterialQuantities, Segment};
 
 use crate::materials::{self, BoardKind};
 use serialization::v1::schema::{self, Field};
