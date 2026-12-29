@@ -9,4 +9,5 @@
 #layers-plan .layers-fence { stroke: #656b51; stroke-width: 30; }
 #layers-plan .layers-device { fill: #e6a750; }
 #layers-plan .layers-surface { fill: #b5c8a9; stroke: #66825d; stroke-width: 16; }
+#layers-plan .layers-route { stroke: #55718b; stroke-width: 35; fill: none; }
 #layers-plan .layers-label { fill: #253d47; font-size: 110px; paint-order: stroke; stroke: white; stroke-width: 18; }

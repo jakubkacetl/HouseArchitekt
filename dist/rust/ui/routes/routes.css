@@ -1,0 +1,9 @@
+#routes { border-top: 1px solid #c9d4db; padding-top: 1rem; margin-top: 1.5rem; }
+#routes .routes-fields { display: flex; flex-wrap: wrap; gap: .7rem; }
+#routes .routes-fields label { display: grid; gap: .2rem; }
+#routes-plan { display: block; width: 100%; height: min(58vw, 430px); min-height: 230px; border: 1px solid #9aaeb7; background: #f8fafc; touch-action: none; }
+#routes-plan .routes-line { fill: none; stroke: #3b6680; stroke-width: 35; cursor: pointer; }
+#routes-plan .routes-line[aria-selected="true"] { stroke: #087059; stroke-width: 55; }
+#routes-plan .routes-draft { fill: none; stroke: #b07922; stroke-width: 32; stroke-dasharray: 80 55; }
+#routes-plan .routes-point { fill: #b07922; }
+#routes [data-error] { color: #9c2c22; }

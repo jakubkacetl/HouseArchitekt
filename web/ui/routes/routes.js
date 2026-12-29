@@ -44,7 +44,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
         class: "routes-line", "aria-selected": String(route.id === select.value),
       });
       const caption = node("title", {}, polyline); caption.textContent = `${route.system} · ${route.id}`;
-      polyline.addEventListener("click", event => { event.stopPropagation(); select.value = route.id; draw(); });
+      polyline.addEventListener("click", event => { event.stopPropagation(); cancelAll(); select.value = route.id; draw(false); });
     }
     const points = draftPoints(); all.push(...points);
     if (points.length > 1) node("polyline", { points: points.map(point => `${point.x_mm},${point.y_mm}`).join(" "), class: "routes-draft" });
@@ -125,8 +125,8 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, cancelOther
     cancelAll(); const shared = root.ownerDocument.querySelector("#variant-floor");
     shared.value = floor.value; shared.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  for (const input of [kind, phase]) input.addEventListener("change", () => { discardDraft(); draw(false); });
-  select.addEventListener("change", () => draw(false));
+  for (const input of [kind, phase]) input.addEventListener("change", () => { cancelAll(); draw(false); });
+  select.addEventListener("change", () => { cancelAll(); draw(false); });
   root.addEventListener("keydown", event => {
     if (event.key === "Escape" && (draft || pending)) { event.preventDefault(); cancelAll(); draw(false); message("Kreslení nebo náhled zrušen."); }
   });
