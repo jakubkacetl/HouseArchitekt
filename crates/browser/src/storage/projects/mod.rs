@@ -1,7 +1,7 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::preview;
-use crate::tools::{openings, rooms, stairs, walls};
+use crate::tools::{openings, rooms, stairs, structure, walls};
 use crate::DimensionTool;
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
@@ -407,6 +407,11 @@ impl VariantProject {
 
     pub fn stair_layout(&self, floor_id: &str) -> Result<String, String> {
         stairs::layout_json(self.editor.project(), floor_id)
+    }
+
+    /// T18: pouze odvozené trámové úseky potvrzené revize stejného Editoru.
+    pub fn beam_layout(&self, floor_id: &str, before: bool) -> Result<String, String> {
+        structure::beam_layout_json(self.editor.project(), floor_id, before)
     }
 
     pub fn preview_stair_layout(&self, floor_id: &str) -> Result<String, String> {
