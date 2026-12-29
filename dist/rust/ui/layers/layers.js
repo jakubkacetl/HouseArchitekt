@@ -1,0 +1,105 @@
+// Čtecí preference zůstávají mimo v1 projekt a historii Editoru.
+const ns = "http://www.w3.org/2000/svg";
+const groups = [
+  ["rooms", "Místnosti"], ["beams", "Trámy"], ["lintels", "Překlady"],
+  ["ceilingGrid", "Podhledy"], ["partitions", "SDK příčky"],
+  ["chimneys", "Komíny"], ["fences", "Ploty"],
+  ["surfaces", "Venkovní plochy"], ["devices", "Uchycená zařízení"],
+];
+const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
+
+export function startLayers(root, { getActive }) {
+  const phase = root.querySelector("#layers-phase");
+  const switches = root.querySelector("#layers-switches");
+  const svg = root.querySelector("#layers-plan");
+  const status = root.querySelector("#layers-status");
+  const visibility = Object.fromEntries(groups.map(([key]) => [key, true]));
+  const labels = Object.fromEntries(labelGroups.map(key => [key, true]));
+  for (const [key, title] of [...groups.map(([key, title]) => [key, title]),
+    ...labelGroups.map(key => [`labels.${key}`, `Popisek · ${key}`])]) {
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.checked = true;
+    const label = document.createElement("label");
+    label.append(input, ` ${title}`); switches.append(label);
+    input.addEventListener("change", () => {
+      if (key.startsWith("labels.")) labels[key.slice(7)] = input.checked;
+      else visibility[key] = input.checked;
+      render();
+    });
+  }
+  phase.addEventListener("change", () => render());
+
+  function node(tag, attributes = {}, title = "") {
+    const element = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    if (title) {
+      const caption = document.createElementNS(ns, "title");
+      caption.textContent = title; element.append(caption);
+    }
+    svg.append(element);
+    return element;
+  }
+  function line(a, b, kind, title = "") {
+    node("line", { x1: a.x_mm, y1: a.y_mm, x2: b.x_mm, y2: b.y_mm, class: kind }, title);
+  }
+  function polygon(points, kind, title = "") {
+    node("polygon", { points: points.map(p => `${p.x_mm},${p.y_mm}`).join(" "), class: kind }, title);
+  }
+  function draw(scene) {
+    svg.replaceChildren();
+    const all = [];
+    const track = points => { all.push(...points); return points; };
+    for (const slice of scene.slices) {
+      for (const room of slice.rooms?.rooms ?? []) polygon(track(room.outline), "layers-room", room.labels.join(" / "));
+      for (const beam of slice.beams) for (const segment of beam.segments) {
+        track([segment.a, segment.b]); line(segment.a, segment.b, "layers-beam", beam.id);
+      }
+      for (const lintel of slice.lintels) {
+        track([lintel.a, lintel.b]); line(lintel.a, lintel.b, "layers-lintel", lintel.id);
+      }
+      for (const wall of slice.drywall?.partitions ?? []) {
+        track([wall.a, wall.b]); line(wall.a, wall.b, "layers-partition", wall.wallId);
+      }
+      for (const ceiling of slice.drywall?.ceilings ?? []) {
+        for (const segment of [...ceiling.main, ...ceiling.mount]) {
+          track([segment.a, segment.b]); line(segment.a, segment.b, "layers-ceiling", ceiling.id);
+        }
+      }
+      for (const label of slice.labels) {
+        track([label.at]); node("text", { x: label.at.x_mm, y: label.at.y_mm, class: "layers-label" }, label.text).textContent = label.text;
+      }
+    }
+    for (const chimney of scene.chimneys?.chimneys ?? []) polygon(track(chimney.outline), "layers-chimney", chimney.id);
+    for (const fence of scene.exterior?.fences ?? []) {
+      track([fence.a, fence.b]); line(fence.a, fence.b, "layers-fence", fence.id);
+      for (const device of fence.devices) {
+        track([device.rendered]); node("circle", { cx: device.rendered.x_mm, cy: device.rendered.y_mm, r: 45, class: "layers-device" }, device.id);
+      }
+    }
+    for (const surface of scene.exterior?.surfaces ?? []) polygon(track(surface.points), "layers-surface", surface.label);
+    for (const label of scene.exteriorLabels) {
+      track([label.at]); node("text", { x: label.at.x_mm, y: label.at.y_mm, class: "layers-label" }, label.text).textContent = label.text;
+    }
+    if (all.length) {
+      const xs = all.map(p => p.x_mm), ys = all.map(p => p.y_mm);
+      const x = Math.min(...xs), y = Math.min(...ys);
+      svg.setAttribute("viewBox", `${x - 300} ${y - 300} ${Math.max(1000, Math.max(...xs) - x + 600)} ${Math.max(1000, Math.max(...ys) - y + 600)}`);
+    } else svg.setAttribute("viewBox", "0 0 6000 4000");
+  }
+  function render() {
+    const active = getActive();
+    root.hidden = !active;
+    if (!active) { svg.replaceChildren(); status.textContent = ""; return; }
+    const project = JSON.parse(active.json);
+    const floor = project.floors.find(item => item.id === project.active) ?? project.floors[0];
+    try {
+      const options = JSON.stringify({ phaseView: phase.value, ...visibility,
+        ...Object.fromEntries(Object.entries(labels).map(([key, value]) => [`labels.${key}`, value])) });
+      draw(JSON.parse(active.editor.layers_scene(floor.id, options)));
+      status.textContent = "";
+    } catch (error) {
+      svg.replaceChildren(); status.textContent = `Půdorys vrstev nelze odvodit: ${error.message ?? error}`;
+    }
+  }
+  return { render };
+}

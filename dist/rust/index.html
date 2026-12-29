@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./ui/lintels/coupling.css">
   <link rel="stylesheet" href="./ui/exterior/exterior.css">
   <link rel="stylesheet" href="./ui/drywall/drywall.css">
+  <link rel="stylesheet" href="./ui/layers/layers.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -85,6 +86,13 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="layers" aria-labelledby="layers-title">
+          <h2 id="layers-title">Společný půdorys vrstev</h2>
+          <label>Fáze <select id="layers-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
+          <div id="layers-switches" class="layers-switches" aria-label="Viditelnost vrstev a popisků"></div>
+          <svg id="layers-plan" role="img" aria-label="Společný půdorys vrstev"></svg>
+          <p id="layers-status" role="status" aria-live="polite"></p>
+        </section>
         <section id="drywall" aria-labelledby="drywall-title" hidden>
           <h2 id="drywall-title">Sádrokartonové rastry</h2>
           <div class="variant-actions" aria-label="Vrstvy sádrokartonu">
