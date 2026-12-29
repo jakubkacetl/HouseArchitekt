@@ -1,0 +1,8 @@
+#stairs { border-top: 1px solid #c9d4db; padding-top: .8rem; }
+#stairs form { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; }
+#stairs label { display: grid; gap: .2rem; }
+#stairs input { width: 8rem; }
+#stair-plan { width: 100%; min-height: 220px; border: 1px solid #aaa; background: #f8f8f6; }
+#stair-plan .stair-outgoing { fill: #d7e9dc; stroke: #285b43; stroke-width: 20; }
+#stair-plan .stair-incoming { fill: none; stroke: #285b43; stroke-width: 20; stroke-dasharray: 70 45; }
+#stair-status[data-error] { color: #9a2424; }

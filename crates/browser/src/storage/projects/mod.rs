@@ -1,7 +1,7 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::preview;
-use crate::tools::{openings, rooms, walls};
+use crate::tools::{openings, rooms, stairs, walls};
 use crate::DimensionTool;
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
@@ -20,6 +20,7 @@ enum Tool {
     Wall,
     Levels,
     Rooms,
+    Stairs,
 }
 
 #[wasm_bindgen]
@@ -402,6 +403,81 @@ impl VariantProject {
 
     pub fn cancel_room_preview(&mut self) -> bool {
         self.cancel_for(Tool::Rooms)
+    }
+
+    pub fn stair_layout(&self, floor_id: &str) -> Result<String, String> {
+        stairs::layout_json(self.editor.project(), floor_id)
+    }
+
+    pub fn preview_stair_layout(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Stairs)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        stairs::layout_json(preview, floor_id)
+    }
+
+    pub fn begin_stair_preview(&mut self) -> bool {
+        self.begin_for(Tool::Stairs)
+    }
+
+    pub fn stair_defaults(&self, floor_id: &str) -> Result<String, String> {
+        let (to_floor_id, rise_mm, rises) =
+            architecture::stairs::default_upper(self.editor.project(), floor_id)
+                .ok_or("Nejdřív přidejte vyšší podlaží.")?;
+        Ok(serde_json::json!({"to_floor_id":to_floor_id,"rise_mm":rise_mm,"rises":rises,"width_mm":950}).to_string())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_stair_preview(
+        &mut self,
+        floor_id: &str,
+        stair_id: &str,
+        create: bool,
+        ax_mm: f64,
+        ay_mm: f64,
+        bx_mm: f64,
+        by_mm: f64,
+        width_mm: f64,
+        rises: u32,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Stairs)?;
+        let change = architecture::stairs::Change {
+            a: PlanPoint(ax_mm, ay_mm),
+            b: PlanPoint(bx_mm, by_mm),
+            width_mm,
+            rises,
+        };
+        match self.editor.update_preview(gesture, |source| {
+            architecture::stairs::apply(source, floor_id, stair_id, create, Some(&change))
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        self.preview_stair_layout(floor_id)
+    }
+
+    pub fn update_stair_remove_preview(
+        &mut self,
+        floor_id: &str,
+        stair_id: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Stairs)?;
+        match self.editor.update_preview(gesture, |source| {
+            architecture::stairs::apply(source, floor_id, stair_id, false, None)
+        }) {
+            Ok(true) => {}
+            Ok(false) => return Err("Náhled zastaral.".into()),
+            Err(error) => return Err(error.to_string()),
+        }
+        self.preview_stair_layout(floor_id)
+    }
+
+    pub fn commit_stair_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Stairs)
+    }
+
+    pub fn cancel_stair_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Stairs)
     }
 
     pub fn opening_snapshot(

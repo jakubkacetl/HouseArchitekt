@@ -5,4 +5,5 @@ pub mod foundations;
 pub mod levels;
 pub mod openings;
 pub mod rooms;
+pub mod stairs;
 pub mod walls;

@@ -4,6 +4,7 @@ import { startWalls } from "../walls/walls.js";
 import { startOpenings } from "../openings/openings.js";
 import { startLevels } from "../levels/levels.js";
 import { startRooms } from "../rooms/rooms.js";
+import { startStairs } from "../stairs/stairs.js";
 
 function projectName(json) {
   try {
@@ -91,6 +92,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     walls.render();
     levels.render();
     rooms.render();
+    stairs.render();
   }
 
   function renderActive() {
@@ -141,6 +143,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     openings.cancelAll();
     levels.cancelAll();
     rooms.cancelAll();
+    stairs.cancelAll();
     switching = true;
     controls.disabled = activePanel.disabled = true;
     status.textContent = "";
@@ -227,18 +230,23 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   const walls = startWalls(root.querySelector("#walls"), editorContext);
   const levels = startLevels(root.querySelector("#levels"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); },
   });
   const rooms = startRooms(root.querySelector("#rooms"), {
     ...editorContext,
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); stairs.cancelAll(); },
+  });
+  const stairs = startStairs(root.querySelector("#stairs"), {
+    ...editorContext,
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); },
   });
   const openingsRoot = root.querySelector("#openings");
   for (const event of ["pointerdown", "focusin"]) {
-    openingsRoot.addEventListener(event, () => { walls.cancelAll(); levels.cancelAll(); rooms.cancelAll(); }, true);
-    root.querySelector("#walls").addEventListener(event, () => { openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); }, true);
-    root.querySelector("#levels").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); }, true);
-    root.querySelector("#rooms").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); }, true);
+    openingsRoot.addEventListener(event, () => { walls.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); }, true);
+    root.querySelector("#walls").addEventListener(event, () => { openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); }, true);
+    root.querySelector("#levels").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); }, true);
+    root.querySelector("#rooms").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); stairs.cancelAll(); }, true);
+    root.querySelector("#stairs").addEventListener(event, () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); }, true);
   }
 
   try {
@@ -301,7 +309,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     editActive((project) => project.rename(nameInput.value));
   });
   floors.addEventListener("change", () => {
-    walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll();
+    walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll();
     editActive((project) => project.select_floor(floors.value));
   });
   duplicateButton.addEventListener("click", () => {

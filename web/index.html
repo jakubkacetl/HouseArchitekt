@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./ui/walls/walls.css">
   <link rel="stylesheet" href="./ui/levels/levels.css">
   <link rel="stylesheet" href="./ui/rooms/rooms.css">
+  <link rel="stylesheet" href="./ui/stairs/stairs.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -80,6 +81,32 @@
           <button type="button" id="remove-variant">Odstranit</button>
         </div>
         <p id="variant-save-status" role="status"></p>
+        <section id="stairs" aria-labelledby="stairs-title" hidden>
+          <h2 id="stairs-title">Schodiště a otvory ve stropě</h2>
+          <p id="stair-empty" hidden>V tomto podlaží není schodiště ani příchozí otvor.</p>
+          <table aria-label="Schodiště aktivního podlaží"><thead><tr><th>ID</th><th>Cílové podlaží</th><th>Převýšení</th><th>Stupně</th><th>Výška stupně</th><th>Nášlap</th></tr></thead><tbody id="stair-rows"></tbody></table>
+          <svg id="stair-plan" role="img" aria-label="Ramena a otvory podlaží"></svg>
+          <form id="stair-form">
+            <label>Operace <select id="stair-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+            <label>Schodiště <select id="stair-select"></select></label>
+            <label>A X (mm) <input id="stair-ax" type="number" step="any" required></label>
+            <label>A Y (mm) <input id="stair-ay" type="number" step="any" required></label>
+            <label>B X (mm) <input id="stair-bx" type="number" step="any" required></label>
+            <label>B Y (mm) <input id="stair-by" type="number" step="any" required></label>
+            <label>Šířka (mm) <input id="stair-width" type="number" min="100" max="20000" step="any" required></label>
+            <label>Stupně <input id="stair-rises" type="number" min="2" max="200" step="1" required></label>
+            <span id="stair-target"></span>
+            <button type="submit" id="stair-submit">Náhled schodiště</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="stair-remove">Náhled odstranění</button>
+            <button type="button" id="stair-confirm" disabled>Potvrdit</button>
+            <button type="button" id="stair-cancel" disabled>Zrušit</button>
+            <button type="button" id="stair-undo">Zpět</button>
+            <button type="button" id="stair-redo">Znovu</button>
+          </div>
+          <p id="stair-status" role="status" aria-live="polite"></p>
+        </section>
         <section id="rooms" aria-labelledby="rooms-title" hidden>
           <h2 id="rooms-title">Místnosti aktivního podlaží</h2>
           <label>Stav zdí <select id="room-phase"><option value="after">Po úpravě</option><option value="before">Před úpravou</option></select></label>
