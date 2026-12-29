@@ -10,7 +10,7 @@ next_block: T22
 card: docs/rust/bloky/T22.yaml
 next_step: work
 next_task: T22-A
-next_action: T22-A partial; route views a browser adaptér jsou uloženy, nyní webové kreslení/gesta včetně terminálních úseků. K7/K8 a T19-ROUTE-T22 UNVERIFIED; bez T23.
+next_action: T22-A partial; první webové kreslení je uloženo, nyní vkládání bodů a posun uzlu/úseku/terminální gesta existující trasy. K7/K8 a T19-ROUTE-T22 UNVERIFIED; bez T23.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -269,11 +269,11 @@ work_in_progress:
   block: T22
   task: T22-A
   base_sha: addcf585d9c08529d85360752793892280699470
-  checkpoint_sha: 711ace37a2262e1b1555e0393fec4c5b326ac962
+  checkpoint_sha: 7718326ab9652dc13a623410d0d20fb372d954f0
   status: partial
   protocol: docs/rust/protokoly/T22.md
-  done: Doménové návrhy tras, jediný Editor/VariantProject, společný v1 kandidát plotu/zařízení/tras; veřejný route pohled s mm geometrií, délkou z path.rs, vazbami, zámky a šestifázovým filtrem ve společné scéně. Cargo fmt/check PASS pouze technicky.
-  remaining: Webové kreslení/úpravy tras a terminální gesta, závěrečné funkční ověření K7/K8 a T19-ROUTE-T22 včetně invalidního limitu, Undo a v1; vše UNVERIFIED.
+  done: Doménové návrhy tras, jediný Editor/VariantProject, společný v1 kandidát plotu/zařízení/tras, veřejný route pohled a první webové kreslení přes Rust Draft; potvrzený/náhledový plán a sestavení dist/rust. Cargo fmt/check/build PASS pouze technicky.
+  remaining: Webové vkládání bodu, posun vnitřního uzlu/úseku a terminální gesta existující trasy; funkční K7/K8 a T19-ROUTE-T22 včetně invalidního limitu, Undo a v1 UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
