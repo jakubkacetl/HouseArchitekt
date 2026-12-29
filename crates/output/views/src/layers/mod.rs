@@ -200,6 +200,8 @@ fn lintels(
                 Field::Value(items) => items,
                 _ => continue,
             };
+            let mut centers = Vec::new();
+            let mut visible_ids = Vec::new();
             for part in layout.parts {
                 let Some(item) = source.iter().find(|item| item.id == part.id) else {
                     continue;
@@ -215,16 +217,11 @@ fn lintels(
                 };
                 let a = at(part.start_mm);
                 let b = at(part.end_mm);
-                if !matches!(&opening.lintel_label_hidden, Field::Value(true))
-                    && !matches!(&item.label_hidden, Field::Value(true))
-                {
-                    labels.push(Label {
-                        category: "lintels",
-                        id: item.id.clone(),
-                        text: item.id.clone(),
-                        at: point((a.x_mm + b.x_mm) / 2.0, (a.y_mm + b.y_mm) / 2.0),
-                    });
-                }
+                centers.push((
+                    item,
+                    point((a.x_mm + b.x_mm) / 2.0, (a.y_mm + b.y_mm) / 2.0),
+                ));
+                visible_ids.push(item.id.as_str());
                 parts.push(Lintel {
                     id: item.id.clone(),
                     wall_id: wall.id.clone(),
@@ -233,6 +230,52 @@ fn lintels(
                     b,
                     width_mm: part.width_mm,
                     group: part.coupling,
+                });
+            }
+            if !centers.is_empty()
+                && match &opening.lintel_label_hidden {
+                    Field::Value(hidden) => !hidden,
+                    _ => centers
+                        .iter()
+                        .any(|(item, _)| !matches!(&item.label_hidden, Field::Value(true))),
+                }
+            {
+                // Původní lintelLabelPlacement: průměr středů všech viditelných
+                // částí, potom společný posun nebo starší posun jedné části.
+                let count = centers.len() as f64;
+                let anchor = point(
+                    centers.iter().map(|(_, p)| p.x_mm).sum::<f64>() / count,
+                    centers.iter().map(|(_, p)| p.y_mm).sum::<f64>() / count,
+                );
+                let legacy = centers.iter().find(|(item, _)| {
+                    matches!(&item.label_offset, Field::Value(_))
+                        && !matches!(&item.label_hidden, Field::Value(true))
+                });
+                let (origin, offset) = match &opening.lintel_label_offset {
+                    Field::Value(offset) => (&anchor, Some(offset)),
+                    _ => match legacy {
+                        Some((item, center)) => (
+                            center,
+                            match &item.label_offset {
+                                Field::Value(offset) => Some(offset),
+                                _ => None,
+                            },
+                        ),
+                        None => (&anchor, None),
+                    },
+                };
+                let at = match offset {
+                    Some(offset) => point(
+                        origin.x_mm + offset.x * 1000.0,
+                        origin.y_mm + offset.y * 1000.0,
+                    ),
+                    None => anchor,
+                };
+                labels.push(Label {
+                    category: "lintels",
+                    id: opening.id.clone(),
+                    text: visible_ids.join(" / "),
+                    at,
                 });
             }
         }
