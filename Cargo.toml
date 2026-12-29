@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/browser",
     "crates/building/architecture",
+    "crates/building/exterior",
     "crates/building/lintels",
     "crates/building/structure",
     "crates/output/views",
