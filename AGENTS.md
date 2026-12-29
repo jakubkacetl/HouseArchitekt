@@ -15,5 +15,7 @@
 
 ## Přepis do Rustu
 
+- **29. 12. 2026: akceptační kontroly až po dokončení celého přepisu.** Během implementace postupuj podle režimu `final_only` v [START.md](docs/rust/START.md). Implementuj a integruj, ukládej checkpointy, eviduj všechny odložené scénáře a review. Nečekej na ruční kontrolu ani nespouštěj kontrolora; kompilace a nezbytné sestavení jsou součástí vývoje. Na konci ověř všechna původní kritéria včetně nezávislých kontrol a K1–K13 na kandidátu. Toto pravidlo má pro Rust přednost před dřívějším požadavkem na ověření po každé integraci. Neoznačuj neověřenou implementaci za přijatou.
+
 - Na větvi [`feauture/HouseArchitekt-Rust`](https://github.com/jakubkacetl/HouseArchitekt/tree/feauture/HouseArchitekt-Rust) spusť migrační blok pouze na výslovné zadání. Postup a další krok určuje [návod](docs/rust/START.md) spolu se [stavem](docs/rust/stav.yaml). Jeden GPT-6.3 Astra s uvažováním `medium` řídí práci a přebírá výstup. GPT-6 Sol s uvažováním `medium` provádí úpravy, integraci a přidělené kontroly podle návodu. Karty a stav nic automaticky nespouštějí. Běžná oprava postupuje podle dotčených zdrojů a nevyžaduje spuštění migračního bloku.
 - Rust patří do [crates/](crates/README.md), vlastní sdílené ikony, symboly a textury do [assets/](assets/README.md), zdroje vzhledu a ovládacích prvků do [web/ui/](web/ui/README.md) a nástroje vývoje do [tools/](tools/README.md). Při migraci generuj výstup pouze do `dist/rust/`. Zachovej původní web včetně jeho JavaScriptu a PDF.js jako srovnávací základ.
