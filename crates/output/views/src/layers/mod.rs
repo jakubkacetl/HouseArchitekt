@@ -62,6 +62,8 @@ pub struct Request {
     pub label_beams: Option<bool>,
     #[serde(rename = "labels.lintels")]
     pub label_lintels: Option<bool>,
+    /// V interaktivním plánu se poznámky spřažení skrývají, při tisku lze číst.
+    pub lintel_notes: Option<bool>,
     #[serde(rename = "labels.ceilingGrid")]
     pub label_ceiling_grid: Option<bool>,
     #[serde(rename = "labels.outdoor")]
@@ -288,6 +290,7 @@ fn outdoor_label_anchor(surface: &exterior::Surface) -> Option<Point> {
 fn lintel_summary(
     opening: &schema::Opening,
     entries: &[(&schema::Lintel, f64, Option<u32>)],
+    include_notes: bool,
 ) -> String {
     let mut quantities: Vec<(String, usize)> = Vec::new();
     let mut groups = Vec::new();
@@ -342,9 +345,11 @@ fn lintel_summary(
                 }
             }
         }
-        if let Field::Value(notes) = &opening.lintel_coupling_notes {
-            if let Some(note) = notes.get(&key).filter(|note| !note.is_empty()) {
-                parts.push(note.clone());
+        if include_notes {
+            if let Field::Value(notes) = &opening.lintel_coupling_notes {
+                if let Some(note) = notes.get(&key).filter(|note| !note.is_empty()) {
+                    parts.push(note.clone());
+                }
             }
         }
         lines.push(parts.join(" · "));
@@ -358,6 +363,7 @@ fn lintels(
     project: &WorkingProject,
     floor: &schema::Floor,
     phase: Phase,
+    include_notes: bool,
 ) -> (Vec<Lintel>, Vec<Label>) {
     let mut parts = Vec::new();
     let mut labels = Vec::new();
@@ -459,7 +465,7 @@ fn lintels(
                 labels.push(Label {
                     category: "lintels",
                     id: opening.id.clone(),
-                    text: lintel_summary(opening, &visible_entries),
+                    text: lintel_summary(opening, &visible_entries, include_notes),
                     at,
                 });
             }
@@ -560,7 +566,7 @@ pub fn scene<'a>(
             }
         }
         let (lintels, lintel_labels) = if visibility.lintels || visibility.label_lintels {
-            lintels(project, floor, basis)
+            lintels(project, floor, basis, request.lintel_notes.unwrap_or(true))
         } else {
             (Vec::new(), Vec::new())
         };

@@ -121,7 +121,7 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     const active = getActive();
     const project = JSON.parse(active.json);
     const floor = project.floors.find(item => item.id === project.active) ?? project.floors[0];
-    const options = JSON.stringify({ phaseView: phase.value, ...visibility,
+    const options = JSON.stringify({ phaseView: phase.value, lintelNotes: false, ...visibility,
       ...Object.fromEntries(Object.entries(labels).map(([key, value]) => [`labels.${key}`, value])) });
     if (preview) return JSON.parse(active.editor.preview_layers_scene(floor.id, options));
     return JSON.parse(active.editor.layers_scene(floor.id, options));
