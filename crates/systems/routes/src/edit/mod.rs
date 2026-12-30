@@ -259,13 +259,17 @@ pub fn move_segment(
     if index == 0 || index >= current.len() || current.len() < 3 {
         return Err(Error::InvalidIndex);
     }
-    if index == 1 || index + 1 == current.len() {
-        return Err(Error::EndpointLocked);
-    }
     let first = index - 1;
     let (ux, uy) = direction(&current[first], &current[index])?;
     let (nx, ny) = (-uy, ux);
     let shift = ((dx * nx + dy * ny) * 1000.0).round() / 1000.0;
+    if index == 1 || index + 1 == current.len() {
+        let along = ((dx * ux + dy * uy) * 1000.0).round() / 1000.0;
+        if along.abs() <= shift.abs() {
+            return Err(Error::EndpointLocked);
+        }
+        return stretch_terminal_segment(route, current, index, along);
+    }
     if shift == 0.0 {
         return Err(Error::NoChange);
     }
@@ -280,6 +284,44 @@ pub fn move_segment(
         let (x, y) = intersection(&translated, ux, uy, joint, vx, vy)
             .unwrap_or((translated.x, translated.y));
         next[at] = moved(joint, x, y);
+    }
+    proposed(route, next)
+}
+
+/// Podélné protažení krajního ramene dle původního JS; krajní bod se nikdy
+/// nepohne, a proto zůstávají jeho explicitní i zařízeními držené vazby.
+fn stretch_terminal_segment(
+    route: &Installation,
+    current: &[Point],
+    index: usize,
+    amount: f64,
+) -> Result<Installation, Error> {
+    let step: isize = if index == 1 { 1 } else { -1 };
+    let anchor = if step == 1 { 0 } else { current.len() - 1 };
+    let bend = (anchor as isize + step) as usize;
+    let (ux, uy) = direction(&current[anchor], &current[bend])?;
+    let mut next = current.to_vec();
+    next[bend] = moved(
+        &current[bend],
+        current[bend].x + ux * amount * step as f64,
+        current[bend].y + uy * amount * step as f64,
+    );
+    let following = (bend as isize + step) as usize;
+    let (vx, vy) = direction(&current[bend], &current[following])?;
+    let delta_x = next[bend].x - current[bend].x;
+    let delta_y = next[bend].y - current[bend].y;
+    let mut at = bend as isize + step;
+    while at > 0 && at < current.len() as isize - 1 {
+        let i = at as usize;
+        let neighbor = (at + step) as usize;
+        let (wx, wy) = direction(&current[i], &current[neighbor])?;
+        let crossing = intersection(&next[bend], vx, vy, &current[i], wx, wy);
+        let (x, y) = crossing.unwrap_or((current[i].x + delta_x, current[i].y + delta_y));
+        next[i] = moved(&current[i], x, y);
+        if crossing.is_some() {
+            break;
+        }
+        at += step;
     }
     proposed(route, next)
 }
