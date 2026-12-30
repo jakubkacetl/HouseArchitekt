@@ -10,7 +10,31 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
   const plan = getPlan(), gesture = field("gesture"), category = field("category");
   const area = field("underfloor"), areaForm = field("underfloor-form");
   const areaSelect = field("underfloor-zone"), areaOutput = field("underfloor-result");
-  let floorId = "", pending = false, selectedAfterCommit = "", selectedAreaAfterCommit = "";
+  let floorId = "", pending = false, selectedAfterCommit = "", selectedAreaAfterCommit = "", selectedManifoldAfterCommit = "";
+  let exclusions = [], exclusionDirty = false;
+  const roomList = () => {
+    const before = field("underfloor-phase").value === "removed";
+    return JSON.parse(getActive().editor.room_layout(floorId, before)).rooms;
+  };
+  function anchorInRoom(anchor, room) {
+    const x = mm(anchor.x), y = mm(anchor.y), poly = room.outline;
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if ((a.y_mm > y) !== (b.y_mm > y) &&
+          x < (b.x_mm - a.x_mm) * (y - a.y_mm) / (b.y_mm - a.y_mm) + a.x_mm) inside = !inside;
+    }
+    return inside;
+  }
+  function updateGeometry() {
+    const anchored = field("underfloor-geometry").value === "room";
+    for (const key of ["room", "manifold", "height", "exclusion"])
+      field(`underfloor-${key}-field`).hidden = !anchored;
+    for (const key of ["ax", "ay", "bx", "by"])
+      field(`underfloor-${key}`).required = !anchored;
+    field("underfloor-exclusion-count").textContent = `${exclusions.length} výluk`;
+    field("underfloor-exclusion-remove").disabled = !exclusions.length;
+  }
   let pointer = null;
   const message = (text, error = false) => {
     status.textContent = text; status.toggleAttribute("data-error", error);
@@ -37,9 +61,41 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
     return JSON.parse(preview ? editor.preview_underfloor_scene(floorId, "all") : editor.underfloor_scene(floorId, "all"));
   }
   function selectedArea() { return areaSnapshot().find(item => item.id === areaSelect.value); }
+  function manifoldItems() {
+    const floor = JSON.parse(getActive().json).floors.find(f => f.id === floorId);
+    return (floor?.installations ?? []).filter(e => e.system === "underfloor" && e.type === "manifold");
+  }
+  function fillManifold() {
+    const item = field("underfloor-manifold-mode").value === "edit"
+      ? manifoldItems().find(e => e.id === field("underfloor-manifold-item").value) : null;
+    field("underfloor-manifold-submit").disabled = field("underfloor-manifold-mode").value === "edit" && !item;
+    field("underfloor-manifold-remove").disabled = !item;
+    field("underfloor-manifold-name").value = item?.name ?? "";
+    field("underfloor-manifold-phase").value = item?.phase ?? "existing";
+    field("underfloor-manifold-x").value = item?.p ? mm(item.p.x) : "";
+    field("underfloor-manifold-y").value = item?.p ? mm(item.p.y) : "";
+    field("underfloor-manifold-z").value = item?.mountHeight == null ? "" : mm(item.mountHeight);
+  }
   function fillArea() {
     const item = field("underfloor-mode").value === "edit" ? selectedArea() : null;
     field("underfloor-submit").disabled = field("underfloor-mode").value === "edit" && !item;
+    exclusions = item?.exclusions ? structuredClone(item.exclusions) : []; exclusionDirty = false;
+    field("underfloor-geometry").value = item?.roomAnchor ? "room" : "manual";
+    const rooms = roomList(), roomSelect = field("underfloor-room");
+    roomSelect.replaceChildren(new Option("Vyberte místnost", ""),
+      ...rooms.map((room, i) => new Option(`${room.labels.join(" / ") || `Místnost ${i + 1}`} · ${room.area_m2.toFixed(2)} m²`, String(i))));
+    if (item?.roomAnchor) {
+      const p = item.roomAnchor;
+      roomSelect.value = String(rooms.findIndex(room => anchorInRoom(p, room)));
+    }
+    const floor = JSON.parse(getActive().json).floors.find(f => f.id === floorId);
+    const manifold = field("underfloor-manifold");
+    manifold.replaceChildren(new Option("Bez rozdělovače", ""),
+      ...(floor?.installations ?? []).filter(e => e.system === "underfloor" && e.type === "manifold")
+        .map(e => new Option(`${e.name || "Rozdělovač"} · ${e.id}`, e.id)));
+    manifold.value = item?.manifoldId ?? "";
+    field("underfloor-height").value = item?.mountHeight == null ? "" : mm(item.mountHeight);
+    updateGeometry();
     field("underfloor-remove").disabled = !item;
     field("underfloor-name").value = item?.name ?? "";
     field("underfloor-phase").value = item?.phase ?? "existing";
@@ -124,7 +180,14 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
       areaSelect.replaceChildren(new Option("Vyberte plochu", ""),
         ...areas.map(item => new Option(`${item.name || "Plocha"} · ${item.id}`, item.id)));
       areaSelect.value = areas.some(item => item.id === oldArea) ? oldArea : "";
-      selectedAreaAfterCommit = ""; fillArea(); syncCategory();
+      selectedAreaAfterCommit = ""; fillArea();
+      const manifoldSelect = field("underfloor-manifold-item");
+      const oldManifold = selectedManifoldAfterCommit || manifoldSelect.value;
+      const manifolds = manifoldItems();
+      manifoldSelect.replaceChildren(new Option("Vyberte rozdělovač", ""),
+        ...manifolds.map(e => new Option(`${e.name || "Rozdělovač"} · ${e.id}`, e.id)));
+      manifoldSelect.value = manifolds.some(e => e.id === oldManifold) ? oldManifold : "";
+      selectedManifoldAfterCommit = ""; fillManifold(); syncCategory();
       field("undo").disabled = !active.editor.undo_count();
       field("redo").disabled = !active.editor.redo_count();
       message("");
@@ -138,13 +201,14 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
       else active.editor.update_radiator_preview(floorId, JSON.stringify(operation));
       pending = true; confirm.disabled = cancel.disabled = false;
       onPreviewChange(true);
-      if (underfloor) {
+      if (underfloor && !operation.kind.endsWith("Manifold")) {
         const zone = areaScene(true).zones.find(item => item.id === (selectedAreaAfterCommit || areaSelect.value));
         areaOutput.textContent = zone?.layout
           ? `Návrh: ${zone.layout.areaM2} m² · ${zone.layout.circuits.length} smyček · ${zone.layout.rows} řad · celkem ${zone.layout.totalMm.toFixed(6)} mm`
           : "Náhled odstranění plochy.";
       }
-      message(underfloor ? "Náhled podlahové plochy připraven." : "Náhled radiátoru připraven.");
+      message(operation.kind.endsWith("Manifold") ? "Náhled podlahového rozdělovače připraven." :
+        underfloor ? "Náhled podlahové plochy připraven." : "Náhled radiátoru připraven.");
     } catch (error) {
       active.editor.cancel_heating_preview(); pending = false;
       confirm.disabled = cancel.disabled = true; onPreviewChange(false);
@@ -186,26 +250,100 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
       pointHeights: pointHeights.some(value => value != null) ? pointHeights : null,
     } });
   });
+  for (const key of ["underfloor-manifold-mode", "underfloor-manifold-item"])
+    field(key).addEventListener("change", fillManifold);
+  field("underfloor-manifold-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const x = field("underfloor-manifold-x").valueAsNumber;
+    const y = field("underfloor-manifold-y").valueAsNumber;
+    const zInput = field("underfloor-manifold-z");
+    const z = zInput.value === "" ? null : metres(zInput.valueAsNumber);
+    if (![x, y].every(Number.isFinite) || (z !== null && !Number.isFinite(z))) {
+      message("Zadejte konečnou polohu a výšku rozdělovače v mm.", true); return;
+    }
+    const item = { name: field("underfloor-manifold-name").value.trim(),
+      phase: field("underfloor-manifold-phase").value,
+      p: { x: metres(x), y: metres(y) }, mountHeight: z };
+    if (field("underfloor-manifold-mode").value === "add") {
+      const id = `underfloor-manifold-${crypto.randomUUID()}`;
+      selectedManifoldAfterCommit = id;
+      preview({ kind: "createManifold", item: { id, system: "underfloor", type: "manifold", ...item } }, true);
+    } else if (field("underfloor-manifold-item").value) {
+      preview({ kind: "editManifold", id: field("underfloor-manifold-item").value, ...item }, true);
+    }
+  });
+  field("underfloor-manifold-remove").addEventListener("click", () => {
+    const id = field("underfloor-manifold-item").value;
+    if (id) preview({ kind: "removeManifold", id }, true);
+  });
   areaForm.addEventListener("submit", event => {
     event.preventDefault();
     if (category.value !== "underfloor") return;
-    const values = ["ax", "ay", "bx", "by"].map(key => field(`underfloor-${key}`).valueAsNumber);
+    const anchored = field("underfloor-geometry").value === "room";
+    let corners, anchor = null;
+    if (anchored) {
+      const room = roomList()[Number(field("underfloor-room").value)];
+      if (!room) { message("Vyberte uzavřenou místnost.", true); return; }
+      const xs = room.outline.map(p => p.x_mm), ys = room.outline.map(p => p.y_mm);
+      corners = [{ x: metres(Math.min(...xs)), y: metres(Math.min(...ys)) },
+        { x: metres(Math.max(...xs)), y: metres(Math.max(...ys)) }];
+      anchor = { x: metres(room.anchor.x_mm), y: metres(room.anchor.y_mm) };
+    } else {
+      const values = ["ax", "ay", "bx", "by"].map(key => field(`underfloor-${key}`).valueAsNumber);
+      if (!values.every(Number.isFinite)) { message("Zadejte konečné rohy v mm.", true); return; }
+      corners = [{ x: metres(values[0]), y: metres(values[1]) },
+        { x: metres(values[2]), y: metres(values[3]) }];
+    }
     const spacing = field("underfloor-spacing").valueAsNumber;
     const limit = field("underfloor-limit").valueAsNumber;
     const leads = field("underfloor-leads").valueAsNumber;
-    if (![...values, spacing, limit, leads].every(Number.isFinite) || !Number.isInteger(spacing)) {
-      message("Zadejte konečné rohy v mm, celočíselnou rozteč v mm a délky v metrech.", true); return;
+    if (![spacing, limit, leads].every(Number.isFinite) || !Number.isInteger(spacing)) {
+      message("Zadejte celočíselnou rozteč v mm a délky v metrech.", true); return;
     }
-    const [ax, ay, bx, by] = values;
+    const heightInput = field("underfloor-height");
+    const mountHeight = heightInput.value === "" ? null : metres(heightInput.valueAsNumber);
+    if (anchored && mountHeight !== null && !Number.isFinite(mountHeight)) {
+      message("Zadejte konečnou výšku plochy.", true); return;
+    }
     const change = { name: field("underfloor-name").value.trim(),
       phase: field("underfloor-phase").value,
-      a: { x: metres(ax), y: metres(ay) }, b: { x: metres(bx), y: metres(by) },
-      spacing, limit, leads, direction: field("underfloor-direction").value };
+      a: corners[0], b: corners[1], spacing, limit, leads,
+      direction: field("underfloor-direction").value };
+    const existing = selectedArea();
+    if (anchored) {
+      change.roomAnchor = anchor;
+      change.manifoldId = field("underfloor-manifold").value || null;
+      change.mountHeight = mountHeight;
+      if (exclusionDirty || !existing?.roomAnchor) change.exclusions = exclusions;
+    } else if (existing?.roomAnchor) {
+      change.roomAnchor = null; change.manifoldId = null;
+      change.exclusions = null; change.mountHeight = null;
+    }
     if (field("underfloor-mode").value === "add") {
       const id = `underfloor-${crypto.randomUUID()}`;
       selectedAreaAfterCommit = id;
       preview({ kind: "create", item: { id, system: "underfloor", type: "zone", ...change } }, true);
     } else if (areaSelect.value) preview({ kind: "edit", id: areaSelect.value, change }, true);
+  });
+  field("underfloor-geometry").addEventListener("change", updateGeometry);
+  field("underfloor-phase").addEventListener("change", () => {
+    const current = field("underfloor-room").value;
+    const rooms = roomList(), select = field("underfloor-room");
+    select.replaceChildren(new Option("Vyberte místnost", ""),
+      ...rooms.map((room, i) => new Option(`${room.labels.join(" / ") || `Místnost ${i + 1}`} · ${room.area_m2.toFixed(2)} m²`, String(i))));
+    if (rooms[Number(current)]) select.value = current;
+  });
+  field("underfloor-exclusion-add").addEventListener("click", () => {
+    const values = ["ax", "ay", "bx", "by"].map(key => field(`underfloor-exclusion-${key}`).valueAsNumber);
+    if (!values.every(Number.isFinite) || Math.abs(values[2]-values[0]) < 100 || Math.abs(values[3]-values[1]) < 100 || exclusions.length >= 30) {
+      message("Výluka musí mít nejméně 100 × 100 mm; nejvýše 30 výluk.", true); return;
+    }
+    exclusions.push({ a: { x: metres(values[0]), y: metres(values[1]) },
+      b: { x: metres(values[2]), y: metres(values[3]) } });
+    exclusionDirty = true; updateGeometry(); message("Výluka je v návrhu plochy.");
+  });
+  field("underfloor-exclusion-remove").addEventListener("click", () => {
+    exclusions.pop(); exclusionDirty = true; updateGeometry();
   });
   field("underfloor-remove").addEventListener("click", () => {
     if (category.value === "underfloor" && areaSelect.value)
