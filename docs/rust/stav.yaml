@@ -10,7 +10,7 @@ next_block: T25
 card: docs/rust/bloky/T25.yaml
 next_step: work
 next_task: T25-A
-next_action: T25-A partial; doména, příkazy a vlastněné náhledy jediného Editoru uložené. Doplnit veřejné Rust pohledy, webové ovládání vody/odpadů a dist/rust; K9 a vlastní scénáře UNVERIFIED, bez T26.
+next_action: T25-A partial; doména, příkazy, veřejné Rust pohledy a vlastněné náhledy jediného Editoru uložené. Doplnit webové ovládání vody/odpadů a dist/rust; K9 a vlastní scénáře UNVERIFIED, bez T26.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -346,11 +346,11 @@ work_in_progress:
   block: T25
   task: T25-A
   base_sha: f15d5548c397d7e12b2e4edcac71ee0dd9757d3f
-  checkpoint_sha: 452007c37550d5ac9f0760450a64de98238f3df2
+  checkpoint_sha: 87f19d3d4deb2b7211ce2795a2d57b023e594cc6
   status: partial
   protocol: docs/rust/protokoly/T25.md
-  done: Balíček plumbing se supply/drain, společnou routes::path/links geometrií, příkazy create/edit/remove, úpravou bodů přes routes::edit, spádem, výškami a bezpečným koncem na zařízení; browser adaptér používá jediný VariantProject/Editor preview/commit/cancel/Undo/Redo s úplnou v1 validací.
-  remaining: Odvozené Rust pohledy a společná scéna, webové kreslení/formuláře vody a odpadů včetně ukončení pravým klikem, dist/rust build; K9, zakončení a spád/výšky po úpravě/uložení UNVERIFIED.
+  done: Balíček plumbing se supply/drain a společnou routes::path/links geometrií, příkazy create/edit/remove, spádem, výškami a bezpečným koncem na zařízení; jediný Editor preview/commit/cancel/Undo/Redo s v1 validací; odvozený Rust pohled voda/odpad s trasami, zařízeními, Z, délkami, vazbami, šesti fázemi a společnou legendou ze stejné potvrzené či vlastněné revize.
+  remaining: Webové kreslení/formuláře vody a odpadů včetně ukončení na zařízení a pravým klikem, využití společných vrstev a dist/rust build; K9, zakončení a spád/výšky po úpravě/uložení UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
