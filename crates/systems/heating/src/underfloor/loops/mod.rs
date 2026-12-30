@@ -9,6 +9,29 @@ pub enum Direction {
     Y,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PointMm {
+    pub x_mm: f64,
+    pub y_mm: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Row {
+    pub loop_index: usize,
+    pub from: PointMm,
+    pub to: PointMm,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Turn {
+    pub loop_index: usize,
+    pub from: PointMm,
+    pub to: PointMm,
+    pub radius_mm: f64,
+    /// SVG sweep po případném prohození os při směru Y.
+    pub sweep: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Loop {
     /// Nultá řada smyčky, číslování začíná nulou jako v původním JS.
@@ -31,6 +54,8 @@ pub struct Layout {
     pub limit_mm: f64,
     pub leads_mm: f64,
     pub loops: Vec<Loop>,
+    pub row_geometry: Vec<Row>,
+    pub turns: Vec<Turn>,
 }
 
 /// Odvození nic nezapisuje do v1. Kotva, výluky a napojený rozdělovač patří
@@ -100,9 +125,48 @@ pub fn manual_rectangle(item: &schema::Installation) -> Result<Layout, &'static 
     let remainder = rows % count;
     let mut first_row = 0;
     let mut loops = Vec::with_capacity(count);
+    let mut row_geometry = Vec::with_capacity(rows);
+    let mut turns = Vec::with_capacity(rows.saturating_sub(count));
+    let origin_x = a.x.min(b.x);
+    let origin_y = a.y.min(b.y);
+    let at = |along: f64, across: f64| match direction {
+        Direction::X => PointMm {
+            x_mm: (origin_x + along) * 1000.0,
+            y_mm: (origin_y + across) * 1000.0,
+        },
+        Direction::Y => PointMm {
+            x_mm: (origin_x + across) * 1000.0,
+            y_mm: (origin_y + along) * 1000.0,
+        },
+    };
     for index in 0..count {
         let lines = per_loop + usize::from(index < remainder);
         let in_area = lines as f64 * straight + (lines - 1) as f64 * turn_length;
+        for line in 0..lines {
+            let across = (first_row + line) as f64 * step + step / 2.0;
+            let right = line % 2 == 0;
+            let left = at(radius, across);
+            let right_end = at(run - radius, across);
+            row_geometry.push(Row {
+                loop_index: index,
+                from: if right { left } else { right_end },
+                to: if right { right_end } else { left },
+            });
+            if line + 1 < lines {
+                let next = at(if right { run - radius } else { radius }, across + step);
+                turns.push(Turn {
+                    loop_index: index,
+                    from: if right { right_end } else { left },
+                    to: next,
+                    radius_mm: radius * 1000.0,
+                    sweep: if direction == Direction::X {
+                        right
+                    } else {
+                        !right
+                    },
+                });
+            }
+        }
         loops.push(Loop {
             first_row,
             rows: lines,
@@ -123,5 +187,7 @@ pub fn manual_rectangle(item: &schema::Installation) -> Result<Layout, &'static 
         limit_mm: limit_m * 1000.0,
         leads_mm: leads_m * 1000.0,
         loops,
+        row_geometry,
+        turns,
     })
 }

@@ -949,6 +949,16 @@ impl VariantProject {
         heating::underfloor::snapshot_json(self.editor.project(), floor_id)
     }
 
+    pub fn underfloor_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        heating::underfloor::scene_json(self.editor.project(), floor_id, phase)
+    }
+
+    pub fn preview_underfloor_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Heating)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        heating::underfloor::scene_json(preview, floor_id, phase)
+    }
+
     pub fn preview_underfloor_snapshot(&self, floor_id: &str) -> Result<String, String> {
         let gesture = Self::for_tool(&self.gesture, Tool::Heating)?;
         let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;

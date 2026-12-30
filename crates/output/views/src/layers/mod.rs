@@ -59,6 +59,7 @@ pub struct Request {
     pub electrical: Option<bool>,
     pub gas: Option<bool>,
     pub radiators: Option<bool>,
+    pub underfloor: Option<bool>,
     pub routes: Option<bool>,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: Option<bool>,
@@ -90,6 +91,7 @@ pub struct Visibility {
     pub electrical: bool,
     pub gas: bool,
     pub radiators: bool,
+    pub underfloor: bool,
     pub routes: bool,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: bool,
@@ -123,6 +125,7 @@ impl From<&Request> for Visibility {
             electrical: r.electrical.unwrap_or(true),
             gas: r.gas.unwrap_or(true),
             radiators: r.radiators.unwrap_or(true),
+            underfloor: r.underfloor.unwrap_or(true),
             routes: r.routes.unwrap_or(true),
             label_rooms: r.label_rooms.unwrap_or(true),
             label_beams: beam && r.label_beams.unwrap_or(true),
@@ -184,6 +187,7 @@ pub struct Scene<'a> {
     pub electrical: Option<electrical::Scene>,
     pub gas: Option<gas::Scene>,
     pub radiators: Option<heating::radiators::Scene>,
+    pub underfloor: Option<heating::underfloor::Scene>,
     pub exterior_labels: Vec<Label>,
 }
 
@@ -655,6 +659,9 @@ pub fn scene<'a>(
         if !visibility.radiators {
             view.routes.retain(|route| route.system != "radiator");
         }
+        if !visibility.underfloor {
+            view.routes.retain(|route| route.system != "underfloor");
+        }
         Some(view)
     } else {
         None
@@ -682,6 +689,15 @@ pub fn scene<'a>(
     } else {
         None
     };
+    let underfloor_scene = if visibility.underfloor {
+        Some(heating::underfloor::scene(
+            project,
+            floor_id,
+            request.phase_view.phase(),
+        )?)
+    } else {
+        None
+    };
     Ok(Scene {
         floor_id,
         phase_view: request.phase_view,
@@ -693,6 +709,7 @@ pub fn scene<'a>(
         electrical: electrical_scene,
         gas: gas_scene,
         radiators: radiator_scene,
+        underfloor: underfloor_scene,
         exterior_labels,
     })
 }

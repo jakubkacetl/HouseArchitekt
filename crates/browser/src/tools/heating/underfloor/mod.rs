@@ -1,5 +1,6 @@
 //! JSON hranice ruční podlahové plochy, bez druhého Editoru či modelu.
 
+use architecture::rooms::Phase;
 use heating::underfloor::commands::{Change, Operation};
 use serde::Deserialize;
 use serialization::v1::{
@@ -85,4 +86,20 @@ pub fn snapshot_json(project: &WorkingProject, floor_id: &str) -> Result<String,
         _ => Vec::new(),
     };
     serde_json::to_string(&items).map_err(|error| error.to_string())
+}
+
+pub fn scene_json(project: &WorkingProject, floor_id: &str, phase: &str) -> Result<String, String> {
+    let phase = match phase {
+        "all" => Phase::All,
+        "before" => Phase::Before,
+        "after" => Phase::After,
+        "existing" => Phase::Existing,
+        "removed" => Phase::Removed,
+        "new" => Phase::New,
+        _ => return Err("Neznámý filtr fáze podlahového topení.".into()),
+    };
+    serde_json::to_string(&views::heating::underfloor::scene(
+        project, floor_id, phase,
+    )?)
+    .map_err(|error| error.to_string())
 }
