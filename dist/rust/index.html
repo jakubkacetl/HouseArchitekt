@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./ui/layers/layers.css">
   <link rel="stylesheet" href="./ui/electrical/electrical.css">
   <link rel="stylesheet" href="./ui/plumbing/plumbing.css">
+  <link rel="stylesheet" href="./ui/gas/gas.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -177,6 +178,45 @@
             <button id="plumbing-redo" type="button">Znovu</button>
           </div>
           <p id="plumbing-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="gas" aria-labelledby="gas-title" hidden>
+          <h2 id="gas-title">Plyn</h2>
+          <p id="gas-floor"></p>
+          <p>Plynoměr a uzávěry lze uchytit na plot. HDS a elektroměrový rozvaděč patří do elektro.</p>
+          <form id="gas-device-form">
+            <div class="gas-fields">
+              <label>Operace <select id="gas-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Zařízení <select id="gas-device"></select></label>
+              <label>Typ <select id="gas-type"><option value="mainValve">Hlavní uzávěr</option><option value="meter">Plynoměr</option><option value="valve">Uzávěr</option><option value="appliance">Spotřebič</option><option value="riser">Stoupačka</option></select></label>
+              <label>Název <input id="gas-name" maxlength="80"></label>
+              <label>Fáze <select id="gas-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>X (mm) <input id="gas-x" type="number" step="any" required></label>
+              <label>Y (mm) <input id="gas-y" type="number" step="any" required></label>
+              <label>Montážní výška (mm) <input id="gas-height" type="number" step="any"></label>
+              <label>Plot <select id="gas-fence"></select></label>
+            </div>
+            <button id="gas-device-submit" type="submit">Náhled zařízení</button>
+            <button id="gas-device-remove" type="button">Náhled odstranění</button>
+          </form>
+          <form id="gas-route-form">
+            <h3>Údaje plynové trasy</h3>
+            <div class="gas-fields">
+              <label>Trasa <select id="gas-route"></select></label>
+              <label>Název <input id="gas-route-name" maxlength="80"></label>
+              <label>Fáze <select id="gas-route-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>Průměr (mm) <input id="gas-route-size" type="number" min="1" max="2000" step="1"></label>
+            </div>
+            <div id="gas-point-heights" class="gas-fields"></div>
+            <p id="gas-route-detail"></p>
+            <button id="gas-route-submit" type="submit">Náhled údajů trasy</button>
+          </form>
+          <div class="variant-actions">
+            <button id="gas-confirm" type="button" disabled>Potvrdit</button>
+            <button id="gas-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="gas-undo" type="button">Zpět</button>
+            <button id="gas-redo" type="button">Znovu</button>
+          </div>
+          <p id="gas-status" role="status" aria-live="polite"></p>
         </section>
         <section id="routes" aria-labelledby="routes-title" hidden>
           <h2 id="routes-title">Trasy instalací</h2>

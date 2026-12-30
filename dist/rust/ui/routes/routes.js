@@ -33,6 +33,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     if (pending) {
       const editor = getActive()?.editor;
       if (pendingOwner === "plumbing") editor?.cancel_plumbing_preview();
+      else if (pendingOwner === "gas") editor?.cancel_gas_preview();
       else editor?.cancel_route_preview();
     }
     pending = false; confirm.disabled = cancel.disabled = true;
@@ -204,11 +205,16 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
   function clickTarget(event, target) {
     const [system] = kind.value.split(":");
     const plumbing = target.id && ["water", "drain"].includes(system);
+    const gas = target.id && system === "gas";
     if (plumbing && !getActive().editor.plumbing_target_compatible(floor.value, system, target.id)) {
       message("Neslučitelné nebo odstraněné koncové zařízení; trasa zůstává rozpracovaná.", true);
       return;
     }
-    if (!plumbing && target.system !== system) {
+    if (gas && !getActive().editor.gas_target_compatible(floor.value, target.id)) {
+      message("Neslučitelný nebo odstraněný plynový prvek; trasa zůstává rozpracovaná.", true);
+      return;
+    }
+    if (!plumbing && !gas && target.system !== system) {
       message("Bod patří jinému instalačnímu systému.", true);
       return;
     }
@@ -234,11 +240,17 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       const [system, type] = kind.value.split(":");
       const input = draft.create_input(id, system, type, phase.value);
       const plumbingEnd = target?.id && ["water", "drain"].includes(system);
+      const gasEnd = target?.id && system === "gas";
       cancelOthers();
-      pendingOwner = plumbingEnd ? "plumbing" : "route";
+      pendingOwner = plumbingEnd ? "plumbing" : gasEnd ? "gas" : "route";
       if (plumbingEnd) {
         if (!active.editor.begin_plumbing_preview()) throw new Error("Náhled patří jinému nástroji.");
         active.editor.update_plumbing_preview(floor.value, JSON.stringify({
+          kind: "createAtDevice", item: JSON.parse(input).route, end: "end", deviceId: target.id,
+        }));
+      } else if (gasEnd) {
+        if (!active.editor.begin_gas_preview()) throw new Error("Náhled patří jinému nástroji.");
+        active.editor.update_gas_preview(floor.value, JSON.stringify({
           kind: "createAtDevice", item: JSON.parse(input).route, end: "end", deviceId: target.id,
         }));
       } else {
@@ -250,6 +262,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       message("Návrh trasy. Potvrďte nebo zrušte.");
     } catch (error) {
       if (pendingOwner === "plumbing") active.editor.cancel_plumbing_preview();
+      else if (pendingOwner === "gas") active.editor.cancel_gas_preview();
       else active.editor.cancel_route_preview();
       pending = false; confirm.disabled = cancel.disabled = true;
       message(`Návrh odmítnut: ${error.message ?? error}`, true);
@@ -430,7 +443,8 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     if (!pending) return;
     try {
       const editor = getActive().editor;
-      const changed = pendingOwner === "plumbing" ? editor.commit_plumbing_preview() : editor.commit_route_preview();
+      const changed = pendingOwner === "plumbing" ? editor.commit_plumbing_preview()
+        : pendingOwner === "gas" ? editor.commit_gas_preview() : editor.commit_route_preview();
       pending = false; confirm.disabled = cancel.disabled = true;
       if (changed) onCommit(); else render();
       message(changed ? "Trasa uložena jedním krokem historie." : "Projekt se nezměnil.");
