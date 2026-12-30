@@ -945,6 +945,32 @@ impl VariantProject {
         self.cancel_for(Tool::Heating)
     }
 
+    pub fn underfloor_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        heating::underfloor::snapshot_json(self.editor.project(), floor_id)
+    }
+
+    pub fn preview_underfloor_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Heating)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        heating::underfloor::snapshot_json(preview, floor_id)
+    }
+
+    pub fn update_underfloor_preview(
+        &mut self,
+        floor_id: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Heating)?;
+        let operation = heating::underfloor::operation(input_json);
+        match self.editor.update_preview(gesture, |source| {
+            ::heating::underfloor::commands::apply(source, floor_id, operation?)
+        }) {
+            Ok(true) => self.preview_underfloor_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
     pub fn exterior_scene(&self, floor_id: &str) -> Result<String, String> {
         exterior::scene_json(self.editor.project(), floor_id)
     }
