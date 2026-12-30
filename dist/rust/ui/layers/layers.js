@@ -1,6 +1,7 @@
 // Čtecí preference zůstávají mimo v1 projekt a historii Editoru.
 import { drawDrywall } from "../drywall/plan.js";
 import { drawExterior } from "../exterior/plan.js";
+import { drawElectricalDevices } from "../electrical/plan.js";
 const ns = "http://www.w3.org/2000/svg";
 const groups = [
   ["rooms", "Místnosti"], ["beams", "Trámy"], ["lintels", "Překlady"],
@@ -8,6 +9,7 @@ const groups = [
   ["chimneys", "Komíny"], ["fences", "Ploty"], ["gates", "Brány"],
   ["surfaces", "Venkovní plochy"], ["devices", "Uchycená zařízení"],
   ["routes", "Trasy instalací"],
+  ["electrical", "Elektrozařízení"],
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
 
@@ -15,6 +17,7 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
   const phase = root.querySelector("#layers-phase");
   const switches = root.querySelector("#layers-switches");
   const svg = root.querySelector("#layers-plan");
+  const pan = { x: 0, y: 0 };
   const status = root.querySelector("#layers-status");
   const visibility = Object.fromEntries(groups.map(([key]) => [key, true]));
   const labels = Object.fromEntries(labelGroups.map(key => [key, true]));
@@ -107,7 +110,14 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
         for (const device of fence.devices) track([device.rendered]);
       }
       for (const surface of scene.exterior.surfaces) track(surface.points);
-      drawExterior(svg, scene.exterior, scene.visibility, { append: true });
+      drawExterior(svg, scene.exterior, {
+        ...scene.visibility,
+        excludedDeviceIds: new Set((scene.electrical?.devices ?? []).map(device => device.id)),
+      }, { append: true });
+    }
+    if (scene.electrical) {
+      for (const device of scene.electrical.devices) track([{ x_mm: device.renderedXMm, y_mm: device.renderedYMm }]);
+      drawElectricalDevices(svg, scene.electrical, { append: true });
     }
     for (const route of scene.routes?.routes ?? []) {
       track(route.points);
@@ -119,8 +129,8 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     if (all.length) {
       const xs = all.map(p => p.x_mm), ys = all.map(p => p.y_mm);
       const x = Math.min(...xs), y = Math.min(...ys);
-      svg.setAttribute("viewBox", `${x - 300} ${y - 300} ${Math.max(1000, Math.max(...xs) - x + 600)} ${Math.max(1000, Math.max(...ys) - y + 600)}`);
-    } else svg.setAttribute("viewBox", "0 0 6000 4000");
+      svg.setAttribute("viewBox", `${x - 300 - pan.x} ${y - 300 - pan.y} ${Math.max(1000, Math.max(...xs) - x + 600)} ${Math.max(1000, Math.max(...ys) - y + 600)}`);
+    } else svg.setAttribute("viewBox", `${-pan.x} ${-pan.y} 6000 4000`);
   }
   function scene(preview = false) {
     const active = getActive();
@@ -148,5 +158,11 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       svg.replaceChildren(); status.textContent = `Půdorys vrstev nelze odvodit: ${error.message ?? error}`;
     }
   }
-  return { render, scene, phase: () => phase.value, routeVisible: () => visibility.routes };
+  function panBy(dx, dy) {
+    pan.x += dx; pan.y += dy;
+    const view = svg.viewBox.baseVal;
+    svg.setAttribute("viewBox", `${view.x - dx} ${view.y - dy} ${view.width} ${view.height}`);
+  }
+  return { render, scene, plan: svg, panBy, phase: () => phase.value,
+    routeVisible: () => visibility.routes, electricalVisible: () => visibility.electrical };
 }

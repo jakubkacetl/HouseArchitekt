@@ -438,5 +438,5 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     try { if (getActive().editor[action]()) onCommit(); else render(); }
     catch (error) { message(`Historie selhala: ${error.message ?? error}`, true); }
   });
-  return { render, cancelAll, refreshLegend: () => drawLegend(pending || !!pointer?.active) };
+  return { render, cancelAll, refreshLegend: (preview = pending || !!pointer?.active) => drawLegend(preview) };
 }

@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./ui/routes/routes.css">
   <link rel="stylesheet" href="./ui/drywall/drywall.css">
   <link rel="stylesheet" href="./ui/layers/layers.css">
+  <link rel="stylesheet" href="./ui/electrical/electrical.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -91,8 +92,48 @@
           <h2 id="layers-title">Společný půdorys vrstev</h2>
           <label>Fáze <select id="layers-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
           <div id="layers-switches" class="layers-switches" aria-label="Viditelnost vrstev a popisků"></div>
-          <svg id="layers-plan" role="img" aria-label="Společný půdorys vrstev"></svg>
+          <svg id="layers-plan" role="img" tabindex="0" aria-label="Společný půdorys vrstev"></svg>
           <p id="layers-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="electrical" aria-labelledby="electrical-title" hidden>
+          <h2 id="electrical-title">Elektrozařízení</h2>
+          <p>Zařízení vybraného podlaží se zobrazují ve společném půdorysu. Trasy a jejich vazby zůstávají ve společné legendě tras.</p>
+          <p>V režimu přidání klikněte do půdorysu. V režimu úpravy táhněte prvek nebo zvolte otočení a táhněte jej kolem středu. R otočí vybraný prvek o 90°. Shift přichytí úhel, Ctrl/⌘ jej uvolní. Alt, pravé a prostřední tažení posouvá pohled.</p>
+          <label>Gesto ve společném plánu <select id="electrical-gesture"><option value="move">Umístit nebo posunout</option><option value="rotate">Otočit</option></select></label>
+          <p id="electrical-floor-name"></p>
+          <form id="electrical-device-form">
+            <div class="electrical-fields">
+              <label>Operace <select id="electrical-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Zařízení <select id="electrical-select"></select></label>
+              <label>Typ <select id="electrical-type"></select></label>
+              <label>Název <input id="electrical-name" maxlength="80"></label>
+              <label>Fáze <select id="electrical-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>X (mm) <input id="electrical-x" type="number" step="any" required></label>
+              <label>Y (mm) <input id="electrical-y" type="number" step="any" required></label>
+              <label>Natočení (°) <input id="electrical-angle" type="number" step="any" value="0" required></label>
+              <label>Montážní výška (mm) <input id="electrical-height" type="number" min="0" max="20000" step="any"></label>
+              <label>Montáž <select id="electrical-mount"><option value="">Bez určení</option><option value="surface">Na zdi</option><option value="recessed">Ve zdi</option></select></label>
+              <label id="electrical-count-field">Počet zásuvek <input id="electrical-count" type="number" min="2" max="5" step="1" value="2"></label>
+              <label>Okruh <input id="electrical-circuit" maxlength="40" list="electrical-circuit-names"></label>
+              <datalist id="electrical-circuit-names"></datalist>
+              <label id="electrical-fence-field">Plot <select id="electrical-fence"></select></label>
+            </div>
+            <p id="electrical-fence-hint" hidden>Pro montáž na plot zadejte polohu bodu na jeho ose; Rust ověří brány i uchycení.</p>
+            <button id="electrical-submit" type="submit">Náhled zařízení</button>
+            <button id="electrical-remove" type="button">Náhled odstranění</button>
+          </form>
+          <form id="electrical-circuit-form" class="electrical-fields">
+            <label>Barva okruhu <input id="electrical-color-name" maxlength="40" placeholder="Název okruhu" required></label>
+            <label>Barva <select id="electrical-color"></select></label>
+            <button type="submit">Náhled barvy okruhu</button>
+          </form>
+          <div class="variant-actions">
+            <button id="electrical-confirm" type="button" disabled>Potvrdit</button>
+            <button id="electrical-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="electrical-undo" type="button">Zpět</button>
+            <button id="electrical-redo" type="button">Znovu</button>
+          </div>
+          <p id="electrical-status" role="status" aria-live="polite"></p>
         </section>
         <section id="routes" aria-labelledby="routes-title" hidden>
           <h2 id="routes-title">Trasy instalací</h2>
