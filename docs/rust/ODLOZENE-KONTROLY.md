@@ -4,7 +4,14 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 ## Režim závěrečného ověření (29. 12. 2026 12:41 CET)
 
-Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27a jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
+Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
+
+## T27b-FINAL
+
+- **Implementováno, nepřijato:** T27b-A, zdroj `7f4f8586f6ad93ce117a75649be759494964007d`, `dist/rust` `e6434699a93c5c84d88025d3e21da64873ab373d`, WASM SHA-256 `d70357d73fc99af7683c4d93bb0e9870a59541f01da5b5085e59700b88a4f378`, [protokol](protokoly/T27b.md). Místnostní obrys T17, výluky, přívody a rozdělovač jsou v jediném v1 projektu a Editoru. Technická kompilace prošla; funkční chování **UNVERIFIED**. Karta nepředepisuje nezávislé review.
+- **K10 a geometrie · UNVERIFIED, T38-A:** `T27b-ROOM-OUTLINE` přepočet po změně obrysu a uzavření místnosti; `T27b-EXCLUSIONS` prázdná výluka bez řad i spojek, včetně překryvu výluk; `T27b-LEADS-ONCE` dvě vedení k aktivnímu rozdělovači se správným Z přesně jednou, bez rozdělovače jen pevné `leads`, obojí v limitu. `T27b-MANIFOLD` přidání, posun, výška, fáze a odstranění zařízení změní odvozenou scénu bez druhého modelu. `T27b-PHASE` šest filtrů i správný podklad T17.
+- **Zachování, ovládání a přenos · UNVERIFIED, T37-A/T38-A:** `T27b-HEAT-1` původní referenční zóna, ID, 6 m², jedna smyčka, 14 řad, 42 917,193178 mm v ploše a 46 917,193178 mm s pevnými přívody a neznámá extra zůstanou. `T27b-HISTORY` jeden Editor preview/commit/cancel/Undo/Redo a obousměrný v1 přenos kotvy, výluk, manifoldId, výšek, fáze, ID a neznámých extra. `T27b-CATEGORY-LEGEND` Radiátory/Podlahové topení a Přichycení ve společné sekci Sítě → Topení, společné vrstvy, T legenda před fázovým filtrem.
+- **Podmínka uzavření:** na neměnném kandidátu T36b doložit K10, všechny vlastní scénáře a skutečný obousměrný v1 přenos v T37-A/T38-A; bez důkazů T27b nepřijímat. Před T40/COMPLETE/release nesmí zůstat otevřeno.
 
 ## T27a-FINAL
 

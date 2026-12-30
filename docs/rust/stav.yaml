@@ -6,12 +6,12 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T27b
-card: docs/rust/bloky/T27b.yaml
+next_block: T28
+card: docs/rust/bloky/T28.yaml
 next_step: prepare
-next_task: T27b-A
-next_action: T27a-A implementováno a technicky sestaveno na 7c1ed71; K10 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T27b-A podle karty, bez přijetí T27a.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a]
+next_task: T28-A
+next_action: T27b-A implementováno a technicky sestaveno na e643469; K10 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T28-A podle karty, bez přijetí T27b.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -385,6 +385,32 @@ deferred_blocks:
       K10: Referenční geometrie a délky, limity, jednotky, ovládání a návaznost na další topení na neměnném kandidátu.
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K10 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T27a nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T27b
+    task: T27b-A
+    status: open
+    checkpoint_sha: e6434699a93c5c84d88025d3e21da64873ab373d
+    protocol: docs/rust/protokoly/T27b.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t27b-final"
+    implemented_tasks: [T27b-A]
+    accepted_tasks: []
+    code_shas: [ab6c4bd9ca9ca391189cb4539f7cc2aff8b09627, e6b41287499a87fa845760ef1e46942e60948e26, 5c9363d0c3f67f9238e3717a0f9bb8ccab38889c, 7f4f8586f6ad93ce117a75649be759494964007d, e6434699a93c5c84d88025d3e21da64873ab373d]
+    code_sha: e6434699a93c5c84d88025d3e21da64873ab373d
+    wasm_sha256: d70357d73fc99af7683c4d93bb0e9870a59541f01da5b5085e59700b88a4f378
+    checks: {K10: UNVERIFIED}
+    evidence: Místnostní obrys T17, výluky, podlahový rozdělovač a přívody v jediné v1 variantě/Editoru. Technická kompilace, syntaxe a jediné sestavení dist/rust prošly; funkčnost neověřena.
+    remaining:
+      T27b-ROOM-OUTLINE: Přepočet podle odvozeného uzavřeného obrysu T17 a jeho změny.
+      T27b-EXCLUSIONS: Volné a překrývající se výluky bez řad i spojek uvnitř; správná zbývající plocha.
+      T27b-LEADS-ONCE: Pevné přívody bez aktivního rozdělovače nebo dva skutečné přívody s rozdílem Z právě jednou a v limitu.
+      T27b-MANIFOLD: Přidání, posun, výška, fáze a odebrání rozdělovače přepočtou pohled bez poškození uložené zóny.
+      T27b-PHASE: Fáze zóny, šest filtrů a odpovídající podklad T17.
+      T27b-HEAT-1: Původní heat-1 zůstane se 6 m², jednou smyčkou, 14 řadami, délkami 42917.193178/46917.193178 mm a neznámými extra.
+      T27b-HISTORY: Jeden Editor preview/commit/cancel/Undo/Redo a obousměrný v1 přenos kotvy, výluk, manifoldId, výšek, fází, ID a extra.
+      T27b-CATEGORY-LEGEND: Radiátory a Podlahové topení v jediné sekci Sítě → Topení, Přichycení a společná legenda/vrstvy.
+      K10: Na neměnném kandidátu ověřit geometrii, limity, jednotky a návaznost na topení.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K10 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T27b nepřijímat.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
