@@ -319,7 +319,7 @@ work_in_progress:
   block: T24
   task: T24-A
   base_sha: 806ff334619915a143bb45b1d8a1d79ce5858e6f
-  checkpoint_sha: c817392298476e82ff1a3476733fc30c0f6dd8aa
+  checkpoint_sha: f4711aa306da01e85bd65c2a7c6aca0da12682c6
   status: partial
   protocol: docs/rust/protokoly/T24.md
   done: Doména elektro a atomický v1 kandidát s připojenými konci tras; jediný Editor a vlastněný náhled; Rust pohled se společnou geometrií a legendou; SVG renderer ve společné scéně vrstev; číselný panel výběru, vytvoření, úpravy, smazání, skupin, montáže, HDS/plotu, okruhů a barev s preview/commit/cancel/Undo/Redo. Cargo fmt/check wasm32 a node syntaxe PASS jen technicky.

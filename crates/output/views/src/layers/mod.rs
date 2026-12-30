@@ -632,7 +632,8 @@ pub fn scene<'a>(
                 fence.devices.retain(|device| {
                     visibility.devices
                         && matches!(&floor.installations,Field::Value(items) if items.iter().any(|item|
-                            item.id == device.id && request.phase_view.includes(&item.phase)))
+                            item.id == device.id && request.phase_view.includes(&item.phase)
+                                && (item.system != "electricity" || visibility.electrical)))
                 });
             }
         }
