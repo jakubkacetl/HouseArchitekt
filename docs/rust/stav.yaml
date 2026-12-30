@@ -10,7 +10,7 @@ next_block: T26
 card: docs/rust/bloky/T26.yaml
 next_step: work
 next_task: T26-B
-next_action: T26-B má doménu radiátorů a příkazy v jediném Editoru na c0b8dcf; doplnit odvozený Rust pohled, společné vrstvy a webové ovládání Topení → Radiátory, pak nezbytné sestavení. T27 podlahovku nyní nezačínat. K7/K9 a scénáře UNVERIFIED.
+next_action: T26-B má odvozený Rust pohled, společnou vrstvu, SVG renderer a číselný panel radiátorů na bb9a0da; zbývá kreslení a zakončení tras, potřebná ukazovací gesta a integrační sestavení dist/rust. T27 podlahovku nyní nezačínat. K7/K9 a scénáře UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25]
 implemented_tasks: [T26-A]
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -370,9 +370,9 @@ work_in_progress:
   block: T26
   task: T26-B
   base_sha: 82e92eb05b5eb1472268a6d61b46406659d74b04
-  checkpoint_sha: c0b8dcf1bb4a5a9a770ba0935ea74436b500d2e0
+  checkpoint_sha: bb9a0da455db0140b07bc2d0d34e5f7d15f03548
   protocol: docs/rust/protokoly/T26.md
-  scope: T26-A plyn integrován v dist/rust; T26-B radiátory mají doménu a vlastněné Editor preview, pohled/UI/build ještě chybějí. Karta T26 zůstává partial.
+  scope: T26-A plyn integrován v dist/rust; T26-B radiátory mají doménu, Editor, odvozený pohled, společnou vrstvu, SVG a číselné webové ovládání. Kreslení/zakončení tras, ukazovací gesta a nové sestavení dist/rust zbývají. Karta T26 zůstává partial.
   checks: {K7: UNVERIFIED, K9: UNVERIFIED}
   deferred_scenarios: [T26-GAS-FENCE, T26-GAS-DELETE, T26-GAS-V1, T26-GAS-COMPAT, T26-GAS-LAYERS, T26-GAS-HISTORY, T26-RADIATOR-DIMENSIONS, T26-RADIATOR-LINK, T26-HEATING-LEGEND, T26-HEATING-CATEGORY, T26-RADIATOR-V1]
   wasm_sha256: 8ffafacd1627d589e9b7a63d34722b0913e7b8619dbf717ffc02916b2d7e0018
