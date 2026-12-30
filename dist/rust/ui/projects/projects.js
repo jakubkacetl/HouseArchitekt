@@ -15,6 +15,8 @@ import { startElectrical } from "../electrical/electrical.js";
 import { startPlumbing } from "../plumbing/plumbing.js";
 import { startGas } from "../gas/gas.js";
 import { startRadiators } from "../heating/radiators/radiators.js";
+import { startUnderlay } from "../underlay/underlay.js";
+import { startRouteRecords } from "../route_records/route_records.js";
 
 function projectName(json) {
   try {
@@ -113,6 +115,8 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     plumbing.render();
     gas.render();
     heating.render();
+    underlay.render();
+    routeRecords.render();
   }
 
   function renderActive() {
@@ -328,6 +332,8 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     onPreviewChange: preview => { layers.render(); routes.refreshLegend(preview); },
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll(); },
   });
+  const underlay = startUnderlay(root.querySelector("#underlay"), editorContext);
+  const routeRecords = startRouteRecords(root.querySelector("#route-records"), editorContext);
   for (const event of ["pointerdown", "focusin"]) {
     root.addEventListener(event, target => {
       if (!heatingRoot.contains(target.target)

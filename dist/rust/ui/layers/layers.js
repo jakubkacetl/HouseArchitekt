@@ -23,6 +23,7 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
   const phase = root.querySelector("#layers-phase");
   const switches = root.querySelector("#layers-switches");
   const svg = root.querySelector("#layers-plan");
+  const underlayImages = new Map();
   const pan = { x: 0, y: 0 };
   const status = root.querySelector("#layers-status");
   const visibility = Object.fromEntries(groups.map(([key]) => [key, true]));
@@ -92,6 +93,29 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     svg.replaceChildren();
     const all = [];
     const track = points => { all.push(...points); return points; };
+    const active = getActive();
+    if (active) {
+      const project = JSON.parse(active.json);
+      const floor = project.floors.find(item => item.id === project.active) ?? project.floors[0];
+      const u = floor?.underlay;
+      if (u?.visible && typeof u.image === "string") {
+        let image = underlayImages.get(u.image);
+        if (!image) {
+          image = new Image();
+          image.onload = render;
+          image.src = u.image;
+          underlayImages.set(u.image, image);
+          if (underlayImages.size > 8) underlayImages.delete(underlayImages.keys().next().value);
+        }
+        if (image.complete && image.naturalWidth) {
+          const x = u.origin.x * 1000, y = u.origin.y * 1000;
+          const width = image.naturalWidth * u.ratio * 1000;
+          const height = image.naturalHeight * u.ratio * 1000;
+          node("image", { x, y, width, height, opacity: u.opacity, href: u.image, class: "layers-underlay" });
+          track([{ x_mm: x, y_mm: y }, { x_mm: x + width, y_mm: y + height }]);
+        }
+      }
+    }
     for (const slice of scene.slices) {
       for (const room of slice.rooms?.rooms ?? []) polygon(track(room.outline), "layers-room", room.labels.join(" / "));
       for (const beam of slice.beams) for (const segment of beam.segments) {

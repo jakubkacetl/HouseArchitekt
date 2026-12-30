@@ -174,3 +174,19 @@ Jakub 24. 12. 2026 ve 21:53 CET výslovně schválil „Ano, pokračovat a ově�
 - **25. 12. 2026 · syntetické otvory · dílčí UI PASS.** V nativním Chromiu na již načtené variantě byly na sestavení d94c4f7 ručně změřeny všechny čtyři části obou balkonových sestav a všechny čtyři části obou pouzder, s A/B v JSON a Zpět/Znovu poslední kóty; přesné důkazy jsou v [protokolu T15](protokoly/T15.md). Původní lokální server 8770 při tomto navázání vracel prázdnou odpověď, nový běžný server 8771 pro stejné `dist/` vrátil 200. Otevřená karta držela aplikaci bez znovunačtení. Spravovaná navigace se neopakovala; její dostupnost nyní nebyla ověřena. Přenos v1 a samostatný [T15-PAN-RIGHT](#t15-pan-right) zůstávají otevřené.
 - **25. 12. 2026 · návrat k variantě · dílčí PASS.** Na stejném sestavení byly v nativním Chromiu po otevření `T15-door-check` a návratu pomocí „Otevřít“ k `T15 synthetic openings import` znovu vidět všechny čtyři balkonové a čtyři pouzdrové kóty. [Přesný průchod](protokoly/T15.md#patnáctý-úsek--znovuotevření-potvrzených-kót--25-12-2026) potvrzuje zachování při přepnutí uložené varianty v téže kartě, nikoli souborový přenos či reload. Přenos v1 a [T15-PAN-RIGHT](#t15-pan-right) zůstávají neověřené.
 - **25. 12. 2026 · veřejný JSON a T-spoj · dílčí PASS.** [Šestnáctý úsek protokolu](protokoly/T15.md) dokládá kopírování přes veřejný panel, uložení v Mousepadu, nativní import nové kopie a všech osm přenesených kót. Nejde o stažený soubor aplikace ani uzavření T12-K1. Na odděleném syntetickém T-spoji bylo potvrzeno 2 625/300/2 625 mm na odkrytých lících. [T15-PAN-RIGHT](#t15-pan-right) zůstává neověřené; spravovaná navigace se neopakovala.
+
+## T28-final
+
+**Otevřeno 30. 12. 2026 · T28-A · K10/K12 a vlastní scénáře UNVERIFIED.** Zdroj `e7f7d655876de15f5024d416d8f4ce62a63585a0`, [protokol](protokoly/T28.md), sestavení a otisk v protokolu. Režim `final_only`: technická kompilace a build nejsou důkaz funkční shody ani přijetí. Závěrečný kandidát T36b musí doložit:
+
+| ID | Povinný scénář |
+| --- | --- |
+| K10 / K12 | Všechny podmínky obou kritérií na stejném kandidátu. |
+| T28-T02-C | Syntetická kopie T02 s PNG podkladem origin(0,0), 0.025 m/px, opacity 0.45, `cable-g.record` fotografií a poznámkou „T02 umělý snímek trasy“. Referenční vzorek neupravovat. |
+| T28-PDF | Nový import `t02-kalibrace.pdf` přes lokální PDF.js API/worker/WASM/packed CMaps/fonty, výběr strany a digitální kalibrace; digitální vzdálenost není důkaz fyzického tisku. |
+| T28-REOPEN | Uložení, reload a otevření varianty zachová polohu podkladu i fotografii u správné trasy. |
+| T28-V1 | Skutečný obousměrný v1 přenos s extra poli a bez ztráty podkladu/záznamu. |
+| T28-HISTORY | Jeden Editor, Undo/Redo a ochrana původní varianty při kopii, importu a odstranění přílohy. |
+| T28-ATTACH | Oddělený IndexedDB store, migrace starého záznamu, chybějící příloha a atomický zápis. |
+
+Bez skutečných dokladů ponechat T28 mimo `accepted_blocks`; při závěrečné kontrole propojit s T37/T38 a K1–K13 na jediném kandidátu. Žádné nasazení.

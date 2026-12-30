@@ -6,12 +6,12 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T28
-card: docs/rust/bloky/T28.yaml
+next_block: T29
+card: docs/rust/bloky/T29.yaml
 next_step: prepare
-next_task: T28-A
-next_action: T27b-A implementováno a technicky sestaveno na e643469; K10 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T28-A podle karty, bez přijetí T27b.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b]
+next_task: T29-A
+next_action: T28-A implementováno a technicky sestaveno na zdroji e7f7d655876de15f5024d416d8f4ce62a63585a0; K10/K12 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T29-A podle karty, bez přijetí T28.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -411,6 +411,30 @@ deferred_blocks:
       K10: Na neměnném kandidátu ověřit geometrii, limity, jednotky a návaznost na topení.
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K10 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T27b nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T28
+    task: T28-A
+    status: open
+    checkpoint_sha: e7f7d655876de15f5024d416d8f4ce62a63585a0
+    protocol: docs/rust/protokoly/T28.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t28-final"
+    implemented_tasks: [T28-A]
+    accepted_tasks: []
+    code_shas: [3a988420577835ab570089a389706a999440fd97, e7f7d655876de15f5024d416d8f4ce62a63585a0]
+    code_sha: e7f7d655876de15f5024d416d8f4ce62a63585a0
+    wasm_sha256: 733bfe34cfd2a6fcd5f8d0e0a454057b0dbc5d00878a0524c3553cc3a7a87126
+    checks: {K10: UNVERIFIED, K12: UNVERIFIED}
+    evidence: Rust Editor, podklad a záznam trasy, oddělený IndexedDB store, místní PDF.js a dist/rust. Kompilace, syntaxe a jediné sestavení jsou pouze technické; funkčnost neověřena.
+    remaining:
+      T28-T02-C: Syntetická kopie s PNG origin(0,0), 0.025 m/px, opacity 0.45, cable-g.record foto a poznámka T02 umělý snímek trasy.
+      T28-PDF: Nový import t02-kalibrace.pdf s PDF.js API/worker/WASM/packed CMaps/fonty a digitální kalibrací; žádný fyzický tisk.
+      T28-REOPEN: Uložení, reload a otevření varianty zachová polohu podkladu i fotografii u správné trasy.
+      T28-V1: Skutečný obousměrný přenos v1 s extra poli a přílohami.
+      T28-HISTORY: Jeden Editor, Undo/Redo, smazání a ochrana originálu.
+      T28-ATTACH: Oddělená data, migrace starého záznamu, chybějící příloha a atomický zápis.
+      K10_K12: Všechna kritéria na neměnném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K10/K12 a vlastní scénáře v T37/T38; bez důkazů T28 nepřijímat.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
