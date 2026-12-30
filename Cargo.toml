@@ -16,6 +16,7 @@ members = [
     "crates/systems/electrical",
     "crates/systems/plumbing",
     "crates/systems/gas",
+    "crates/systems/heating",
 ]
 
 [workspace.package]

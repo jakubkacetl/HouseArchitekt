@@ -1,0 +1,105 @@
+//! Radiátory a jejich rozvod, bez pravidel podlahového topení T27.
+
+use serialization::v1::schema::{self, Field};
+
+pub const COLOR: &str = "#a44119";
+pub const RETURN_COLOR: &str = "#545d9d";
+pub const DEFAULT_LENGTH_M: f64 = 1.0;
+pub const DEFAULT_DEPTH_M: f64 = 0.15;
+pub const BODY_HEIGHT_M: f64 = 0.6;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kind {
+    Supply,
+    Return,
+    Radiator,
+    Manifold,
+}
+
+pub fn kind(item: &schema::Installation) -> Option<Kind> {
+    if item.system != "radiator" {
+        return None;
+    }
+    Some(match item.kind.as_str() {
+        "supply" => Kind::Supply,
+        "return" => Kind::Return,
+        "radiator" => Kind::Radiator,
+        "manifold" => Kind::Manifold,
+        _ => return None,
+    })
+}
+
+pub fn route(item: &schema::Installation) -> bool {
+    matches!(kind(item), Some(Kind::Supply | Kind::Return))
+}
+
+pub fn device(item: &schema::Installation) -> bool {
+    matches!(kind(item), Some(Kind::Radiator | Kind::Manifold))
+}
+
+/// Chybějící hodnoty nově vkládaného radiátoru odpovídají původnímu formuláři.
+/// Existující v1 záznamy se nepřepisují; null a neplatné hodnoty odmítá validátor.
+pub fn with_create_defaults(mut item: schema::Installation) -> schema::Installation {
+    if kind(&item) == Some(Kind::Radiator) {
+        if item.length.is_missing() {
+            item.length = Field::Value(DEFAULT_LENGTH_M);
+        }
+        if item.depth.is_missing() {
+            item.depth = Field::Value(DEFAULT_DEPTH_M);
+        }
+        if item.angle.is_missing() {
+            item.angle = Field::Value(0.0);
+        }
+    }
+    item
+}
+
+/// Původní installationPointSize/defaultInstallationElevation v odvozených mm.
+pub fn geometry(item: &schema::Installation, floor_z_m: f64) -> Option<Geometry> {
+    if kind(item) != Some(Kind::Radiator) {
+        return None;
+    }
+    let Field::Value(p) = &item.p else {
+        return None;
+    };
+    let Field::Value(length) = item.length else {
+        return None;
+    };
+    let Field::Value(depth) = item.depth else {
+        return None;
+    };
+    let Field::Value(angle) = item.angle else {
+        return None;
+    };
+    let mount_height = match item.mount_height {
+        Field::Value(height) => height,
+        _ => 0.12 + BODY_HEIGHT_M / 2.0,
+    };
+    let watts = match item.watts {
+        Field::Value(value) => Some(value),
+        _ => None,
+    };
+    Some(Geometry {
+        x_mm: p.x * 1000.0,
+        y_mm: p.y * 1000.0,
+        z_mm: (floor_z_m + mount_height) * 1000.0,
+        angle_deg: angle,
+        length_mm: length * 1000.0,
+        depth_mm: depth * 1000.0,
+        height_mm: BODY_HEIGHT_M * 1000.0,
+        watts,
+    })
+}
+
+#[derive(Clone, Debug)]
+pub struct Geometry {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub z_mm: f64,
+    pub angle_deg: f64,
+    pub length_mm: f64,
+    pub depth_mm: f64,
+    pub height_mm: f64,
+    /// Jen uživatelské zadání; tepelnou ztrátu tento blok neodhaduje.
+    pub watts: Option<u32>,
+}

@@ -1,0 +1,13 @@
+[package]
+name = "heating"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Radiátory nad společným v1 modelem a trasami."
+
+[lints]
+workspace = true
+
+[dependencies]
+routes = { path = "../routes" }
+serialization = { path = "../../project/serialization" }
