@@ -3,16 +3,16 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: RUNNING
+status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T26
-card: docs/rust/bloky/T26.yaml
-next_step: work
-next_task: T26-B
-next_action: T26-B má odvozený Rust pohled, společnou vrstvu, SVG renderer a číselný panel radiátorů na bb9a0da; zbývá kreslení a zakončení tras, potřebná ukazovací gesta a integrační sestavení dist/rust. T27 podlahovku nyní nezačínat. K7/K9 a scénáře UNVERIFIED.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25]
-implemented_tasks: [T26-A]
+next_block: T27a
+card: docs/rust/bloky/T27a.yaml
+next_step: prepare
+next_task: T27a-A
+next_action: Připravit T27a-A pro obdélníkovou podlahovou topnou plochu z karty; T26 plyn a radiátory jsou implementované v ba50c6c, nikoli přijaté. Všechny K7/K9 a vlastní scénáře T26 zůstávají UNVERIFIED pro závěrečnou fázi.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26]
+implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T12
@@ -330,6 +330,37 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T25 nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T26
+    task: T26-A/T26-B
+    status: open
+    checkpoint_sha: ba50c6cd73de1fcc6536792a0bd9c32b3bd0206c
+    protocol: docs/rust/protokoly/T26.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t26-final"
+    implemented_tasks: [T26-A, T26-B]
+    accepted_tasks: []
+    code_shas: [b27c14af23302e18865f430a3ba8a20b34c4b45f, c0b8dcf1bb4a5a9a770ba0935ea74436b500d2e0, 200c1809f85d59033b92e2dd12cbfb1aa8d8e8c5, 3157731dff036db21be25453b44926da59cc5ec7, bb9a0da455db0140b07bc2d0d34e5f7d15f03548, 33497b895e50c4a02231e4be407d315ea4b53366, c656f83a699376a26bbb930c7fa8cd49c0defaf1, cd64173fa588381bac0f278c725f7079c1c96bac, ba50c6cd73de1fcc6536792a0bd9c32b3bd0206c]
+    code_sha: ba50c6cd73de1fcc6536792a0bd9c32b3bd0206c
+    wasm_sha256: 434c2025a8144eae9c3ba15ba47c25848f421e1cd741a1154c9b4fb5600821af
+    checks: {K7: UNVERIFIED, K9: UNVERIFIED}
+    evidence: Plyn a radiátory mají doménu, jeden Editor, odvozené scény, společné vrstvy, číselné panely, RouteDraft a radiátorová gesta v dist/rust. Kompilace, syntaxe a sestavení prošly pouze technicky; funkční UI neověřeno.
+    remaining:
+      T26-GAS-FENCE: Plot (0,-2000) až (6000,-2000) mm; plynoměr X1000, HDS X2000, elektroměrový rozvaděč X3000 a branka střed X4500 šířky 1000; plyn a elektro mají oddělené trasy s vzdálenými konci Y=-1700. Posun plotu +100 mm Y přesune zařízení a dva připojené konce v jednom Undo, vzdálené konce stojí; z baseline +290 mm dává 10 mm úsek a odmítne vše bez historie.
+      T26-GAS-DELETE: Smazání plotu odstraní jen fenceId, ponechá zařízení, XY a trasy; Undo obnoví všechna uchycení.
+      T26-GAS-V1: Obousměrný JSON přenos zachová ID, fáze, body/výšky, plotová uchycení, odkazy a neznámá extra.
+      T26-GAS-COMPAT: Plyn skončí na aktivním plynovém zařízení či pravým klikem; cizí nebo odstraněný cíl nemění Draft ani historii, restart funguje.
+      T26-GAS-LAYERS: Žlutá značka, šest fází, plotová geometrie, jediná profesní ikona a společná legenda všech pater.
+      T26-GAS-HISTORY: Vlastněný náhled, Cancel/Escape/přepnutí patra či varianty, neplatný poslední tah a jeden Undo/Redo bez částečného zápisu.
+      T26-RADIATOR-DIMENSIONS: Radiátor 1000x150x600 mm, poloha, úhel, uživatelem zadané watts a uložené Z odpovídají formuláři, scéně, uložené variantě i historii.
+      T26-RADIATOR-LINK: Supply/return skončí na kompatibilním aktivním radiator/manifold či pravým klikem; cizí nebo odstraněný cíl nezmění Draft či historii, platný cíl a restart fungují.
+      T26-RADIATOR-V1: Obousměrný JSON přenos zachová rozměry, watts, úhel, fázi, ID, body, pointHeights, odkazy a neznámá extra.
+      T26-HEATING-LEGEND: Syntetická T02-B kopie P1/T1/T2 v přízemí a T1/T2 nahoře; po ground.t02-b-radiator-1.phase=removed má after přízemí T2 a horní patro T1/T2; upper.heat-1 je plocha, nikoli trasa.
+      T26-HEATING-CATEGORY: Sítě → Topení má skutečně použitelnou kategorii Radiátory, Přichycení hned pod výběrem; podlahová kategorie se plní až v T27 a poté se musí ověřit umístění obou typů.
+      T26-RADIATOR-HISTORY: Umístění, přesun, otočení R/90°, Shift snap a volný Ctrl/⌘ přes jeden náhled/commit/Undo; neplatný poslední tah, Escape, ztráta capture či změna patra/varianty/nástroje bez starého commitu.
+      K7: Na neměnném kandidátu ověřit společný plán, vrstvy, fáze a plot se zařízeními i trasami.
+      K9: Na neměnném kandidátu ověřit oddělený plyn, elektro a radiátorový rozvod s kompatibilitou, legendou a výkazem.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K7/K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T26 nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -366,16 +397,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T26
-  task: T26-B
-  base_sha: 82e92eb05b5eb1472268a6d61b46406659d74b04
-  checkpoint_sha: bb9a0da455db0140b07bc2d0d34e5f7d15f03548
-  protocol: docs/rust/protokoly/T26.md
-  scope: T26-A plyn integrován v dist/rust; T26-B radiátory mají doménu, Editor, odvozený pohled, společnou vrstvu, SVG a číselné webové ovládání. Kreslení/zakončení tras, ukazovací gesta a nové sestavení dist/rust zbývají. Karta T26 zůstává partial.
-  checks: {K7: UNVERIFIED, K9: UNVERIFIED}
-  deferred_scenarios: [T26-GAS-FENCE, T26-GAS-DELETE, T26-GAS-V1, T26-GAS-COMPAT, T26-GAS-LAYERS, T26-GAS-HISTORY, T26-RADIATOR-DIMENSIONS, T26-RADIATOR-LINK, T26-HEATING-LEGEND, T26-HEATING-CATEGORY, T26-RADIATOR-V1]
-  wasm_sha256: 8ffafacd1627d589e9b7a63d34722b0913e7b8619dbf717ffc02916b2d7e0018
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
