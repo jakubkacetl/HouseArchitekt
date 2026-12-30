@@ -67,6 +67,8 @@ struct ChangeInput {
     fence_id: Field<String>,
     #[serde(default)]
     point_heights: Field<Vec<Option<f64>>>,
+    #[serde(default)]
+    size: Field<u32>,
 }
 
 fn optional<T>(field: Field<T>) -> Option<Field<T>> {
@@ -96,6 +98,7 @@ impl TryFrom<ChangeInput> for Change {
             mount_height: optional(input.mount_height),
             fence_id: optional(input.fence_id),
             point_heights: optional(input.point_heights),
+            size: optional(input.size),
         })
     }
 }

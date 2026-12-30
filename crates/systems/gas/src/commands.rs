@@ -13,6 +13,7 @@ pub struct Change {
     pub mount_height: Option<Field<f64>>,
     pub fence_id: Option<Field<String>>,
     pub point_heights: Option<Field<Vec<Option<f64>>>>,
+    pub size: Option<Field<u32>>,
 }
 
 pub enum Operation {
@@ -150,6 +151,9 @@ fn apply_change(floor: &mut schema::Floor, index: usize, change: Change) -> Resu
     }
     if let Some(heights) = change.point_heights {
         next.point_heights = heights;
+    }
+    if let Some(size) = change.size {
+        next.size = size;
     }
     if (!is_route(&next) && !is_device(&next))
         || is_route(&old) != is_route(&next)
