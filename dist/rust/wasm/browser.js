@@ -366,6 +366,19 @@ export class RouteDraft {
         return RouteDraft.__wrap(ret[0]);
     }
     /**
+     * Začátek na již uloženém prvku používá přesnou polohu bez mřížky.
+     * @param {number} x_mm
+     * @param {number} y_mm
+     * @returns {RouteDraft}
+     */
+    static start_at(x_mm, y_mm) {
+        const ret = wasm.routedraft_start_at(x_mm, y_mm);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return RouteDraft.__wrap(ret[0]);
+    }
+    /**
      * Shift dovoluje volné napojení bez osového vedení.
      * @param {number} x_mm
      * @param {number} y_mm
@@ -374,6 +387,20 @@ export class RouteDraft {
      */
     append(x_mm, y_mm, free) {
         const ret = wasm.routedraft_append(this.__wbg_ptr, x_mm, y_mm, free);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Kliknutí na cizí prvek může přidat pravoúhlý roh a přesný koncový bod.
+     * @param {number} x_mm
+     * @param {number} y_mm
+     * @param {boolean} free
+     * @returns {number}
+     */
+    append_to(x_mm, y_mm, free) {
+        const ret = wasm.routedraft_append_to(this.__wbg_ptr, x_mm, y_mm, free);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
