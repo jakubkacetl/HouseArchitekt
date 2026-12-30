@@ -148,5 +148,5 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       svg.replaceChildren(); status.textContent = `Půdorys vrstev nelze odvodit: ${error.message ?? error}`;
     }
   }
-  return { render, scene, phase: () => phase.value };
+  return { render, scene, phase: () => phase.value, routeVisible: () => visibility.routes };
 }

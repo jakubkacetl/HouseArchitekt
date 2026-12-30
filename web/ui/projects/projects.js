@@ -272,6 +272,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   });
   const routes = startRoutes(root.querySelector("#routes"), {
     ...editorContext,
+    getRouteView: () => ({ phase: layers.phase(), visible: layers.routeVisible() }),
     onPreviewChange: () => layers.render(),
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
   });
@@ -283,7 +284,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     onVisibilityChange: () => {
       rooms.refreshVisibility(); structure.refreshVisibility();
-      exterior.refreshVisibility(); drywall.refreshVisibility();
+      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend();
     },
   });
   const openingsRoot = root.querySelector("#openings");
