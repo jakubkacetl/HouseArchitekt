@@ -1,0 +1,4 @@
+.building-3d-controls { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: .6rem; }
+.building-3d-stage { position: relative; width: 100%; height: min(60vw, 520px); min-height: 280px; background: #e7eef3; }
+.building-3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.building-3d-stage canvas[hidden] { display: none; }

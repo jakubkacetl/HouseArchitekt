@@ -19,6 +19,7 @@ import { startUnderlay } from "../underlay/underlay.js";
 import { startRouteRecords } from "../route_records/route_records.js";
 import { startMaterialReport } from "../../downloads/csv/download.js";
 import { startNetworkOverview } from "../network_overview/network_overview.js";
+import { startBuilding3d } from "../../webgl/building/building.js";
 
 function projectName(json) {
   try {
@@ -121,6 +122,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     routeRecords.render();
     materialReport.render();
     networkOverview.render();
+    building3d.render();
   }
 
   function renderActive() {
@@ -301,8 +303,12 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     onVisibilityChange: () => {
       rooms.refreshVisibility(); structure.refreshVisibility();
-      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend(); networkOverview.render(); materialReport.render();
+      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend(); networkOverview.render(); materialReport.render(); building3d.render();
     },
+  });
+  const building3d = startBuilding3d(root.querySelector("#building-3d"), {
+    getActive: editorContext.getActive,
+    getOptions: () => layers.request(),
   });
   const electrical = startElectrical(root.querySelector("#electrical"), {
     ...editorContext,

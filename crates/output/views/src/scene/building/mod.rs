@@ -113,7 +113,23 @@ fn triangulate(poly: &[P]) -> Vec<Vec<P>> {
     if !valid(poly) {
         return Vec::new();
     }
-    let mut remaining = poly.to_vec();
+    let mut remaining: Vec<P> = poly
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| {
+            (turn(
+                poly[(i + poly.len() - 1) % poly.len()],
+                *p,
+                poly[(i + 1) % poly.len()],
+            )
+            .abs()
+                > 0.001)
+                .then_some(*p)
+        })
+        .collect();
+    if !valid(&remaining) {
+        return Vec::new();
+    }
     if polygon_area(&remaining) < 0.0 {
         remaining.reverse()
     }
@@ -661,6 +677,17 @@ fn stairs_and_structure(
                 top,
             );
         }
+        let last = flight.tread_mm * f64::from(flight.rises.saturating_sub(1));
+        let p = a.along(b, (last - 15.0_f64.min(flight.tread_mm / 2.0)) / len);
+        push(
+            out,
+            id,
+            format!("{}:last_riser", flight.id),
+            "stair",
+            &rect(p, b, flight.width_mm / 2.0),
+            z + flight.rise_mm - flight.riser_mm,
+            z + flight.rise_mm,
+        );
     }
     if visible.beams {
         for beam in structure::beams(project, id, view)? {
@@ -817,7 +844,7 @@ fn exterior_meshes(
             }
         }
     }
-    if visible.fences {
+    if visible.fences || visible.gates {
         for fence in scene.fences {
             let a = ep(&fence.a);
             let b = ep(&fence.b);
@@ -827,14 +854,12 @@ fn exterior_meshes(
             }
             let mut xs = vec![0.0, length];
             let mut zs = vec![0.0, fence.height_mm];
-            if visible.gates {
-                for gate in &fence.gates {
-                    xs.extend([
-                        gate.start_mm.clamp(0.0, length),
-                        gate.end_mm.clamp(0.0, length),
-                    ]);
-                    zs.push(gate.height_mm.clamp(0.0, fence.height_mm));
-                }
+            for gate in &fence.gates {
+                xs.extend([
+                    gate.start_mm.clamp(0.0, length),
+                    gate.end_mm.clamp(0.0, length),
+                ]);
+                zs.push(gate.height_mm.clamp(0.0, fence.height_mm));
             }
             xs.sort_by(f64::total_cmp);
             xs.dedup_by(|a, b| (*a - *b).abs() < 0.001);
@@ -844,26 +869,44 @@ fn exterior_meshes(
                 for h in zs.windows(2) {
                     let cx = (x[0] + x[1]) / 2.0;
                     let cz = (h[0] + h[1]) / 2.0;
-                    if visible.gates
-                        && fence
-                            .gates
-                            .iter()
-                            .any(|g| g.start_mm < cx && cx < g.end_mm && cz < g.height_mm)
+                    if fence
+                        .gates
+                        .iter()
+                        .any(|g| g.start_mm < cx && cx < g.end_mm && cz < g.height_mm)
                     {
                         continue;
                     }
+                    if visible.fences {
+                        push(
+                            out,
+                            id,
+                            format!("{}:fence:{:.3}:{:.3}", fence.id, x[0], h[0]),
+                            "fence",
+                            &rect(
+                                a.along(b, x[0] / length),
+                                a.along(b, x[1] / length),
+                                fence.thickness_mm / 2.0,
+                            ),
+                            z + h[0],
+                            z + h[1],
+                        );
+                    }
+                }
+            }
+            if visible.gates {
+                for gate in &fence.gates {
                     push(
                         out,
                         id,
-                        format!("{}:fence:{:.3}:{:.3}", fence.id, x[0], h[0]),
-                        "fence",
+                        gate.id.clone(),
+                        "gate",
                         &rect(
-                            a.along(b, x[0] / length),
-                            a.along(b, x[1] / length),
-                            fence.thickness_mm / 2.0,
+                            a.along(b, gate.start_mm / length),
+                            a.along(b, gate.end_mm / length),
+                            15.0,
                         ),
-                        z + h[0],
-                        z + h[1],
+                        z,
+                        z + gate.height_mm,
                     );
                 }
             }
