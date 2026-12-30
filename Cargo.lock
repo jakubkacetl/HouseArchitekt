@@ -19,6 +19,7 @@ dependencies = [
  "architecture",
  "drywall",
  "editor",
+ "electrical",
  "exterior",
  "lintels",
  "primitives",
