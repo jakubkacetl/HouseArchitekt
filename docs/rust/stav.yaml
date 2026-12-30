@@ -415,7 +415,7 @@ deferred_blocks:
   - block: T28
     task: T28-A
     status: open
-    checkpoint_sha: e7f7d655876de15f5024d416d8f4ce62a63585a0
+    checkpoint_sha: e5798dd6e9ac6de56091f0ff356437e846114c6e
     protocol: docs/rust/protokoly/T28.md
     record: "docs/rust/ODLOZENE-KONTROLY.md#t28-final"
     implemented_tasks: [T28-A]

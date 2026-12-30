@@ -177,7 +177,7 @@ Jakub 24. 12. 2026 ve 21:53 CET výslovně schválil „Ano, pokračovat a ově�
 
 ## T28-final
 
-**Otevřeno 30. 12. 2026 · T28-A · K10/K12 a vlastní scénáře UNVERIFIED.** Zdroj `e7f7d655876de15f5024d416d8f4ce62a63585a0`, [protokol](protokoly/T28.md), sestavení a otisk v protokolu. Režim `final_only`: technická kompilace a build nejsou důkaz funkční shody ani přijetí. Závěrečný kandidát T36b musí doložit:
+**Otevřeno 30. 12. 2026 · T28-A · K10/K12 a vlastní scénáře UNVERIFIED.** Zdroj `e7f7d655876de15f5024d416d8f4ce62a63585a0`, build commit `e5798dd6e9ac6de56091f0ff356437e846114c6e`, [protokol](protokoly/T28.md) a otisk WASM v protokolu. Režim `final_only`: technická kompilace a build nejsou důkaz funkční shody ani přijetí. Závěrečný kandidát T36b musí doložit:
 
 | ID | Povinný scénář |
 | --- | --- |
