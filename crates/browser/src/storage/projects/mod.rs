@@ -1,7 +1,8 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::tools::{
-    drywall, electrical, exterior, lintels, openings, rooms, routes, stairs, structure, walls,
+    drywall, electrical, exterior, lintels, openings, plumbing, rooms, routes, stairs, structure,
+    walls,
 };
 use crate::DimensionTool;
 use crate::{layers, preview};
@@ -24,6 +25,7 @@ enum Tool {
     Rooms,
     Routes,
     Electrical,
+    Plumbing,
     Stairs,
     Structure,
     Exterior,
@@ -752,6 +754,44 @@ impl VariantProject {
 
     pub fn cancel_electrical_preview(&mut self) -> bool {
         self.cancel_for(Tool::Electrical)
+    }
+
+    pub fn plumbing_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        plumbing::snapshot_json(self.editor.project(), floor_id)
+    }
+
+    pub fn begin_plumbing_preview(&mut self) -> bool {
+        self.begin_for(Tool::Plumbing)
+    }
+
+    pub fn preview_plumbing_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Plumbing)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        plumbing::snapshot_json(preview, floor_id)
+    }
+
+    pub fn update_plumbing_preview(
+        &mut self,
+        floor_id: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Plumbing)?;
+        let operation = plumbing::operation(input_json);
+        match self.editor.update_preview(gesture, |source| {
+            ::plumbing::commands::apply(source, floor_id, operation?)
+        }) {
+            Ok(true) => self.preview_plumbing_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    pub fn commit_plumbing_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Plumbing)
+    }
+
+    pub fn cancel_plumbing_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Plumbing)
     }
 
     pub fn exterior_scene(&self, floor_id: &str) -> Result<String, String> {

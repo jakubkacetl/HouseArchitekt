@@ -22,6 +22,7 @@ dependencies = [
  "electrical",
  "exterior",
  "lintels",
+ "plumbing",
  "primitives",
  "routes",
  "serde",

@@ -1,5 +1,6 @@
 //! Vodovod a kanalizace nad jediným v1 modelem. Editaci bodů vlastní `routes::edit`.
 
+pub mod commands;
 pub mod drain;
 pub mod supply;
 
