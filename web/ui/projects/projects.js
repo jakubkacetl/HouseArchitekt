@@ -280,7 +280,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     getRouteView: () => ({ phase: layers.phase(), visible: layers.routeVisible() }),
     onPreviewChange: () => layers.render(),
-    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); electrical.cancelAll(); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); electrical.cancelAll(); gas.cancelAll(); },
   });
   const drywall = startDrywall(root.querySelector("#drywall"), {
     ...editorContext,
