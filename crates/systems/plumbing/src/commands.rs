@@ -86,11 +86,8 @@ fn device_position(
         .iter()
         .find(|item| item.id == device_id)
         .ok_or("Koncové zařízení neexistuje.")?;
-    if !supply::compatible_device(route, device) && !drain::compatible_device(route, device) {
+    if !crate::compatible_target(device, &route.system) {
         return Err("Koncové zařízení patří neslučitelné profesi.".into());
-    }
-    if matches!(&device.phase, Field::Value(phase) if phase == "removed") {
-        return Err("Odstraněné zařízení nelze připojit.".into());
     }
     match &device.p {
         Field::Value(point) => Ok(point.clone()),

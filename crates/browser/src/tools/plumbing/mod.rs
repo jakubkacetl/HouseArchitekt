@@ -175,3 +175,24 @@ pub fn scene_json(project: &WorkingProject, floor_id: &str, phase: &str) -> Resu
     serde_json::to_string(&views::plumbing::scene(project, floor_id, phase)?)
         .map_err(|error| error.to_string())
 }
+
+pub fn target_compatible(
+    project: &WorkingProject,
+    floor_id: &str,
+    system: &str,
+    device_id: &str,
+) -> Result<bool, String> {
+    let floor = project
+        .source()
+        .floors
+        .iter()
+        .find(|floor| floor.id == floor_id)
+        .ok_or("Chybí podlaží.")?;
+    let Field::Value(items) = &floor.installations else {
+        return Ok(false);
+    };
+    Ok(items
+        .iter()
+        .find(|item| item.id == device_id)
+        .is_some_and(|item| plumbing::compatible_target(item, system)))
+}

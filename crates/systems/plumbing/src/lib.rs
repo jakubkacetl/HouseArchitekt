@@ -50,6 +50,12 @@ pub fn device_z_mm(item: &schema::Installation, floor_z_m: f64) -> Option<f64> {
     z.is_finite().then_some(z)
 }
 
+/// Stejná kompatibilita před kliknutím na cíl i při návrhu dokončení.
+pub fn compatible_target(item: &schema::Installation, system: &str) -> bool {
+    ((system == "water" && supply::device(item)) || (system == "drain" && drain::device(item)))
+        && !matches!(&item.phase, Field::Value(phase) if phase == "removed")
+}
+
 fn installations(floor: &schema::Floor) -> &[schema::Installation] {
     match &floor.installations {
         Field::Value(items) => items,

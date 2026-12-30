@@ -646,7 +646,7 @@ impl VariantProject {
     }
 
     pub fn preview_route_scene(&self, floor_id: &str) -> Result<String, String> {
-        let gesture = Self::for_tool(&self.gesture, Tool::Routes)?;
+        let (_, gesture) = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
         let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
         routes::scene_json(preview, floor_id)
     }
@@ -762,6 +762,15 @@ impl VariantProject {
 
     pub fn plumbing_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
         plumbing::scene_json(self.editor.project(), floor_id, phase)
+    }
+
+    pub fn plumbing_target_compatible(
+        &self,
+        floor_id: &str,
+        system: &str,
+        device_id: &str,
+    ) -> Result<bool, String> {
+        plumbing::target_compatible(self.editor.project(), floor_id, system, device_id)
     }
 
     pub fn preview_plumbing_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
