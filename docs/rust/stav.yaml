@@ -10,7 +10,7 @@ next_block: T29
 card: docs/rust/bloky/T29.yaml
 next_step: work
 next_task: T29-A
-next_action: Navázat na T29 doménový checkpoint b54c84a4a3b965c6ef6c3c19e2fa072bc9e546ac. Doplnit kontrolní detaily všech sítí, CSV a UI/stažení ze stejného soupisu; až po celém bloku provést nutné technické sestavení. K4/K8/K9/K10 a vlastní scénáře jsou UNVERIFIED; T29 není implementováno ani přijato.
+next_action: Navázat na T29 CSV checkpoint 2c68c29e8cfc08775b0723bb514520f70c5a2270. Doplnit kontrolní detaily sítí a UI/stažení ze stejného Summary, poté nezbytné technické sestavení celého bloku. K4/K8/K9/K10 a vlastní scénáře UNVERIFIED; T29 není implementováno ani přijato.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -476,9 +476,9 @@ work_in_progress:
   block: T29
   task: T29-A
   base_sha: fb4368ae729817d1ef318fcc73c5999df13c7a48
-  checkpoint_sha: b54c84a4a3b965c6ef6c3c19e2fa072bc9e546ac
+  checkpoint_sha: 2c68c29e8cfc08775b0723bb514520f70c5a2270
   protocol: docs/rust/protokoly/T29.md
-  scope: Doménová kontrola sítí a místní/explicitní délky; CSV, UI a release build čekají.
+  scope: Doménová kontrola sítí, délky a bezpečná CSV serializace; kontrolní detaily, UI, stažení a release build čekají.
 candidate:
   source_block: T36b
   code_sha: null
