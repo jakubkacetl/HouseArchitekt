@@ -16,7 +16,7 @@ cargo build --locked --release --package browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
     "$build_dir/target/wasm32-unknown-unknown/release/browser.wasm"
 
-mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/drywall,ui/layers,ui/electrical,ui/plumbing,ui/gas,ui/heating/radiators}
+mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/drywall,ui/layers,ui/electrical,ui/plumbing,ui/gas,ui/heating/radiators,ui/heating/underfloor}
 cp -- web/index.html web/bootstrap.js dist/rust/
 cp -- web/pilot/lintels.js web/pilot/lintels.css dist/rust/pilot/
 cp -- crates/browser/src/storage/indexed_db/variants.js dist/rust/storage/
@@ -37,6 +37,7 @@ cp -- web/ui/electrical/electrical.js web/ui/electrical/electrical.css web/ui/el
 cp -- web/ui/plumbing/plumbing.js web/ui/plumbing/plumbing.css dist/rust/ui/plumbing/
 cp -- web/ui/gas/gas.js web/ui/gas/gas.css web/ui/gas/plan.js dist/rust/ui/gas/
 cp -- web/ui/heating/radiators/radiators.js web/ui/heating/radiators/radiators.css web/ui/heating/radiators/plan.js dist/rust/ui/heating/radiators/
+cp -- web/ui/heating/underfloor/plan.js dist/rust/ui/heating/underfloor/
 cp -- web/ui/plan.js dist/rust/ui/
 cp -- web/ui/walls/walls.js web/ui/walls/plan.js web/ui/walls/walls.css dist/rust/ui/walls/
 cp -- web/ui/openings/openings.js web/ui/openings/openings.css dist/rust/ui/openings/

@@ -7,8 +7,10 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
   const field = key => root.querySelector(`#heating-${key}`);
   const status = field("status"), deviceSelect = field("device"), routeSelect = field("route");
   const confirm = field("confirm"), cancel = field("cancel"), heights = field("point-heights");
-  const plan = getPlan(), gesture = field("gesture");
-  let floorId = "", pending = false, selectedAfterCommit = "";
+  const plan = getPlan(), gesture = field("gesture"), category = field("category");
+  const area = field("underfloor"), areaForm = field("underfloor-form");
+  const areaSelect = field("underfloor-zone"), areaOutput = field("underfloor-result");
+  let floorId = "", pending = false, selectedAfterCommit = "", selectedAreaAfterCommit = "";
   let pointer = null;
   const message = (text, error = false) => {
     status.textContent = text; status.toggleAttribute("data-error", error);
@@ -29,6 +31,37 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
   }
   function device() { return snapshot().find(item => item.id === deviceSelect.value); }
   function route() { return scene().routes.find(item => item.id === routeSelect.value); }
+  function areaSnapshot() { return JSON.parse(getActive().editor.underfloor_snapshot(floorId)); }
+  function areaScene(preview = false) {
+    const editor = getActive().editor;
+    return JSON.parse(preview ? editor.preview_underfloor_scene(floorId, "all") : editor.underfloor_scene(floorId, "all"));
+  }
+  function selectedArea() { return areaSnapshot().find(item => item.id === areaSelect.value); }
+  function fillArea() {
+    const item = field("underfloor-mode").value === "edit" ? selectedArea() : null;
+    field("underfloor-submit").disabled = field("underfloor-mode").value === "edit" && !item;
+    field("underfloor-remove").disabled = !item;
+    field("underfloor-name").value = item?.name ?? "";
+    field("underfloor-phase").value = item?.phase ?? "existing";
+    for (const [key, value] of Object.entries({ ax: item?.a?.x, ay: item?.a?.y,
+      bx: item?.b?.x, by: item?.b?.y })) field(`underfloor-${key}`).value = value == null ? "" : mm(value);
+    field("underfloor-spacing").value = item?.spacing ?? 150;
+    field("underfloor-limit").value = item?.limit ?? 80;
+    field("underfloor-leads").value = item?.leads ?? 4;
+    field("underfloor-direction").value = item?.direction ?? "x";
+    const zone = areaScene().zones.find(value => value.id === item?.id);
+    areaOutput.textContent = zone?.layout
+      ? `${zone.layout.areaM2} m² · ${zone.layout.circuits.length} smyček · ${zone.layout.rows} řad · v ploše ${zone.layout.inAreaMm.toFixed(6)} mm · celkem s přívody ${zone.layout.totalMm.toFixed(6)} mm`
+      : zone ? `Plochu nelze odvodit: ${zone.error ?? zone.status}` : "Vyberte ruční topnou plochu.";
+  }
+  function syncCategory() {
+    const underfloor = category.value === "underfloor";
+    field("device-form").hidden = field("route-form").hidden = underfloor;
+    field("gesture-field").hidden = field("gesture-help").hidden = underfloor;
+    area.hidden = !underfloor;
+    areaForm.querySelector("fieldset").disabled = !underfloor;
+    if (underfloor) { gesture.value = ""; plan.dataset.heatingGesture = ""; }
+  }
   function fillDevice() {
     const item = field("mode").value === "edit" ? device() : null;
     const type = field("type"); type.disabled = !!item; type.value = item?.type ?? type.value;
@@ -86,18 +119,32 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
         ...view.routes.map(item => new Option(`${item.name || item.kind} · ${item.id}`, item.id)));
       routeSelect.value = view.routes.some(item => item.id === oldRoute) ? oldRoute : "";
       selectedAfterCommit = ""; fillDevice(); fillRoute();
+      const oldArea = selectedAreaAfterCommit || areaSelect.value;
+      const areas = areaSnapshot();
+      areaSelect.replaceChildren(new Option("Vyberte plochu", ""),
+        ...areas.map(item => new Option(`${item.name || "Plocha"} · ${item.id}`, item.id)));
+      areaSelect.value = areas.some(item => item.id === oldArea) ? oldArea : "";
+      selectedAreaAfterCommit = ""; fillArea(); syncCategory();
       field("undo").disabled = !active.editor.undo_count();
       field("redo").disabled = !active.editor.redo_count();
       message("");
     } catch (error) { message(`Radiátory nelze zobrazit: ${error.message ?? error}`, true); }
   }
-  function preview(operation) {
+  function preview(operation, underfloor = false) {
     cancelOthers(); cancelAll(); const active = getActive(); if (!active) return;
     try {
       if (!active.editor.begin_heating_preview()) throw new Error("Náhled patří jinému nástroji.");
-      active.editor.update_radiator_preview(floorId, JSON.stringify(operation));
+      if (underfloor) active.editor.update_underfloor_preview(floorId, JSON.stringify(operation));
+      else active.editor.update_radiator_preview(floorId, JSON.stringify(operation));
       pending = true; confirm.disabled = cancel.disabled = false;
-      onPreviewChange(true); message("Náhled radiátoru připraven.");
+      onPreviewChange(true);
+      if (underfloor) {
+        const zone = areaScene(true).zones.find(item => item.id === (selectedAreaAfterCommit || areaSelect.value));
+        areaOutput.textContent = zone?.layout
+          ? `Návrh: ${zone.layout.areaM2} m² · ${zone.layout.circuits.length} smyček · ${zone.layout.rows} řad · celkem ${zone.layout.totalMm.toFixed(6)} mm`
+          : "Náhled odstranění plochy.";
+      }
+      message(underfloor ? "Náhled podlahové plochy připraven." : "Náhled radiátoru připraven.");
     } catch (error) {
       active.editor.cancel_heating_preview(); pending = false;
       confirm.disabled = cancel.disabled = true; onPreviewChange(false);
@@ -138,6 +185,31 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
       size: field("route-size").value === "" ? null : field("route-size").valueAsNumber,
       pointHeights: pointHeights.some(value => value != null) ? pointHeights : null,
     } });
+  });
+  areaForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (category.value !== "underfloor") return;
+    const values = ["ax", "ay", "bx", "by"].map(key => field(`underfloor-${key}`).valueAsNumber);
+    const spacing = field("underfloor-spacing").valueAsNumber;
+    const limit = field("underfloor-limit").valueAsNumber;
+    const leads = field("underfloor-leads").valueAsNumber;
+    if (![...values, spacing, limit, leads].every(Number.isFinite) || !Number.isInteger(spacing)) {
+      message("Zadejte konečné rohy v mm, celočíselnou rozteč v mm a délky v metrech.", true); return;
+    }
+    const [ax, ay, bx, by] = values;
+    const change = { name: field("underfloor-name").value.trim(),
+      phase: field("underfloor-phase").value,
+      a: { x: metres(ax), y: metres(ay) }, b: { x: metres(bx), y: metres(by) },
+      spacing, limit, leads, direction: field("underfloor-direction").value };
+    if (field("underfloor-mode").value === "add") {
+      const id = `underfloor-${crypto.randomUUID()}`;
+      selectedAreaAfterCommit = id;
+      preview({ kind: "create", item: { id, system: "underfloor", type: "zone", ...change } }, true);
+    } else if (areaSelect.value) preview({ kind: "edit", id: areaSelect.value, change }, true);
+  });
+  field("underfloor-remove").addEventListener("click", () => {
+    if (category.value === "underfloor" && areaSelect.value)
+      preview({ kind: "remove", id: areaSelect.value }, true);
   });
   function world(event) {
     const matrix = plan.getScreenCTM();
@@ -227,7 +299,7 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
     }
   }
   plan.addEventListener("pointerdown", event => {
-    if (!gesture.value || pointer || !getActive()) return;
+    if (category.value !== "radiator" || !gesture.value || pointer || !getActive()) return;
     if (event.button !== 0 || event.altKey) {
       if (![0, 1, 2].includes(event.button)) return;
       try { plan.setPointerCapture(event.pointerId); } catch { return; }
@@ -286,7 +358,7 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
       event.preventDefault(); cancelAll(); message("Náhled nebo gesto zrušeno."); return;
     }
     const editingText = ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName);
-    if (!gesture.value || event.key.toLowerCase() !== "r" || editingText || event.altKey
+    if (category.value !== "radiator" || !gesture.value || event.key.toLowerCase() !== "r" || editingText || event.altKey
       || event.ctrlKey || event.metaKey || !getActive() || !deviceSelect.value
       || !(event.target === plan || root.contains(event.target))) return;
     event.preventDefault();
@@ -306,7 +378,12 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
       message(changed ? "Změna uložena jedním krokem historie." : "Projekt se nezměnil.");
     } catch (error) { cancelAll(); render(); message(String(error), true); }
   });
-  cancel.addEventListener("click", () => { cancelAll(); message("Náhled zrušen."); });
+  cancel.addEventListener("click", () => { cancelAll(); if (category.value === "underfloor") fillArea(); message("Náhled zrušen."); });
+  category.querySelector('[value="underfloor"]').disabled = false;
+  category.addEventListener("change", () => { cancelAll(); syncCategory(); message(""); });
+  for (const input of [field("underfloor-mode"), areaSelect]) {
+    input.addEventListener("change", () => { cancelAll(); fillArea(); });
+  }
   for (const input of [field("mode"), deviceSelect, routeSelect, field("type")]) {
     input.addEventListener("change", () => { cancelAll(); fillDevice(); fillRoute(); });
   }
@@ -320,6 +397,6 @@ export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVi
       cancelAll(); message("Údaje se změnily. Vytvořte nový náhled.");
     }
   });
-  return { render, cancelAll, gestureActive: () => !!gesture.value,
+  return { render, cancelAll, gestureActive: () => category.value === "radiator" && !!gesture.value,
     deactivate: () => { cancelAll(); gesture.value = ""; plan.dataset.heatingGesture = ""; } };
 }
