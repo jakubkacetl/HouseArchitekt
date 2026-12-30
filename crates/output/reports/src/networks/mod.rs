@@ -1,6 +1,9 @@
 //! Místní a explicitní délky T23. Neplatný odkaz ponechá místní délku,
 //! ale celkový soupis označí jako neúplný.
 
+mod review;
+pub use review::Finding;
+
 use std::collections::BTreeSet;
 
 use architecture::rooms::Phase;
@@ -49,6 +52,7 @@ pub struct Overview {
     pub routes: Vec<RouteLength>,
     pub connections: Vec<ConnectionLength>,
     pub issues: Vec<Issue>,
+    pub findings: Vec<Finding>,
     pub complete: bool,
 }
 
@@ -92,7 +96,7 @@ pub fn inspect(project: &WorkingProject, phase: Phase) -> Overview {
                     kind: item.kind.clone(),
                     material: match &item.material_type {
                         Field::Value(value) if !value.trim().is_empty() => value.trim().into(),
-                        _ => item.name.clone(),
+                        _ => item.kind.clone(),
                     },
                     size_mm: match item.size {
                         Field::Value(value) => Some(value),
@@ -160,6 +164,7 @@ pub fn inspect(project: &WorkingProject, phase: Phase) -> Overview {
             }
         }
     }
+    let findings = review::inspect(project, phase, &resolved, &included);
     let complete = issues.is_empty();
     if !complete {
         for route in &mut routes {
@@ -170,6 +175,7 @@ pub fn inspect(project: &WorkingProject, phase: Phase) -> Overview {
         routes,
         connections,
         issues,
+        findings,
         complete,
     }
 }

@@ -9,3 +9,6 @@
 .material-report__table th,
 .material-report__table td { padding: .4rem .6rem; border-bottom: 1px solid #aaa; text-align: left; }
 .material-report__table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+.material-report__networks { margin-block: 1rem; }
+.material-report__networks summary { cursor: pointer; font-weight: 600; }

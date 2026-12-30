@@ -124,7 +124,11 @@ pub fn summarize(project: &WorkingProject, phase: Phase) -> Summary {
                     add(
                         &mut rows,
                         &item.system,
-                        item.name.clone(),
+                        if item.kind == "socketGroup" {
+                            "socket".into()
+                        } else {
+                            item.kind.clone()
+                        },
                         "ks",
                         f64::from(count),
                     );

@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./ui/lintels/coupling.css">
   <link rel="stylesheet" href="./ui/exterior/exterior.css">
   <link rel="stylesheet" href="./ui/routes/routes.css">
+  <link rel="stylesheet" href="./ui/reports/material.css">
   <link rel="stylesheet" href="./ui/drywall/drywall.css">
   <link rel="stylesheet" href="./ui/layers/layers.css">
   <link rel="stylesheet" href="./ui/electrical/electrical.css">
@@ -405,6 +406,16 @@
             <button id="routes-redo" type="button">Znovu</button>
           </div>
           <p id="routes-detail"></p><p id="routes-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="material-report" aria-labelledby="material-report-title">
+          <h2 id="material-report-title">Kontrola sítí a soupis materiálu</h2>
+          <p>Výkaz čte potvrzenou variantu a společný filtr fáze. Neplatný cíl propojení označí soupis jako neúplný.</p>
+          <div class="variant-actions">
+            <button id="material-show" type="button">Zobrazit výkaz</button>
+            <button id="material-download" type="button">Stáhnout CSV</button>
+          </div>
+          <p id="material-status" role="status" aria-live="polite"></p>
+          <div id="material-content"></div>
         </section>
         <section id="drywall" aria-labelledby="drywall-title" hidden>
           <h2 id="drywall-title">Sádrokartonové rastry</h2>
