@@ -1,12 +1,13 @@
 //! Veřejná odvozená geometrie tras nad jediným v1 projektem a `routes::path`.
 
 use architecture::rooms::Phase;
-use routes::{path_length, route_path, Point3};
+use routes::{links, path_length, route_path, Point3};
 use serde::Serialize;
 use serialization::v1::{
     decode::{networks::Geometry, WorkingProject},
     schema::{self, Field},
 };
+use std::collections::BTreeMap;
 
 const JOIN_TOLERANCE_M: f64 = 1e-7;
 
@@ -59,8 +60,20 @@ pub struct Route {
     pub points: Vec<Point>,
     pub segments: Vec<Segment>,
     pub length_mm: f64,
+    pub connected_length_mm: Option<f64>,
+    pub links: Vec<Connection>,
     pub start: End,
     pub end: End,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Connection {
+    pub end: String,
+    pub target_id: String,
+    pub target_floor_id: Option<String>,
+    pub target_end: String,
+    pub status: String,
+    pub length_mm: Option<f64>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -77,6 +90,102 @@ pub struct Target {
     pub kind: String,
     pub x_mm: f64,
     pub y_mm: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Legend {
+    pub floors: Vec<LegendFloor>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LegendFloor {
+    pub id: String,
+    pub name: String,
+    pub active: bool,
+    pub routes: Vec<LegendRoute>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LegendRoute {
+    pub id: String,
+    pub code: String,
+    pub name: String,
+    pub system: String,
+    pub kind: String,
+    pub local_length_mm: f64,
+    pub connected_length_mm: Option<f64>,
+    pub links: Vec<Connection>,
+}
+
+fn code_prefix(system: &str) -> &str {
+    match system {
+        "electricity" => "E",
+        "water" => "V",
+        "drain" => "K",
+        "gas" => "P",
+        "radiator" | "underfloor" => "T",
+        _ => "?",
+    }
+}
+
+/// Jediný odvozený zdroj síťové legendy pro všechna podlaží. Fáze filtruje
+/// viditelné trasy, jejich kódy se však číslují i přes skryté položky.
+pub fn legend(project: &WorkingProject, phase: Phase) -> Result<Legend, String> {
+    let network = links::resolve(project.source());
+    let mut floors = Vec::new();
+    for floor in &project.source().floors {
+        let value = scene_with_network(project, &floor.id, phase, &network)?;
+        let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut codes = BTreeMap::new();
+        if let Field::Value(items) = &floor.installations {
+            for item in items
+                .iter()
+                .filter(|item| matches!(item.points, Field::Value(_)))
+            {
+                let prefix = code_prefix(&item.system);
+                let count = counts.entry(prefix).or_default();
+                *count += 1;
+                codes.insert(item.id.as_str(), format!("{prefix}{count}"));
+            }
+        }
+        floors.push(LegendFloor {
+            id: floor.id.clone(),
+            name: floor.name.clone(),
+            active: matches!(&project.source().active, Field::Value(id) if id == &floor.id),
+            routes: value
+                .routes
+                .into_iter()
+                .map(|route| LegendRoute {
+                    code: codes
+                        .get(route.id.as_str())
+                        .cloned()
+                        .unwrap_or_else(|| route.id.clone()),
+                    id: route.id,
+                    name: route.name,
+                    system: route.system,
+                    kind: route.kind,
+                    local_length_mm: route.length_mm,
+                    connected_length_mm: route.connected_length_mm,
+                    links: route.links,
+                })
+                .collect(),
+        });
+    }
+    floors.sort_by(|a, b| {
+        let z = |id: &str| {
+            project
+                .source()
+                .floors
+                .iter()
+                .find(|floor| floor.id == id)
+                .map_or(0.0, |floor| floor.z)
+        };
+        z(&a.id).total_cmp(&z(&b.id))
+    });
+    Ok(Legend { floors })
 }
 
 fn linked(link: &Field<schema::RouteLink>) -> Option<Link> {
@@ -135,6 +244,16 @@ fn endpoint(
 }
 
 pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<Scene, String> {
+    let network = links::resolve(project.source());
+    scene_with_network(project, floor_id, phase, &network)
+}
+
+fn scene_with_network(
+    project: &WorkingProject,
+    floor_id: &str,
+    phase: Phase,
+    network: &links::Network,
+) -> Result<Scene, String> {
     let floor = project
         .source()
         .floors
@@ -217,6 +336,24 @@ pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<S
             points: path.iter().map(Point::from).collect(),
             segments,
             length_mm,
+            connected_length_mm: network
+                .routes
+                .iter()
+                .find(|route| route.floor_id == floor_id && route.id == item.id)
+                .and_then(|route| route.connected_length_mm),
+            links: network
+                .links
+                .iter()
+                .filter(|link| link.source_floor_id == floor_id && link.source_id == item.id)
+                .map(|link| Connection {
+                    end: link.source_end.clone(),
+                    target_id: link.target_id.clone(),
+                    target_floor_id: link.target_floor_id.clone(),
+                    target_end: link.target_end.clone(),
+                    status: link.status.as_str().into(),
+                    length_mm: link.length_mm,
+                })
+                .collect(),
             start,
             end,
         });

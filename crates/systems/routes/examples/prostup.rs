@@ -1,31 +1,40 @@
-use primitives::Mm;
-use routes::{floor_link, path_length, Point3};
+//! Zdrojově odvozený prostup E1 v původním v1 projektu; příklad nic netestuje.
+use routes::links::resolve;
+use serialization::v1::{decode, schema::Field};
 
-fn point(x: f64, y: f64, z: f64) -> Point3 {
-    let mm = |v| Mm::new(v).expect("konečná souřadnice");
-    Point3 {
-        x: mm(x),
-        y: mm(y),
-        z: mm(z),
-    }
+fn report(project: &serialization::v1::schema::Project, label: &str) {
+    let network = resolve(project);
+    let route = network.routes.iter().find(|route| route.id == "cable-b");
+    let link = network
+        .links
+        .iter()
+        .find(|link| link.source_id == "cable-b" && link.source_end == "end");
+    println!(
+        "{label}: místní={:?} mm, prostup={:?} mm, E1={:?} mm, vazba={:?}",
+        route.and_then(|route| route.local_length_mm),
+        link.and_then(|link| link.length_mm),
+        route.and_then(|route| route.connected_length_mm),
+        link.map(|link| link.status)
+    );
 }
 
 fn main() {
-    // Osy kabelu jsou na obou podlažích 300 mm nad podlahou.
-    let basement = [point(0., 1000., -2300.), point(2000., 1000., -2300.)];
-    for x in [3300., 3500.] {
-        let ground = [
-            point(2300., 1000., 300.),
-            point(x, 1000., 300.),
-            point(x, 2000., 300.),
-            point(6000., 2000., 300.),
-        ];
-        let link = floor_link(basement[1], ground[0]);
-        let length = |path: &[Point3]| path_length(path).expect("konečná délka").value();
-        let total = length(&basement) + length(&link) + length(&ground);
-        println!(
-            "X = {x} mm, napojení {} mm, celkem {total} mm",
-            length(&link)
-        );
+    let source = include_str!("../../../../docs/rust/reference/dum-v1.json");
+    let mut project = decode::from_json(source)
+        .expect("referenční v1")
+        .source()
+        .clone();
+    report(&project, "původní");
+    if let Some(ground) = project.floors.iter_mut().find(|floor| floor.id == "ground") {
+        if let Field::Value(items) = &mut ground.installations {
+            if let Some(route) = items.iter_mut().find(|item| item.id == "cable-g") {
+                if let Field::Value(points) = &mut route.points {
+                    for point in points.iter_mut().skip(1).take(2) {
+                        point.x += 0.2;
+                    }
+                }
+            }
+        }
     }
+    report(&project, "vnitřní úsek +200 mm");
 }

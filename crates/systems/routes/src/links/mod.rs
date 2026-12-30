@@ -19,6 +19,21 @@ pub enum LinkStatus {
     InvalidPath,
 }
 
+impl LinkStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Connected => "connected",
+            Self::MissingTarget => "missingTarget",
+            Self::AmbiguousTarget => "ambiguousTarget",
+            Self::InvalidEnd => "invalidEnd",
+            Self::WrongSystem => "wrongSystem",
+            Self::WrongDirection => "wrongDirection",
+            Self::Cycle => "cycle",
+            Self::InvalidPath => "invalidPath",
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Link {
     pub source_id: String,

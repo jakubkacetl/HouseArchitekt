@@ -48,3 +48,17 @@ pub fn scene_json(project: &WorkingProject, floor_id: &str) -> Result<String, St
     serde_json::to_string(&views::routes::scene(project, floor_id, Phase::All)?)
         .map_err(|error| error.to_string())
 }
+
+pub fn legend_json(project: &WorkingProject, phase: &str) -> Result<String, String> {
+    let phase = match phase {
+        "all" => Phase::All,
+        "before" => Phase::Before,
+        "after" => Phase::After,
+        "existing" => Phase::Existing,
+        "removed" => Phase::Removed,
+        "new" => Phase::New,
+        _ => return Err("Neznámý filtr fáze legendy tras.".into()),
+    };
+    serde_json::to_string(&views::routes::legend(project, phase)?)
+        .map_err(|error| error.to_string())
+}

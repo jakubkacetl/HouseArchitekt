@@ -626,6 +626,10 @@ impl VariantProject {
         routes::scene_json(self.editor.project(), floor_id)
     }
 
+    pub fn route_legend(&self, phase: &str) -> Result<String, String> {
+        routes::legend_json(self.editor.project(), phase)
+    }
+
     pub fn begin_route_preview(&mut self) -> bool {
         self.begin_for(Tool::Routes)
     }
@@ -640,6 +644,12 @@ impl VariantProject {
         let gesture = Self::for_tool(&self.gesture, Tool::Routes)?;
         let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
         routes::scene_json(preview, floor_id)
+    }
+
+    pub fn preview_route_legend(&self, phase: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Routes)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        routes::legend_json(preview, phase)
     }
 
     pub fn update_route_preview(
