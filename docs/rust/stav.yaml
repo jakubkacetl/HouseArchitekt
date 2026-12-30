@@ -6,12 +6,12 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T23
-card: docs/rust/bloky/T23.yaml
+next_block: T24
+card: docs/rust/bloky/T24.yaml
 next_step: prepare
-next_task: T23-A
-next_action: T22-A implementováno, nepřijato. K7/K8 a T19-ROUTE-T22 včetně všech vlastních scénářů UNVERIFIED; připravit T23-A, ještě nezahájeno.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22]
+next_task: T24-A
+next_action: T23-A implementováno, nepřijato. K4/K8 a T23 vlastní scénáře UNVERIFIED; připravit T24-A, ještě nezahájeno.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -254,6 +254,30 @@ deferred_blocks:
       K8: Na kandidátu ověřit úpravu trasy, body, úseky, kreslení, délku a historii včetně T22-SEGMENT-200 a T22-MIN-SEGMENT.
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b ověřit K7/K8 a všechny scénáře v T38-A, v1 přenos v T37-A; bez důkazů T22 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T23
+    task: T23-A
+    status: open
+    checkpoint_sha: b5225502a0594adc36cf6be5ac3d7b5162638b78
+    protocol: docs/rust/protokoly/T23.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t23-final"
+    implemented_tasks: [T23-A]
+    accepted_tasks: []
+    code_shas: [25c42a96f036261349a4a31f0c566f05f0259f81, b673f59069ab67adca5bd7e0ed7e97c66b227dba, 9a33515dbfc5486dd5aafb0351ba0aa084b578fa, b5225502a0594adc36cf6be5ac3d7b5162638b78]
+    code_sha: b5225502a0594adc36cf6be5ac3d7b5162638b78
+    wasm_sha256: 3b0ffeedd18b4decf2d22bcb99b8f1ee2f300ed7633fc5482798c0ff5885283d
+    checks: {K4: UNVERIFIED, K8: UNVERIFIED}
+    evidence: Rust resolver explicitních v1 vazeb, úplné a místní délky, veřejná legenda všech podlaží a síťový panel jsou integrovány; fmt/check a build pouze technicky. Funkční scénáře nebyly provedeny.
+    remaining:
+      T23-E1-9600: Cable-b 2000 mm, absolutní Z prostupu 2600 mm, vodorovná spojka 300 mm a cable-g 4700 mm dávají celek 9600 mm před i po posunu vnitřního úseku X 3300 na 3500 mm; vazba endLink zůstane.
+      T23-INVALID-LINK: Chybějící, cyklický, chybně směrovaný, systémově odlišný a neplatný koncový cíl jsou viditelně neúplné; lokální trasa a délka zůstanou, celková délka není tvrzena. Duplicitní ID odmítne v1 import před UI.
+      T23-Z1-ABSZ: Shodné XY 4100,200 bez explicitního linku nespojuje trasy; explicitní link mezi osami −250 a +2550 mm má svislici 2800 mm, ne 2450 mm rozdílu podlah. Zdrojové očekávání, nikoli zlatá data.
+      T23-LEGEND: Jediná legenda napříč podlažími, aktivní patro zvýrazněné, cíl se správným podlažím a značkou, skryté trasy respektují fázi a vrstvu bez změny JSON.
+      T23-V1: Přenos tam i zpět zachová ID, body, pointHeights, startLink/endLink a neznámá extra; neplatná vazba nesmí přepsat lokální trasu.
+      K4: Neexistující cíl vyvolá upozornění a neschová lokální trasu; starší polohu překladu, extra, duplicitní ID a nepodporovanou verzi doložit také v širší K4.
+      K8: Celá délka E1 je 9600 mm před i po posunu svislého vnitřního úseku o 200 mm, bez změny konců, počtu bodů a endLink.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b ověřit K4/K8 a vlastní scénáře v T37-A/T38-A, skutečný obousměrný v1 přenos v T37-A; bez důkazů T23 nepřijímat.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
