@@ -3,6 +3,7 @@ import { drawDrywall } from "../drywall/plan.js";
 import { drawExterior } from "../exterior/plan.js";
 import { drawElectricalDevices } from "../electrical/plan.js";
 import { drawGasDevices } from "../gas/plan.js";
+import { drawRadiators } from "../heating/radiators/plan.js";
 const ns = "http://www.w3.org/2000/svg";
 const groups = [
   ["rooms", "Místnosti"], ["beams", "Trámy"], ["lintels", "Překlady"],
@@ -12,6 +13,7 @@ const groups = [
   ["routes", "Trasy instalací"],
   ["electrical", "Elektrozařízení"],
   ["gas", "Plyn"],
+  ["radiators", "Radiátory"],
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
 
@@ -128,6 +130,10 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       for (const device of scene.gas.devices) track([{ x_mm: device.renderedXMm, y_mm: device.renderedYMm }]);
       drawGasDevices(svg, scene.gas, { append: true });
     }
+    if (scene.radiators) {
+      for (const device of scene.radiators.devices) track([{ x_mm: device.xMm, y_mm: device.yMm }]);
+      drawRadiators(svg, scene.radiators, { append: true });
+    }
     for (const route of scene.routes?.routes ?? []) {
       track(route.points);
       for (const segment of route.segments) {
@@ -136,6 +142,13 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
           node("line", { x1: a.x_mm, y1: a.y_mm, x2: b.x_mm, y2: b.y_mm,
             stroke: scene.gas?.color ?? "#b58b00", "stroke-width": 35,
             "stroke-dasharray": (scene.gas?.routeDashes ?? [12, 4, 3, 4]).map(value => value * 10).join(" "),
+          }, `${route.system} · ${route.id}`);
+        } else if (route.system === "radiator") {
+          const a = route.points[segment.startIndex], b = route.points[segment.endIndex];
+          node("line", { x1: a.x_mm, y1: a.y_mm, x2: b.x_mm, y2: b.y_mm,
+            stroke: route.kind === "return" ? scene.radiators?.returnColor ?? "#545d9d" : scene.radiators?.color ?? "#a44119",
+            "stroke-width": 35,
+            ...(route.kind === "return" ? { "stroke-dasharray": "80 30 20 30" } : {}),
           }, `${route.system} · ${route.id}`);
         } else line(route.points[segment.startIndex], route.points[segment.endIndex], "layers-route", `${route.system} · ${route.id}`);
       }
@@ -181,5 +194,6 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     svg.setAttribute("viewBox", `${view.x - dx} ${view.y - dy} ${view.width} ${view.height}`);
   }
   return { render, scene, plan: svg, panBy, phase: () => phase.value,
-    routeVisible: () => visibility.routes, electricalVisible: () => visibility.electrical };
+    routeVisible: () => visibility.routes, electricalVisible: () => visibility.electrical,
+    radiatorsVisible: () => visibility.radiators };
 }

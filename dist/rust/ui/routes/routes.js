@@ -34,6 +34,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       const editor = getActive()?.editor;
       if (pendingOwner === "plumbing") editor?.cancel_plumbing_preview();
       else if (pendingOwner === "gas") editor?.cancel_gas_preview();
+      else if (pendingOwner === "heating") editor?.cancel_heating_preview();
       else editor?.cancel_route_preview();
     }
     pending = false; confirm.disabled = cancel.disabled = true;
@@ -206,6 +207,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     const [system] = kind.value.split(":");
     const plumbing = target.id && ["water", "drain"].includes(system);
     const gas = target.id && system === "gas";
+    const heating = target.id && system === "radiator";
     if (plumbing && !getActive().editor.plumbing_target_compatible(floor.value, system, target.id)) {
       message("Neslučitelné nebo odstraněné koncové zařízení; trasa zůstává rozpracovaná.", true);
       return;
@@ -214,7 +216,11 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       message("Neslučitelný nebo odstraněný plynový prvek; trasa zůstává rozpracovaná.", true);
       return;
     }
-    if (!plumbing && !gas && target.system !== system) {
+    if (heating && !getActive().editor.radiator_target_compatible(floor.value, target.id)) {
+      message("Neslučitelný nebo odstraněný radiátorový prvek; trasa zůstává rozpracovaná.", true);
+      return;
+    }
+    if (!plumbing && !gas && !heating && target.system !== system) {
       message("Bod patří jinému instalačnímu systému.", true);
       return;
     }
@@ -241,8 +247,9 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       const input = draft.create_input(id, system, type, phase.value);
       const plumbingEnd = target?.id && ["water", "drain"].includes(system);
       const gasEnd = target?.id && system === "gas";
+      const heatingEnd = target?.id && system === "radiator";
       cancelOthers();
-      pendingOwner = plumbingEnd ? "plumbing" : gasEnd ? "gas" : "route";
+      pendingOwner = plumbingEnd ? "plumbing" : gasEnd ? "gas" : heatingEnd ? "heating" : "route";
       if (plumbingEnd) {
         if (!active.editor.begin_plumbing_preview()) throw new Error("Náhled patří jinému nástroji.");
         active.editor.update_plumbing_preview(floor.value, JSON.stringify({
@@ -251,6 +258,11 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       } else if (gasEnd) {
         if (!active.editor.begin_gas_preview()) throw new Error("Náhled patří jinému nástroji.");
         active.editor.update_gas_preview(floor.value, JSON.stringify({
+          kind: "createAtDevice", item: JSON.parse(input).route, end: "end", deviceId: target.id,
+        }));
+      } else if (heatingEnd) {
+        if (!active.editor.begin_heating_preview()) throw new Error("Náhled patří jinému nástroji.");
+        active.editor.update_radiator_preview(floor.value, JSON.stringify({
           kind: "createAtDevice", item: JSON.parse(input).route, end: "end", deviceId: target.id,
         }));
       } else {
@@ -263,6 +275,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     } catch (error) {
       if (pendingOwner === "plumbing") active.editor.cancel_plumbing_preview();
       else if (pendingOwner === "gas") active.editor.cancel_gas_preview();
+      else if (pendingOwner === "heating") active.editor.cancel_heating_preview();
       else active.editor.cancel_route_preview();
       pending = false; confirm.disabled = cancel.disabled = true;
       message(`Návrh odmítnut: ${error.message ?? error}`, true);
@@ -444,7 +457,8 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     try {
       const editor = getActive().editor;
       const changed = pendingOwner === "plumbing" ? editor.commit_plumbing_preview()
-        : pendingOwner === "gas" ? editor.commit_gas_preview() : editor.commit_route_preview();
+        : pendingOwner === "gas" ? editor.commit_gas_preview()
+          : pendingOwner === "heating" ? editor.commit_heating_preview() : editor.commit_route_preview();
       pending = false; confirm.disabled = cancel.disabled = true;
       if (changed) onCommit(); else render();
       message(changed ? "Trasa uložena jedním krokem historie." : "Projekt se nezměnil.");

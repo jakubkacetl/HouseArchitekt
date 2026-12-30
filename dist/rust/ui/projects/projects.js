@@ -14,6 +14,7 @@ import { startLayers } from "../layers/layers.js";
 import { startElectrical } from "../electrical/electrical.js";
 import { startPlumbing } from "../plumbing/plumbing.js";
 import { startGas } from "../gas/gas.js";
+import { startRadiators } from "../heating/radiators/radiators.js";
 
 function projectName(json) {
   try {
@@ -111,6 +112,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     electrical.render();
     plumbing.render();
     gas.render();
+    heating.render();
   }
 
   function renderActive() {
@@ -165,7 +167,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     structure.cancelAll();
     coupling.cancelAll();
     exterior.cancelAll();
-    drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll();
+    drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll(); heating.cancelAll();
     switching = true;
     controls.disabled = activePanel.disabled = true;
     status.textContent = "";
@@ -316,6 +318,27 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     onPreviewChange: preview => { layers.render(); routes.refreshLegend(preview); },
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); },
   });
+  const heatingRoot = root.querySelector("#heating");
+  const heating = startRadiators(heatingRoot, {
+    ...editorContext,
+    getPhase: () => layers.phase(),
+    getPlan: () => layers.plan,
+    radiatorsVisible: () => layers.radiatorsVisible(),
+    panBy: (dx, dy) => layers.panBy(dx, dy),
+    onPreviewChange: preview => { layers.render(); routes.refreshLegend(preview); },
+    cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll(); },
+  });
+  for (const event of ["pointerdown", "focusin"]) {
+    root.addEventListener(event, target => {
+      if (!heatingRoot.contains(target.target)
+        && !(heating.gestureActive() && layers.plan.contains(target.target))) heating.deactivate();
+    }, true);
+    heatingRoot.addEventListener(event, () => {
+      walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll();
+      structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll();
+      routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll();
+    }, true);
+  }
   for (const event of ["pointerdown", "focusin"]) {
     root.addEventListener(event, target => {
       if (!gasRoot.contains(target.target)) gas.cancelAll();
@@ -411,7 +434,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     editActive((project) => project.rename(nameInput.value));
   });
   floors.addEventListener("change", () => {
-    walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll();
+    walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll(); heating.cancelAll();
     editActive((project) => project.select_floor(floors.value));
   });
   duplicateButton.addEventListener("click", () => {

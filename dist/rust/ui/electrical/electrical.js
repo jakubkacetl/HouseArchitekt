@@ -238,6 +238,7 @@ export function startElectrical(root, { getActive, getPhase, getPlan, panBy, ele
   }
   plan.addEventListener("contextmenu", event => event.preventDefault());
   plan.addEventListener("pointerdown", event => {
+    if (plan.dataset.heatingGesture) return;
     if (pointer || !getActive()) return;
     if (event.button !== 0 || event.altKey) {
       if (![0, 1, 2].includes(event.button)) return;
@@ -302,6 +303,7 @@ export function startElectrical(root, { getActive, getPhase, getPlan, panBy, ele
     }
     const editingText = ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName);
     if (event.key.toLowerCase() !== "r" || editingText || event.altKey || event.ctrlKey || event.metaKey
+      || plan.dataset.heatingGesture
       || !getActive() || !select.value || !(event.target === plan || root.contains(event.target))) return;
     event.preventDefault();
     if (pointer) { message("Nejprve dokončete gesto.", true); return; }
