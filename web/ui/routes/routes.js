@@ -26,6 +26,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       const current = pointer; pointer = null;
       if (current.active) current.editor.cancel_route_preview();
       if (plan.hasPointerCapture(current.id)) plan.releasePointerCapture(current.id);
+      suppressClick = false;
       onPreviewChange();
     }
     if (pending) getActive()?.editor.cancel_route_preview();
