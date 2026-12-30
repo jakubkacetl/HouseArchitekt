@@ -7,7 +7,7 @@ use serialization::v1::{
     schema::{self, Field},
 };
 
-use crate::{drywall, exterior, rooms, routes, structure};
+use crate::{drywall, electrical, exterior, rooms, routes, structure};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -56,6 +56,7 @@ pub struct Request {
     pub gates: Option<bool>,
     pub surfaces: Option<bool>,
     pub devices: Option<bool>,
+    pub electrical: Option<bool>,
     pub routes: Option<bool>,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: Option<bool>,
@@ -84,6 +85,7 @@ pub struct Visibility {
     pub gates: bool,
     pub surfaces: bool,
     pub devices: bool,
+    pub electrical: bool,
     pub routes: bool,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: bool,
@@ -114,6 +116,7 @@ impl From<&Request> for Visibility {
             gates: exterior && r.gates.unwrap_or(true),
             surfaces: exterior && r.surfaces.unwrap_or(true),
             devices: exterior && r.devices.unwrap_or(true),
+            electrical: r.electrical.unwrap_or(true),
             routes: r.routes.unwrap_or(true),
             label_rooms: r.label_rooms.unwrap_or(true),
             label_beams: beam && r.label_beams.unwrap_or(true),
@@ -172,6 +175,7 @@ pub struct Scene<'a> {
     pub chimneys: Option<structure::ChimneyScene>,
     pub exterior: Option<exterior::Scene>,
     pub routes: Option<routes::Scene>,
+    pub electrical: Option<electrical::Scene>,
     pub exterior_labels: Vec<Label>,
 }
 
@@ -642,6 +646,15 @@ pub fn scene<'a>(
     } else {
         None
     };
+    let electrical_scene = if visibility.electrical {
+        Some(electrical::scene(
+            project,
+            floor_id,
+            request.phase_view.phase(),
+        )?)
+    } else {
+        None
+    };
     Ok(Scene {
         floor_id,
         phase_view: request.phase_view,
@@ -650,6 +663,7 @@ pub fn scene<'a>(
         chimneys,
         exterior,
         routes: route_scene,
+        electrical: electrical_scene,
         exterior_labels,
     })
 }

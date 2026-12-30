@@ -1,6 +1,7 @@
 // Čtecí preference zůstávají mimo v1 projekt a historii Editoru.
 import { drawDrywall } from "../drywall/plan.js";
 import { drawExterior } from "../exterior/plan.js";
+import { drawElectricalDevices } from "../electrical/plan.js";
 const ns = "http://www.w3.org/2000/svg";
 const groups = [
   ["rooms", "Místnosti"], ["beams", "Trámy"], ["lintels", "Překlady"],
@@ -8,6 +9,7 @@ const groups = [
   ["chimneys", "Komíny"], ["fences", "Ploty"], ["gates", "Brány"],
   ["surfaces", "Venkovní plochy"], ["devices", "Uchycená zařízení"],
   ["routes", "Trasy instalací"],
+  ["electrical", "Elektrozařízení"],
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
 
@@ -107,7 +109,14 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
         for (const device of fence.devices) track([device.rendered]);
       }
       for (const surface of scene.exterior.surfaces) track(surface.points);
-      drawExterior(svg, scene.exterior, scene.visibility, { append: true });
+      drawExterior(svg, scene.exterior, {
+        ...scene.visibility,
+        excludedDeviceIds: new Set((scene.electrical?.devices ?? []).map(device => device.id)),
+      }, { append: true });
+    }
+    if (scene.electrical) {
+      for (const device of scene.electrical.devices) track([{ x_mm: device.renderedXMm, y_mm: device.renderedYMm }]);
+      drawElectricalDevices(svg, scene.electrical, { append: true });
     }
     for (const route of scene.routes?.routes ?? []) {
       track(route.points);

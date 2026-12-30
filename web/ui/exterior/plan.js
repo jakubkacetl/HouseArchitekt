@@ -1,6 +1,6 @@
 const ns = "http://www.w3.org/2000/svg";
 
-export function drawExterior(svg, scene, { fences = true, gates = true, devices = true, surfaces = true, phase = "all", devicePhases = new Map() } = {}, { append = false } = {}) {
+export function drawExterior(svg, scene, { fences = true, gates = true, devices = true, surfaces = true, phase = "all", devicePhases = new Map(), excludedDeviceIds = new Set() } = {}, { append = false } = {}) {
   if (!append) svg.replaceChildren();
   const add = (parent, tag, attrs = {}) => {
     const node = document.createElementNS(ns, tag);
@@ -65,6 +65,7 @@ export function drawExterior(svg, scene, { fences = true, gates = true, devices 
         stroke: "#365b54", "stroke-width": 20 });
     }
     if (devices) for (const device of fence.devices) {
+      if (excludedDeviceIds.has(device.id)) continue;
       const itemPhase = devicePhases.get(device.id) ?? "existing";
       if (phase === "before" && itemPhase === "new" || phase === "after" && itemPhase === "removed") continue;
       add(svg, "circle", { cx: device.rendered.x_mm, cy: device.rendered.y_mm, r: 65, fill: "#fff", stroke: "#087059", "stroke-width": 16 });
