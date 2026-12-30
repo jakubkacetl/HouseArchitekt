@@ -10,7 +10,7 @@ next_block: T31b
 card: docs/rust/bloky/T31b.yaml
 next_step: work
 next_task: T31b-A
-next_action: T31b-A partial na 8f32510. Čtecí 3D osy tras, explicitních prostupů a odvozená elektro zařízení jsou v scene/networks; pokračovat ostatními zařízeními, smyčkami a integrací WebGL/UI. K8/K11 a scénáře zůstávají UNVERIFIED. T32 nezačínat.
+next_action: T31b-A partial na 2003fb7. Čtecí 3D osy tras, explicitních prostupů a odvozená elektro/plynová zařízení jsou v scene/networks; pokračovat ostatními zařízeními, smyčkami a integrací WebGL/UI. K8/K11 a scénáře zůstávají UNVERIFIED. T32 nezačínat.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -556,9 +556,9 @@ work_in_progress:
   block: T31b
   task: T31b-A
   status: partial
-  code_sha: 8f325103ba2ac5ff16ddd8a332ea0a65a17c0bd5
+  code_sha: 2003fb77f524022801b2d67db78ce75adfad3d7f
   protocol: docs/rust/protokoly/T31b.md
-  remaining: [water_drain_gas_heating_devices, underfloor_loops, webgl_ui_integration, release_build, final_verification]
+  remaining: [water_drain_heating_devices, underfloor_loops, webgl_ui_integration, release_build, final_verification]
 candidate:
   source_block: T36b
   code_sha: null
