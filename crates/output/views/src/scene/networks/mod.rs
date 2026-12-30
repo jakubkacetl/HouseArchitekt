@@ -7,7 +7,7 @@ use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
 use std::collections::BTreeSet;
 
-use crate::{electrical, gas, layers};
+use crate::{electrical, gas, layers, plumbing};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -130,6 +130,47 @@ pub fn gas_devices(
             Ok(GasFloor {
                 floor_id: floor.id.clone(),
                 devices: gas::scene(project, &floor.id, phase)?.devices,
+            })
+        })
+        .collect()
+}
+
+/// Voda a kanalizace sdílejí vrstvu tras; dvě volby umožňují jejich
+/// samostatné skrytí bez změny v1 projektu nebo geometrie zařízení.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlumbingFloor {
+    pub floor_id: String,
+    pub devices: Vec<plumbing::Device>,
+}
+
+pub fn plumbing_devices(
+    project: &WorkingProject,
+    floor_id: Option<&str>,
+    phase: Phase,
+    visibility: &layers::Visibility,
+    water: bool,
+    drain: bool,
+) -> Result<Vec<PlumbingFloor>, String> {
+    if !visibility.routes || (!water && !drain) {
+        return Ok(Vec::new());
+    }
+    project
+        .source()
+        .floors
+        .iter()
+        .filter(|floor| floor_id.is_none_or(|id| id == floor.id))
+        .map(|floor| {
+            let devices = plumbing::scene(project, &floor.id, phase)?
+                .devices
+                .into_iter()
+                .filter(|device| {
+                    (water && device.system == "water") || (drain && device.system == "drain")
+                })
+                .collect();
+            Ok(PlumbingFloor {
+                floor_id: floor.id.clone(),
+                devices,
             })
         })
         .collect()
