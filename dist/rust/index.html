@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./ui/network_overview/network_overview.css">
   <link rel="stylesheet" href="./ui/drywall/drywall.css">
   <link rel="stylesheet" href="./ui/layers/layers.css">
+  <link rel="stylesheet" href="./webgl/building/building.css">
   <link rel="stylesheet" href="./ui/electrical/electrical.css">
   <link rel="stylesheet" href="./ui/plumbing/plumbing.css">
   <link rel="stylesheet" href="./ui/gas/gas.css">
@@ -100,6 +101,19 @@
           <div id="layers-switches" class="layers-switches" aria-label="Viditelnost vrstev a popisků"></div>
           <svg id="layers-plan" role="img" tabindex="0" aria-label="Společný půdorys vrstev"></svg>
           <p id="layers-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="building-3d" class="building-3d" aria-labelledby="building-3d-title">
+          <h2 id="building-3d-title">3D stavba</h2>
+          <div class="building-3d-controls">
+            <label>Rozsah <select id="building-3d-floor"><option value="selected">Zvolené patro</option><option value="all">Všechna patra</option></select></label>
+            <label><input id="building-3d-ceilings" type="checkbox"> Zobrazit stropy</label>
+          </div>
+          <div class="building-3d-stage">
+            <canvas id="building-3d-canvas" aria-label="3D pohled stavby"></canvas>
+            <canvas id="building-3d-fallback" aria-label="Náhradní 3D pohled stavby" hidden></canvas>
+          </div>
+          <p>Levým tlačítkem otáčet, pravým posouvat, kolečkem přiblížit.</p>
+          <p id="building-3d-status" role="status" aria-live="polite"></p>
         </section>
         <section id="underlay" aria-labelledby="underlay-title">
           <h2 id="underlay-title">Podklad podlaží</h2>
