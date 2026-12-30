@@ -140,7 +140,10 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       for (const zone of scene.underfloor.zones) {
         if (zone.a) track([{ x_mm: zone.a.xMm, y_mm: zone.a.yMm }]);
         if (zone.b) track([{ x_mm: zone.b.xMm, y_mm: zone.b.yMm }]);
+        if (zone.layout?.outline) track(zone.layout.outline);
+        for (const lead of zone.layout?.leadPaths ?? []) track(lead);
       }
+      for (const manifold of scene.underfloor.manifolds ?? []) track([manifold.p]);
       drawUnderfloor(svg, scene.underfloor, { append: true });
     }
     for (const route of scene.routes?.routes ?? []) {
