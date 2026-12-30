@@ -1,0 +1,158 @@
+//! Čtecí prostorové osy tras a výslovných prostupů z T23, v absolutních mm.
+//! Výstup se odvozuje z aktuálního snímku; do projektu nic nezapisuje.
+
+use architecture::rooms::Phase;
+use routes::{links, route_path, Point3};
+use serde::Serialize;
+use serialization::v1::{decode::WorkingProject, schema::Field};
+use std::collections::BTreeSet;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Point {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub z_mm: f64,
+}
+
+impl From<&Point3> for Point {
+    fn from(value: &Point3) -> Self {
+        Self {
+            x_mm: value.x.value(),
+            y_mm: value.y.value(),
+            z_mm: value.z.value(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Route {
+    pub floor_id: String,
+    pub id: String,
+    pub system: String,
+    pub phase: String,
+    pub points: Vec<Point>,
+    pub local_length_mm: Option<f64>,
+    pub connected_length_mm: Option<f64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Passage {
+    pub source_floor_id: String,
+    pub source_id: String,
+    pub target_floor_id: String,
+    pub target_id: String,
+    /// T23 poskytuje tři body: zdroj, svislý výstup a vodorovný doběh.
+    pub points: Vec<Point>,
+    pub length_mm: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Warning {
+    pub floor_id: String,
+    pub route_id: String,
+    pub target_id: String,
+    pub reason: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Scene {
+    pub routes: Vec<Route>,
+    pub passages: Vec<Passage>,
+    pub warnings: Vec<Warning>,
+}
+
+/// `floor_id == None` zobrazí všechna podlaží. Prostup se ukáže u svého
+/// zdrojového podlaží jen pro platnou explicitní vazbu a viditelný cíl.
+pub fn scene(project: &WorkingProject, floor_id: Option<&str>, phase: Phase) -> Scene {
+    let source = project.source();
+    let resolved = links::resolve(source);
+    let mut routes = Vec::new();
+    let mut visible = BTreeSet::new();
+    for floor in &source.floors {
+        if let Field::Value(items) = &floor.installations {
+            for item in items.iter().filter(|item| {
+                matches!(item.points, Field::Value(_)) && phase.includes(&item.phase)
+            }) {
+                visible.insert((floor.id.as_str(), item.id.as_str()));
+                if floor_id.is_some_and(|id| id != floor.id) {
+                    continue;
+                }
+                let length = resolved
+                    .routes
+                    .iter()
+                    .find(|route| route.floor_id == floor.id && route.id == item.id);
+                routes.push(Route {
+                    floor_id: floor.id.clone(),
+                    id: item.id.clone(),
+                    system: item.system.clone(),
+                    phase: match &item.phase {
+                        Field::Value(value) => value.clone(),
+                        _ => "existing".into(),
+                    },
+                    points: route_path(item, floor.z)
+                        .unwrap_or_default()
+                        .iter()
+                        .map(Point::from)
+                        .collect(),
+                    local_length_mm: length.and_then(|route| route.local_length_mm),
+                    connected_length_mm: length.and_then(|route| route.connected_length_mm),
+                });
+            }
+        }
+    }
+    let mut passages = Vec::new();
+    let mut warnings = Vec::new();
+    let mut seen = BTreeSet::new();
+    for link in &resolved.links {
+        if !visible.contains(&(link.source_floor_id.as_str(), link.source_id.as_str()))
+            || floor_id.is_some_and(|id| id != link.source_floor_id)
+        {
+            continue;
+        }
+        let target_visible = link
+            .target_floor_id
+            .as_deref()
+            .is_some_and(|id| visible.contains(&(id, link.target_id.as_str())));
+        if link.status != links::LinkStatus::Connected || !target_visible {
+            warnings.push(Warning {
+                floor_id: link.source_floor_id.clone(),
+                route_id: link.source_id.clone(),
+                target_id: link.target_id.clone(),
+                reason: if link.status == links::LinkStatus::Connected {
+                    "targetOutsidePhase".into()
+                } else {
+                    link.status.as_str().into()
+                },
+            });
+            continue;
+        }
+        let target_floor_id = link.target_floor_id.as_ref().expect("resolved target");
+        let mut ends = [
+            (&link.source_floor_id, &link.source_id, &link.source_end),
+            (target_floor_id, &link.target_id, &link.target_end),
+        ];
+        ends.sort();
+        if seen.insert(ends) {
+            if let (Some(path), Some(length_mm)) = (link.path, link.length_mm) {
+                passages.push(Passage {
+                    source_floor_id: link.source_floor_id.clone(),
+                    source_id: link.source_id.clone(),
+                    target_floor_id: target_floor_id.clone(),
+                    target_id: link.target_id.clone(),
+                    points: path.iter().map(Point::from).collect(),
+                    length_mm,
+                });
+            }
+        }
+    }
+    Scene {
+        routes,
+        passages,
+        warnings,
+    }
+}
