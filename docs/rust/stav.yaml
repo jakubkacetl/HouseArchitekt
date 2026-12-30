@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T31a
 card: docs/rust/bloky/T31a.yaml
-next_step: prepare
+next_step: integrate
 next_task: T31a-A
-next_action: T30-A implementováno a technicky sestaveno na zdroji 25e02919e23e4a898602ce0a8990050fce1f052a. K4/K7/K8/K9/K10, vlastní scénáře i T30-Q zůstávají UNVERIFIED. Připravit T31a-A; T31a zde nezačalo.
+next_action: T31a-A má odeslané checkpointy 84a9012 a 025706e, jediné technické sestavení 2e6c283 ze zdroje 025706e. Následná oprava dvou stavů obrysu podlah je na f06d68a; WASM v dist/rust ji dosud neobsahuje. V dalším běhu sestavit z f06d68a jednou, doložit otisk a dokončit integraci T31a. K11 i vlastní scénáře UNVERIFIED; T31b nezačínat.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -526,7 +526,16 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T31a
+  task: T31a-A
+  source_sha: f06d68a49b5d0731364284c9ac4e5f0cdbe29f00
+  built_source_sha: 025706e31622e7a6948d60c12b9d21159996beaf
+  build_commit: 2e6c28386e0c7e93a8ae1cce1b54edbfafa3f31a
+  wasm_sha256: aa7ec15ec32b296f3653c5f23bcf319b9c89de444a7c5e33363a95352c64df12
+  protocol: docs/rust/protokoly/T31a.md
+  checks: {K11: UNVERIFIED}
+  next: Sestavit aktuální zdroj jednou a dokončit stav READY/prepare/T31b pouze po shodě zdroje a artefaktu.
 candidate:
   source_block: T36b
   code_sha: null

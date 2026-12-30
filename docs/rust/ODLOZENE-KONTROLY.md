@@ -228,3 +228,9 @@ Bez těchto dokladů T29 nepřidávat do `accepted_blocks`, neuzavřít T40 ani 
 | T30-Q / K4/K7/K8/K9/K10 | Fresh read-only kontrola na zmrazeném kandidátu: výkaz, popisky, trasy a prostup včetně všech uvedených scénářů. |
 
 Bez skutečných dokladů nepřidávat T30 do `accepted_blocks`, neuzavřít T40 ani nevydat. Žádné nasazení.
+
+## T31a-final
+
+**Rozpracováno 30. 12. 2026 · T31a-A PAUSED, K11 a vlastní scénáře UNVERIFIED.** [Protokol T31a](protokoly/T31a.md) uvádí zdrojové checkpointy, jediné technické sestavení a přesnou neshodu po následné opravě. Aktuální zdroj `f06d68a49b5d0731364284c9ac4e5f0cdbe29f00` používá pro obrys podlah dvě geometry báze; uložený WASM vznikl z `025706e31622e7a6948d60c12b9d21159996beaf`. Bez nového sestavení z aktuálního zdroje T31a-A ani T31a neevidovat jako plně implementované.
+
+Pro závěrečný kandidát zachovat všechny scénáře `T31a-FLOORS`, `T31a-PHASE`, `T31a-OPENINGS`, `T31a-STAIR-CUT`, `T31a-CHIMNEY-CUT`, `T31a-BEAM-UPPER`, `T31a-LAYERS`, `T31a-CAMERA` a úplné K11 včetně sítí T31b a pozdějšího řezu. Popis vstupu a očekávání každého scénáře je v protokolu. Vše **UNVERIFIED**; žádný browser průchod ani review nebyl proveden. Až po shodě zdroje a jediného nového sestavení doplnit záznam do `deferred_blocks`, nastavit `implemented_blocks` a další `READY/prepare/T31b`. Bez skutečných důkazů nepřidávat do `accepted_blocks`, neuzavřít T40 ani nevydávat.

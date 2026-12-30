@@ -36,6 +36,8 @@ Odkryté líce poskytuje `building/architecture/src/dimensions/faces.rs`, bod vy
 
 Pro stěny, otvory, místnosti, kóty, schody a podlaží používej shodné názvy `walls`, `openings`, `rooms`, `dimensions`, `stairs` a `levels` v `architecture`, nástrojích prohlížeče, `views` a `web/ui/`. V T18 mají trámy a komíny vlastní `structure` a překlady `lintels` také v nástrojích, pohledech a formulářích.
 
+Stavební 3D scénu T31a odvozuje `crates/output/views/src/scene/building/` z jediného `WorkingProject`; vektorové trojúhelníky předává `crates/browser/src/webgl/building/` potvrzenému `VariantProject`. `webgl/building/building.js` vykresluje stejná tělesa přes WebGL nebo náhradní Canvas 2D. Volba patra, šesti fází, stavebních vrstev a stropů zůstává čtecí a mimo v1 projekt.
+
 ## Pravidla změn
 
 - Moduly nástrojů vlastní příkazy a jejich validaci. `editor` potvrzuje změny společně, eviduje revize a historii. Náhled při tažení pracuje s návrhem změny, potvrzené gesto vytváří jediný záznam. Zrušení zahodí návrh. [Potvrzení tažení](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/app.js#L1985-L1998)
