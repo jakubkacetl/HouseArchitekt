@@ -5,7 +5,6 @@ export function startUnderlay(root, { getActive, onCommit }) {
   const file = form.elements.image;
   const status = root.querySelector("[role=status]");
   const preview = root.querySelector("img");
-  let loaded = null;
 
   function current() {
     const active = getActive();
@@ -47,7 +46,6 @@ export function startUnderlay(root, { getActive, onCommit }) {
         const result = await importRaster(file.files[0], Number(form.elements.page.value));
         if (current()?.active !== source.active || current()?.floor.id !== source.floor.id) return;
         image = result.image;
-        loaded = result;
       }
       if (!image) throw new Error("Vyber obrázek nebo PDF.");
       const number = name => Number(form.elements[name].value);

@@ -79,7 +79,7 @@ export async function openVariantStorage() {
     return new Promise((resolve, reject) => {
       const tx = database.transaction(stores, mode);
       let readResult;
-      tx.oncomplete = () => resolve(readResult);
+      tx.oncomplete = () => readResult instanceof Error ? reject(readResult) : resolve(readResult);
       tx.onabort = () => reject(tx.error ?? new Error("Transakce byla přerušena."));
       action(tx, (result) => { readResult = result; });
     });
@@ -94,7 +94,10 @@ export async function openVariantStorage() {
         const variants = tx.objectStore(variantsStore).getAll();
         const active = tx.objectStore(settingsStore).get(activeKey);
         const attachments = tx.objectStore(assetsStore).getAll();
-        attachments.onsuccess = () => result({ variants: variants.result.map(item => hydrate(item, attachments.result)), activeId: active.result ?? null });
+        attachments.onsuccess = () => {
+          try { result({ variants: variants.result.map(item => hydrate(item, attachments.result)), activeId: active.result ?? null }); }
+          catch (error) { result(error); }
+        };
       });
     },
     create(record) {
@@ -109,7 +112,10 @@ export async function openVariantStorage() {
       return transaction([variantsStore, assetsStore], "readonly", (tx, result) => {
         const request = tx.objectStore(variantsStore).get(id);
         const attachments = tx.objectStore(assetsStore).getAll();
-        attachments.onsuccess = () => result(hydrate(request.result, attachments.result));
+        attachments.onsuccess = () => {
+          try { result(hydrate(request.result, attachments.result)); }
+          catch (error) { result(error); }
+        };
       });
     },
     activate(expected) {
