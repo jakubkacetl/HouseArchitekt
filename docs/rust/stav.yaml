@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: RUNNING
 verification_mode: final_only
 phase: implementation
 next_block: T24
 card: docs/rust/bloky/T24.yaml
-next_step: prepare
+next_step: work
 next_task: T24-A
-next_action: T23-A implementováno, nepřijato. K4/K8 a T23 vlastní scénáře UNVERIFIED; připravit T24-A, ještě nezahájeno.
+next_action: T24-A partial; doménový balíček electrical je uložen. Další díl propojit příkazy se stejným Editorem, veřejným pohledem a webovým UI; K7/K8/K9 a vlastní scénáře UNVERIFIED, bez T25.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -315,7 +315,15 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T24
+  task: T24-A
+  base_sha: 806ff334619915a143bb45b1d8a1d79ce5858e6f
+  checkpoint_sha: 26563c030828b7ea7ea592062802852055a55959
+  status: partial
+  protocol: docs/rust/protokoly/T24.md
+  done: Doména elektro typů a skupin, velikostí, natočení, okruhů a barev, odvozených zařízení, polohové kolize se zdí/otvory a návrhu jednoho v1 kandidáta pro zařízení s připojenými konci tras. Cargo fmt/check PASS pouze technicky.
+  remaining: Editor/VariantProject preview/commit/cancel/Undo, úzké browser a veřejné views, webové ovládání/kresba a dist/rust; funkční K7/K8/K9, E1, HDS, zásuvka/kabel, legenda a v1 UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
