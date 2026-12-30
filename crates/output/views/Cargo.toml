@@ -12,6 +12,7 @@ architecture = { path = "../../building/architecture" }
 drywall = { path = "../../building/drywall" }
 electrical = { path = "../../systems/electrical" }
 plumbing = { path = "../../systems/plumbing" }
+gas = { path = "../../systems/gas" }
 exterior = { path = "../../building/exterior" }
 serialization = { path = "../../project/serialization" }
 structure = { path = "../../building/structure" }

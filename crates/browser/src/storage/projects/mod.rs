@@ -818,6 +818,16 @@ impl VariantProject {
         gas::snapshot_json(self.editor.project(), floor_id)
     }
 
+    pub fn gas_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        gas::scene_json(self.editor.project(), floor_id, phase)
+    }
+
+    pub fn preview_gas_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Gas)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        gas::scene_json(preview, floor_id, phase)
+    }
+
     pub fn gas_target_compatible(&self, floor_id: &str, device_id: &str) -> Result<bool, String> {
         gas::target_compatible(self.editor.project(), floor_id, "gas", device_id)
     }
