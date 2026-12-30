@@ -194,5 +194,6 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     svg.setAttribute("viewBox", `${view.x - dx} ${view.y - dy} ${view.width} ${view.height}`);
   }
   return { render, scene, plan: svg, panBy, phase: () => phase.value,
-    routeVisible: () => visibility.routes, electricalVisible: () => visibility.electrical };
+    routeVisible: () => visibility.routes, electricalVisible: () => visibility.electrical,
+    radiatorsVisible: () => visibility.radiators };
 }

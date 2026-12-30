@@ -2,15 +2,23 @@
 const metres = value => Number(value) / 1000;
 const mm = value => Number((value * 1000).toFixed(6));
 
-export function startRadiators(root, { getActive, getPhase, onCommit, onPreviewChange = () => {}, cancelOthers }) {
+export function startRadiators(root, { getActive, getPhase, getPlan, radiatorsVisible, panBy,
+  onCommit, onPreviewChange = () => {}, cancelOthers }) {
   const field = key => root.querySelector(`#heating-${key}`);
   const status = field("status"), deviceSelect = field("device"), routeSelect = field("route");
   const confirm = field("confirm"), cancel = field("cancel"), heights = field("point-heights");
+  const plan = getPlan(), gesture = field("gesture");
   let floorId = "", pending = false, selectedAfterCommit = "";
+  let pointer = null;
   const message = (text, error = false) => {
     status.textContent = text; status.toggleAttribute("data-error", error);
   };
   function cancelAll() {
+    if (pointer) {
+      const current = pointer; pointer = null;
+      if (current.active) current.editor.cancel_heating_preview();
+      if (plan.hasPointerCapture(current.id)) plan.releasePointerCapture(current.id);
+    }
     if (pending) getActive()?.editor.cancel_heating_preview();
     pending = false; confirm.disabled = cancel.disabled = true; onPreviewChange(false);
   }
@@ -63,6 +71,7 @@ export function startRadiators(root, { getActive, getPhase, onCommit, onPreviewC
   }
   function render() {
     cancelAll(); const active = getActive(); root.hidden = !active;
+    if (!active) { gesture.value = ""; plan.dataset.heatingGesture = ""; }
     if (!active) return;
     try {
       const project = JSON.parse(active.json);
@@ -130,6 +139,164 @@ export function startRadiators(root, { getActive, getPhase, onCommit, onPreviewC
       pointHeights: pointHeights.some(value => value != null) ? pointHeights : null,
     } });
   });
+  function world(event) {
+    const matrix = plan.getScreenCTM();
+    if (!matrix) throw new Error("Půdorys nemá převod souřadnic.");
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  }
+  function formDevice(x, y) {
+    const kind = field("type").value, angle = field("angle").valueAsNumber;
+    if (![x, y, angle].every(Number.isFinite)) throw new Error("Zadejte polohu a úhel.");
+    return { id: `radiator-${crypto.randomUUID()}`, system: "radiator", type: kind,
+      name: field("name").value.trim(), phase: field("phase").value,
+      p: { x: metres(x), y: metres(y) }, angle,
+      mountHeight: field("height").value === "" ? null : metres(field("height").valueAsNumber),
+      ...(kind === "radiator" ? {
+        length: metres(field("length").valueAsNumber), depth: metres(field("depth").valueAsNumber),
+        watts: field("watts").value === "" ? null : field("watts").valueAsNumber,
+      } : {}) };
+  }
+  function redraw(preview, viewBox) {
+    onPreviewChange(preview);
+    if (preview && viewBox) plan.setAttribute("viewBox", viewBox);
+  }
+  function updatePointer(event) {
+    const current = pointer;
+    if (!current || event.pointerId !== current.id) return;
+    if (current.kind === "pan") {
+      const before = world({ clientX: current.clientX, clientY: current.clientY });
+      const after = world(event);
+      panBy(after.x - before.x, after.y - before.y);
+      current.clientX = event.clientX; current.clientY = event.clientY;
+      return;
+    }
+    if (!current.active && Math.hypot(event.clientX - current.clientX, event.clientY - current.clientY) < 4) return;
+    if (getActive()?.editor !== current.editor || floorId !== current.floorId) {
+      cancelAll(); return;
+    }
+    try {
+      if (!current.active) {
+        cancelOthers();
+        if (!current.editor.begin_heating_preview()) throw new Error("Náhled patří jinému nástroji.");
+        current.active = true;
+      }
+      current.valid = false;
+      let operation;
+      if (current.kind === "rotate") {
+        const angle = current.editor.radiator_dragged_angle(event.clientX - current.centerX,
+          event.clientY - current.centerY, event.shiftKey, event.ctrlKey || event.metaKey, current.angle);
+        operation = { kind: "edit", id: current.deviceId, change: { angle } };
+        field("angle").value = angle;
+      } else {
+        const at = world(event);
+        const position = { x: metres(current.baseX + at.x - current.startX),
+          y: metres(current.baseY + at.y - current.startY) };
+        operation = current.kind === "place"
+          ? { kind: "create", item: { ...current.device, p: position } }
+          : { kind: "edit", id: current.deviceId, change: { position } };
+        field("x").value = mm(position.x); field("y").value = mm(position.y);
+      }
+      current.editor.update_radiator_preview(floorId, JSON.stringify(operation));
+      current.valid = true;
+      redraw(true, current.viewBox);
+      message("Náhled tahu radiátoru; uvolnění potvrdí jeden krok.");
+    } catch (error) {
+      current.valid = false;
+      redraw(false);
+      message(`Tah odmítnut: ${error.message ?? error}`, true);
+    }
+  }
+  function stopPointer(cancelled) {
+    if (!pointer) return;
+    const current = pointer; pointer = null;
+    if (plan.hasPointerCapture(current.id)) plan.releasePointerCapture(current.id);
+    if (current.kind === "pan" || !current.active) return;
+    if (cancelled || !current.valid || getActive()?.editor !== current.editor || floorId !== current.floorId) {
+      current.editor.cancel_heating_preview(); redraw(false);
+      if (!cancelled) message("Neplatný poslední návrh se nepotvrdil.", true);
+      return;
+    }
+    try {
+      const changed = current.editor.commit_heating_preview();
+      redraw(false);
+      if (changed) onCommit(); else render();
+      message(changed ? "Gesto potvrzeno jedním krokem historie." : "Projekt se nezměnil.");
+    } catch (error) {
+      current.editor.cancel_heating_preview(); redraw(false);
+      message(`Gesto odmítnuto: ${error.message ?? error}`, true);
+    }
+  }
+  plan.addEventListener("pointerdown", event => {
+    if (!gesture.value || pointer || !getActive()) return;
+    if (event.button !== 0 || event.altKey) {
+      if (![0, 1, 2].includes(event.button)) return;
+      try { plan.setPointerCapture(event.pointerId); } catch { return; }
+      pointer = { id: event.pointerId, kind: "pan", clientX: event.clientX, clientY: event.clientY };
+      event.preventDefault(); return;
+    }
+    if (pending) { message("Nejprve potvrďte nebo zrušte náhled.", true); return; }
+    if (!radiatorsVisible()) { message("Nejprve zapněte vrstvu radiátorů.", true); return; }
+    const active = getActive(), hit = event.target.closest("[data-id]");
+    const view = scene().devices.find(item => item.id === hit?.dataset.id);
+    if (view) {
+      field("mode").value = "edit"; deviceSelect.value = view.id; fillDevice();
+      if (gesture.value === "place") return;
+      const item = device(), at = world(event);
+      const center = new DOMPoint(view.xMm, view.yMm).matrixTransform(plan.getScreenCTM());
+      try { plan.setPointerCapture(event.pointerId); } catch { return; }
+      pointer = { id: event.pointerId, kind: gesture.value, editor: active.editor, floorId,
+        deviceId: item.id, baseX: mm(item.p.x), baseY: mm(item.p.y),
+        startX: at.x, startY: at.y, clientX: event.clientX, clientY: event.clientY,
+        centerX: center.x, centerY: center.y, angle: item.angle ?? 0,
+        viewBox: plan.getAttribute("viewBox"), active: false, valid: false };
+      plan.focus(); event.preventDefault(); return;
+    }
+    if (gesture.value !== "place" || field("mode").value !== "add" || hit) return;
+    try {
+      cancelOthers();
+      const at = world(event), item = formDevice(at.x, at.y);
+      if (!active.editor.begin_heating_preview()) throw new Error("Náhled patří jinému nástroji.");
+      active.editor.update_radiator_preview(floorId, JSON.stringify({ kind: "create", item }));
+      try { plan.setPointerCapture(event.pointerId); }
+      catch (error) { active.editor.cancel_heating_preview(); throw error; }
+      selectedAfterCommit = item.id;
+      pointer = { id: event.pointerId, kind: "place", editor: active.editor, floorId,
+        device: item, baseX: at.x, baseY: at.y, startX: at.x, startY: at.y,
+        clientX: event.clientX, clientY: event.clientY,
+        viewBox: plan.getAttribute("viewBox"), active: true, valid: true };
+      plan.focus(); redraw(true, pointer.viewBox);
+      message("Umístění je v náhledu; uvolnění potvrdí jeden krok.");
+      event.preventDefault();
+    } catch (error) {
+      active.editor.cancel_heating_preview(); redraw(false);
+      message(`Umístění odmítnuto: ${error.message ?? error}`, true);
+    }
+  });
+  plan.addEventListener("pointermove", updatePointer);
+  plan.addEventListener("pointerup", event => {
+    if (pointer?.id !== event.pointerId) return;
+    if (pointer.kind !== "pan") updatePointer(event);
+    stopPointer(false);
+  });
+  plan.addEventListener("pointercancel", event => { if (pointer?.id === event.pointerId) stopPointer(true); });
+  plan.addEventListener("lostpointercapture", event => { if (pointer?.id === event.pointerId) stopPointer(true); });
+  gesture.addEventListener("change", () => { cancelAll(); plan.dataset.heatingGesture = gesture.value; });
+  root.ownerDocument.addEventListener("keydown", event => {
+    if (event.key === "Escape" && (pending || pointer)) {
+      event.preventDefault(); cancelAll(); message("Náhled nebo gesto zrušeno."); return;
+    }
+    const editingText = ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName);
+    if (!gesture.value || event.key.toLowerCase() !== "r" || editingText || event.altKey
+      || event.ctrlKey || event.metaKey || !getActive() || !deviceSelect.value
+      || !(event.target === plan || root.contains(event.target))) return;
+    event.preventDefault();
+    const item = device(); if (!item || pointer) return;
+    try {
+      const angle = getActive().editor.radiator_quarter_turn(item.angle ?? 0);
+      field("angle").value = angle;
+      preview({ kind: "edit", id: item.id, change: { angle } });
+    } catch (error) { message(`Otočení odmítnuto: ${error.message ?? error}`, true); }
+  });
   confirm.addEventListener("click", () => {
     if (!pending) return;
     try {
@@ -153,5 +320,6 @@ export function startRadiators(root, { getActive, getPhase, onCommit, onPreviewC
       cancelAll(); message("Údaje se změnily. Vytvořte nový náhled.");
     }
   });
-  return { render, cancelAll };
+  return { render, cancelAll, gestureActive: () => !!gesture.value,
+    deactivate: () => { cancelAll(); gesture.value = ""; plan.dataset.heatingGesture = ""; } };
 }

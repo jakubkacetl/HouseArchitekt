@@ -322,12 +322,16 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   const heating = startRadiators(heatingRoot, {
     ...editorContext,
     getPhase: () => layers.phase(),
+    getPlan: () => layers.plan,
+    radiatorsVisible: () => layers.radiatorsVisible(),
+    panBy: (dx, dy) => layers.panBy(dx, dy),
     onPreviewChange: preview => { layers.render(); routes.refreshLegend(preview); },
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); electrical.cancelAll(); plumbing.cancelAll(); gas.cancelAll(); },
   });
   for (const event of ["pointerdown", "focusin"]) {
     root.addEventListener(event, target => {
-      if (!heatingRoot.contains(target.target)) heating.cancelAll();
+      if (!heatingRoot.contains(target.target)
+        && !(heating.gestureActive() && layers.plan.contains(target.target))) heating.deactivate();
     }, true);
     heatingRoot.addEventListener(event, () => {
       walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll();
