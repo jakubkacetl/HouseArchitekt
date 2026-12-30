@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="./ui/plumbing/plumbing.css">
   <link rel="stylesheet" href="./ui/gas/gas.css">
   <link rel="stylesheet" href="./ui/heating/radiators/radiators.css">
+  <link rel="stylesheet" href="./ui/underlay/underlay.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -97,6 +98,45 @@
           <div id="layers-switches" class="layers-switches" aria-label="Viditelnost vrstev a popisků"></div>
           <svg id="layers-plan" role="img" tabindex="0" aria-label="Společný půdorys vrstev"></svg>
           <p id="layers-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="underlay" aria-labelledby="underlay-title">
+          <h2 id="underlay-title">Podklad podlaží</h2>
+          <form>
+            <label>Obrázek nebo PDF <input name="image" type="file" accept="image/png,image/jpeg,image/webp,.pdf,application/pdf"></label>
+            <label>Strana PDF <input name="page" type="number" min="1" step="1" value="1"></label>
+            <label>Počátek X (m) <input name="originX" type="number" step="any" value="0"></label>
+            <label>Počátek Y (m) <input name="originY" type="number" step="any" value="0"></label>
+            <label>Měřítko (m/px) <input name="ratio" type="number" min="0.000001" max="100" step="any" value="0.025"></label>
+            <label>Krytí (%) <input name="opacity" type="number" min="5" max="100" step="1" value="45"></label>
+            <label><input name="visible" type="checkbox" checked> Zobrazit</label>
+            <label><input name="locked" type="checkbox"> Zamknout</label>
+            <button type="submit">Uložit podklad</button>
+            <button id="underlay-remove" type="button">Odebrat podklad</button>
+            <fieldset><legend>Kalibrace podle dvou bodů v metrech</legend>
+              <label>A X <input name="pointAx" type="number" step="any" value="0"></label>
+              <label>A Y <input name="pointAy" type="number" step="any" value="0"></label>
+              <label>B X <input name="pointBx" type="number" step="any" value="1"></label>
+              <label>B Y <input name="pointBy" type="number" step="any" value="0"></label>
+              <label>Skutečná délka (m) <input name="realDistance" type="number" min="0.001" max="2000" step="any" value="1"></label>
+              <button id="underlay-calibrate" type="button">Kalibrovat</button>
+            </fieldset>
+          </form>
+          <img alt="Uložený podklad" hidden>
+          <p role="status" aria-live="polite"></p>
+        </section>
+        <section id="route-records" aria-labelledby="route-records-title">
+          <h2 id="route-records-title">Skutečné provedení trasy</h2>
+          <form>
+            <label>Trasa <select name="route"></select></label>
+            <label>Poznámka <textarea name="note" maxlength="1000"></textarea></label>
+            <label>Od rohu (m) <input name="cornerDistance" type="number" min="0" max="2000" step="any"></label>
+            <label>Výška od podlahy (m) <input name="floorHeight" type="number" min="-500" max="500" step="any"></label>
+            <label>Fotografie <input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <label><input name="removePhoto" type="checkbox"> Odebrat fotografii</label>
+            <button type="submit">Uložit záznam</button>
+          </form>
+          <img alt="Fotografie skutečného provedení" hidden>
+          <p role="status" aria-live="polite"></p>
         </section>
         <section id="electrical" aria-labelledby="electrical-title" hidden>
           <h2 id="electrical-title">Elektrozařízení</h2>

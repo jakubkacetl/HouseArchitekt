@@ -1,5 +1,6 @@
 //! Rozhraní HouseArchitektu pro WebAssembly.
 
+mod assets;
 mod gestures;
 mod layers;
 mod pilot;

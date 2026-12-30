@@ -1,0 +1,6 @@
+#underlay form, #route-records form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+#underlay label, #route-records label { display: grid; gap: .2rem; }
+#underlay fieldset { display: flex; flex-wrap: wrap; gap: .75rem; width: 100%; }
+#underlay img, #route-records img { display: block; max-width: min(100%, 32rem); max-height: 18rem; object-fit: contain; margin-top: .75rem; }
+#underlay img[hidden], #route-records img[hidden] { display: none; }
+#layers-plan .layers-underlay { pointer-events: none; }

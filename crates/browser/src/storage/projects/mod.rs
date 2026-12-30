@@ -43,6 +43,30 @@ pub struct VariantProject {
 
 #[wasm_bindgen]
 impl VariantProject {
+    /// Podklad a dokumentace skutečného provedení patří do stejné historie varianty.
+    pub fn underlay_json(&self, floor_id: &str) -> Result<String, String> {
+        crate::assets::underlay_json(self.editor.project(), floor_id)
+    }
+
+    pub fn set_underlay(&mut self, floor_id: &str, json: &str) -> Result<(), String> {
+        let underlay = crate::assets::parse_underlay(json)?;
+        self.edit(|project| crate::assets::set_underlay(project, floor_id, underlay))
+    }
+
+    pub fn route_record_json(&self, floor_id: &str, route_id: &str) -> Result<String, String> {
+        crate::assets::route_record_json(self.editor.project(), floor_id, route_id)
+    }
+
+    pub fn set_route_record(
+        &mut self,
+        floor_id: &str,
+        route_id: &str,
+        json: &str,
+    ) -> Result<(), String> {
+        let record = crate::assets::parse_record(json)?;
+        self.edit(|project| crate::assets::set_route_record(project, floor_id, route_id, record))
+    }
+
     /// Čtení geometrie pro gesto bez převodu přes serializovaný snímek plánu.
     pub(crate) fn wall_geometry(
         &self,
