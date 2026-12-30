@@ -1,7 +1,10 @@
 //! Odvozený elektro pohled nad jediným v1 snímkem a společnou scénou tras.
 use crate::routes;
 use architecture::rooms::Phase;
-use electrical::{circuits, devices, model::Group};
+use electrical::{
+    circuits, devices,
+    model::{self, Group},
+};
 use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
 
@@ -36,11 +39,22 @@ pub struct Circuit {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DeviceType {
+    pub kind: &'static str,
+    pub group: &'static str,
+    pub wall_mounted: bool,
+    pub fence_mountable: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Scene {
     pub floor_id: String,
     pub phase_view: &'static str,
     pub devices: Vec<Device>,
     pub circuits: Vec<Circuit>,
+    pub device_types: Vec<DeviceType>,
+    pub circuit_palette: &'static [&'static str],
     pub routes: Vec<routes::Route>,
     pub route_legend: routes::Legend,
 }
@@ -112,6 +126,22 @@ pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<S
         phase_view: phase.as_str(),
         devices,
         circuits,
+        device_types: model::DEVICE_KINDS
+            .iter()
+            .filter_map(|name| model::kind(name))
+            .map(|kind| DeviceType {
+                kind: kind.kind,
+                group: match kind.group {
+                    Group::Power => "power",
+                    Group::Lighting => "lighting",
+                    Group::Data => "data",
+                    Group::Controls => "controls",
+                },
+                wall_mounted: kind.wall_mounted,
+                fence_mountable: kind.fence_mountable,
+            })
+            .collect(),
+        circuit_palette: &circuits::PALETTE,
         routes: routes::scene(project, floor_id, phase)?
             .routes
             .into_iter()

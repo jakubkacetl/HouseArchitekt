@@ -650,7 +650,7 @@ impl VariantProject {
     }
 
     pub fn preview_route_legend(&self, phase: &str) -> Result<String, String> {
-        let gesture = Self::for_tool(&self.gesture, Tool::Routes)?;
+        let (_, gesture) = self.gesture.as_ref().ok_or("Náhled nebyl zahájen.")?;
         let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
         routes::legend_json(preview, phase)
     }

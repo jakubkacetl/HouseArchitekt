@@ -14,6 +14,38 @@ pub enum Group {
     Controls,
 }
 
+/// Volby formuláře používají stejný typový kontrakt jako doménová validace.
+pub const DEVICE_KINDS: &[&str] = &[
+    "panel",
+    "junction",
+    "socket",
+    "socketGroup",
+    "socketUsb",
+    "socketThreePhase",
+    "wallbox",
+    "meterCabinet",
+    "hds",
+    "switch",
+    "switchSeries",
+    "switchTwoWay",
+    "switchCross",
+    "switchTwoWayDouble",
+    "pushButton",
+    "dimmer",
+    "blindSwitch",
+    "light",
+    "data",
+    "dataDouble",
+    "tv",
+    "wifi",
+    "camera",
+    "intercom",
+    "motion",
+    "smoke",
+    "thermostat",
+    "smartPanel",
+];
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Type {
     pub kind: &'static str,
