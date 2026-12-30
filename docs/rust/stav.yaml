@@ -3,15 +3,15 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
+status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T29
-card: docs/rust/bloky/T29.yaml
-next_step: work
-next_task: T29-A
-next_action: Navázat na T29 neaktivní prezentační checkpoint ffd97b33bdd9358810f772fe38709ed912a15afa. Připojit web/ui/reports/material.js a CSS do Rust webu, zavolat material_report(phase) na aktivní VariantProject, vykreslit summary a stáhnout csv z téhož výsledku. Doplnit kontrolní detaily sítí; po celém bloku nutné technické sestavení. K4/K8/K9/K10 a vlastní scénáře UNVERIFIED; T29 není implementováno ani přijato.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28]
+next_block: T30
+card: docs/rust/bloky/T30.yaml
+next_step: prepare
+next_task: T30-A
+next_action: T29-A implementováno a technicky sestaveno na zdroji 48d0b0a3ff471a3ea7654e51f11111298ac65c96. K4/K8/K9/K10 a všechny T29 scénáře zůstávají UNVERIFIED. Připravit T30-A podle karty, bez přijetí T29 a bez dalších bloků v tomto běhu.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -436,8 +436,38 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K10/K12 a vlastní scénáře v T37/T38; bez důkazů T28 nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T29
+    task: T29-A
+    status: open
+    checkpoint_sha: 24ef03d5d8dad264e4cf8bcdd25a8495ac2b16c4
+    protocol: docs/rust/protokoly/T29.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t29-final"
+    implemented_tasks: [T29-A]
+    accepted_tasks: []
+    code_shas: [b54c84a4a3b965c6ef6c3c19e2fa072bc9e546ac, 2c68c29e8cfc08775b0723bb514520f70c5a2270, 3f0d558bdf3931940c3739390f8834d5e75eed25, ffd97b33bdd9358810f772fe38709ed912a15afa, 48d0b0a3ff471a3ea7654e51f11111298ac65c96]
+    code_sha: 48d0b0a3ff471a3ea7654e51f11111298ac65c96
+    wasm_sha256: 6ed8273a7b25679344b3c7db17c197cbdca103262ac15d768e9ca1223d50c102
+    checks: {K4: UNVERIFIED, K8: UNVERIFIED, K9: UNVERIFIED, K10: UNVERIFIED}
+    evidence: Rust síťová kontrola, soupis, CSV, jediná read-only hranice VariantProject, webové zobrazení a stažení jsou integrovány v dist/rust; kompilace, syntaxe a jeden build pouze technicky, funkční scénáře neprovedeny.
+    remaining:
+      T29-E1-9600: Správný kabel 9600 mm jako jedna položka před a po posunu; UNVERIFIED.
+      T29-E1-BAD-ID: Vadný cíl a místních 6700 mm pouze neúplně s missingTarget v UI i CSV; UNVERIFIED.
+      T29-E1-HIDDEN-PHASE: Existující cíl jen skrytý fází má targetOutsidePhase, nikoli missingTarget; UNVERIFIED.
+      T29-Z1-ABSZ: Explicitní spoj s +2800 mm svislice, nikoli 2450 mm; UNVERIFIED.
+      T29-NO-XY-LINK: Shodné XY samo nespojí podlaží; UNVERIFIED.
+      T29-NO-DOUBLE: Platný prostup jednou v soupisu i CSV; UNVERIFIED.
+      T29-PROFESSIONS: E/V/K/P/T, zařízení, spád, výšky a topná smyčka; UNVERIFIED.
+      T29-PHASE-CODES: Společné číslování a šest fází bez změny v1; UNVERIFIED.
+      T29-NETWORK-FINDINGS: Volné konce, možné stoupačky a prostorové překryvy; UNVERIFIED.
+      T29-CSV: Řádky, jednotky, diakritika, neúplnost, důvody a bezpečné escapování; UNVERIFIED.
+      T29-ACTIVE-DOWNLOAD: Aktivní potvrzená varianta a skutečné stažení shodné se zobrazením; UNVERIFIED.
+      T29-HEAT-1: Smyčka celkem 46917.193178 mm s přívody jednou; UNVERIFIED.
+      K4_K8_K9_K10: Na neměnném kandidátu doložit všechna kritéria; UNVERIFIED.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K4/K8/K9/K10 a všechny scénáře v T37/T38; bez důkazů T29 nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
-active_tasks: [T29-A]
+active_tasks: []
 blocker: null
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
@@ -472,13 +502,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T29
-  task: T29-A
-  base_sha: fb4368ae729817d1ef318fcc73c5999df13c7a48
-  checkpoint_sha: ffd97b33bdd9358810f772fe38709ed912a15afa
-  protocol: docs/rust/protokoly/T29.md
-  scope: Doménová kontrola sítí, délky, CSV, read-only Rust/WASM hranice a neaktivní prezentace; kontrolní detaily, zapojení UI, stažení a release build čekají.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null

@@ -190,3 +190,25 @@ Jakub 24. 12. 2026 ve 21:53 CET výslovně schválil „Ano, pokračovat a ově�
 | T28-ATTACH | Oddělený IndexedDB store, migrace starého záznamu, chybějící příloha a atomický zápis. |
 
 Bez skutečných dokladů ponechat T28 mimo `accepted_blocks`; při závěrečné kontrole propojit s T37/T38 a K1–K13 na jediném kandidátu. Žádné nasazení.
+
+## T29-final
+
+**Otevřeno 30. 12. 2026 · T29-A implementováno, nepřijato.** Zdroj `48d0b0a3ff471a3ea7654e51f11111298ac65c96`, sestavení `24ef03d5d8dad264e4cf8bcdd25a8495ac2b16c4`, [protokol](protokoly/T29.md). Technická kompilace a build nejsou funkčním důkazem. K4/K8/K9/K10 a následující scénáře jsou **UNVERIFIED**; na kandidátu T36b je doložit v T37/T38.
+
+| ID | Povinný scénář na kandidátu |
+| --- | --- |
+| T29-E1-9600 | Jeden správný kabel 9 600 mm = 2 000 + 2 600 + 300 + 4 700 před i po posunu vnitřního úseku. |
+| T29-E1-BAD-ID | Vadné ID: místních 6 700 mm jen jako neúplná hodnota, `missingTarget` a výrazné varování v UI i CSV. |
+| T29-E1-HIDDEN-PHASE | Existující cíl skrytý filtrem: odlišný důvod `targetOutsidePhase`, data i odkaz zůstávají. |
+| T29-Z1-ABSZ | Explicitní odkaz přidá 2 800 mm svislice podle absolutního Z; 2 450 mm je chyba. |
+| T29-NO-XY-LINK | Shodné XY bez explicitní vazby nepřidá meziúrovňový spoj ani délku. |
+| T29-NO-DOUBLE | Platný prostup je jednou v soupisu a stejně jednou v CSV; žádná kopie geometrie. |
+| T29-PROFESSIONS | E/V/K/P/T, zařízení, spád, výšky bodů a podlahové smyčky ve výkazu. |
+| T29-PHASE-CODES | Šest fází a kódy všech podlaží, včetně skrytých tras; v1 data zůstanou. |
+| T29-NETWORK-FINDINGS | Volné konce, možné stoupačky a prostorové překryvy tras i zařízení bez automatického spojení. |
+| T29-CSV | Stejné řádky a jednotky jako soupis, neúplnost a důvody, české znaky a bezpečné escapování. |
+| T29-ACTIVE-DOWNLOAD | Potvrzená aktivní varianta, změna a přepnutí, skutečné stažení CSV shodného se zobrazením. |
+| T29-HEAT-1 | Smyčka referenční plochy 46 917,193178 mm včetně přívodů právě jednou. |
+| K4 / K8 / K9 / K10 | Všechna kritéria dle [KONTROLY.md](KONTROLY.md) na jednom kandidátu. |
+
+Bez těchto dokladů T29 nepřidávat do `accepted_blocks`, neuzavřít T40 ani nevydat. Původní JS a reference zůstávají srovnávacím základem.
