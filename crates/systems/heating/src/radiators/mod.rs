@@ -66,43 +66,62 @@ pub fn with_create_defaults(mut item: schema::Installation) -> schema::Installat
 
 /// Původní installationPointSize/defaultInstallationElevation v odvozených mm.
 pub fn geometry(item: &schema::Installation, floor_z_m: f64) -> Option<Geometry> {
-    if kind(item) != Some(Kind::Radiator) {
-        return None;
-    }
+    let kind = kind(item)?;
     let Field::Value(p) = &item.p else {
         return None;
     };
-    let Field::Value(length) = item.length else {
-        return None;
-    };
-    let Field::Value(depth) = item.depth else {
-        return None;
-    };
-    let Field::Value(angle) = item.angle else {
-        return None;
+    let (length, depth, height, angle, default_z, watts) = match kind {
+        Kind::Radiator => {
+            let (Field::Value(length), Field::Value(depth), Field::Value(angle)) =
+                (&item.length, &item.depth, &item.angle)
+            else {
+                return None;
+            };
+            (
+                *length,
+                *depth,
+                BODY_HEIGHT_M,
+                *angle,
+                0.12 + BODY_HEIGHT_M / 2.0,
+                match item.watts {
+                    Field::Value(value) => Some(value),
+                    _ => None,
+                },
+            )
+        }
+        Kind::Manifold => (
+            0.45,
+            0.12,
+            0.35,
+            match item.angle {
+                Field::Value(angle) => angle,
+                _ => 0.0,
+            },
+            0.5,
+            None,
+        ),
+        Kind::Supply | Kind::Return => return None,
     };
     let mount_height = match item.mount_height {
         Field::Value(height) => height,
-        _ => 0.12 + BODY_HEIGHT_M / 2.0,
-    };
-    let watts = match item.watts {
-        Field::Value(value) => Some(value),
-        _ => None,
+        _ => default_z,
     };
     Some(Geometry {
+        kind,
         x_mm: p.x * 1000.0,
         y_mm: p.y * 1000.0,
         z_mm: (floor_z_m + mount_height) * 1000.0,
         angle_deg: angle,
         length_mm: length * 1000.0,
         depth_mm: depth * 1000.0,
-        height_mm: BODY_HEIGHT_M * 1000.0,
+        height_mm: height * 1000.0,
         watts,
     })
 }
 
 #[derive(Clone, Debug)]
 pub struct Geometry {
+    pub kind: Kind,
     pub x_mm: f64,
     pub y_mm: f64,
     pub z_mm: f64,
