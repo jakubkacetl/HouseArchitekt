@@ -17,6 +17,7 @@ import { startGas } from "../gas/gas.js";
 import { startRadiators } from "../heating/radiators/radiators.js";
 import { startUnderlay } from "../underlay/underlay.js";
 import { startRouteRecords } from "../route_records/route_records.js";
+import { startMaterialReport } from "../../downloads/csv/download.js";
 
 function projectName(json) {
   try {
@@ -117,6 +118,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     heating.render();
     underlay.render();
     routeRecords.render();
+    materialReport.render();
   }
 
   function renderActive() {
@@ -141,6 +143,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
       renderFloors(active.json);
     }
     renderSaveState();
+    materialReport.reset();
     renderTools();
   }
 
@@ -296,7 +299,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     onVisibilityChange: () => {
       rooms.refreshVisibility(); structure.refreshVisibility();
-      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend();
+      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend(); materialReport.render();
     },
   });
   const electrical = startElectrical(root.querySelector("#electrical"), {
@@ -334,6 +337,9 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   });
   const underlay = startUnderlay(root.querySelector("#underlay"), editorContext);
   const routeRecords = startRouteRecords(root.querySelector("#route-records"), editorContext);
+  const materialReport = startMaterialReport(root.querySelector("#material-report"), {
+    getActive: editorContext.getActive, getPhase: () => layers.phase(), getName: projectName,
+  });
   for (const event of ["pointerdown", "focusin"]) {
     root.addEventListener(event, target => {
       if (!heatingRoot.contains(target.target)
