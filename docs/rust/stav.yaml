@@ -10,7 +10,7 @@ next_block: T24
 card: docs/rust/bloky/T24.yaml
 next_step: work
 next_task: T24-A
-next_action: T24-A partial; doména, Editor adaptér a odvozené elektro pohledy jsou uložené. Dále webové ovládání a kresba, potom integrační build; K7/K8/K9 a vlastní scénáře UNVERIFIED, bez T25.
+next_action: T24-A partial; čistý elektro SVG renderer je uložen bez integrace. Po obnovení kapacity doplnit společný plán, formulář/gesta a integrační build; K7/K8/K9 a vlastní scénáře UNVERIFIED, bez T25.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -319,11 +319,11 @@ work_in_progress:
   block: T24
   task: T24-A
   base_sha: 806ff334619915a143bb45b1d8a1d79ce5858e6f
-  checkpoint_sha: 5581d67f6e4ee29c1b4e64e2db1e821139b8ec5e
+  checkpoint_sha: 00f6e3b87ec2ec90c7d91fa11756911ddbf5ae78
   status: partial
   protocol: docs/rust/protokoly/T24.md
-  done: Doména elektro a atomický v1 kandidát s připojenými konci tras; browser příkazy a vlastněný náhled jediného VariantProject/Editor s commit/cancel a společnou historií Undo/Redo; odvozený elektro pohled s existující geometrií zařízení a tras, skupinami, okruhy, barvami a společnou legendou. Cargo fmt/check včetně wasm32 PASS pouze technicky.
-  remaining: Webové ovládání/kresba a dist/rust; funkční K7/K8/K9, E1, HDS, zásuvka/kabel, legenda a v1 UNVERIFIED.
+  done: Doména elektro a atomický v1 kandidát s připojenými konci tras; browser příkazy a vlastněný náhled jediného VariantProject/Editor s commit/cancel a společnou historií Undo/Redo; odvozený elektro pohled s existující geometrií zařízení a tras, skupinami, okruhy, barvami a společnou legendou; čistý SVG renderer zařízení z Rust scene. Cargo fmt/check včetně wasm32 a node syntaxe PASS pouze technicky.
+  remaining: Integrace rendereru do plánu, webové ovládání/formulář/gesta a dist/rust; funkční K7/K8/K9, E1, HDS, zásuvka/kabel, legenda a v1 UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
