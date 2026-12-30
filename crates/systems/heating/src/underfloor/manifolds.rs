@@ -16,22 +16,23 @@ pub fn resolve(
         return Ok(None);
     };
     let Field::Value(items) = &floor.installations else {
-        return Err("Rozdělovač už neexistuje.".into());
+        return Ok(None);
     };
     let phase = if matches!(&zone.phase, Field::Value(value) if value == "removed") {
         Phase::Before
     } else {
         Phase::After
     };
-    let item = items
-        .iter()
-        .find(|item| {
-            item.id == *id
-                && item.system == "underfloor"
-                && item.kind == "manifold"
-                && phase.includes(&item.phase)
-        })
-        .ok_or("Rozdělovač neexistuje nebo není v této fázi.")?;
+    let Some(item) = items.iter().find(|item| {
+        item.id == *id
+            && item.system == "underfloor"
+            && item.kind == "manifold"
+            && phase.includes(&item.phase)
+    }) else {
+        // Stejně jako původní plán zůstane zóna bez aktivního rozdělovače
+        // použitelná s pevnými přívody `leads`.
+        return Ok(None);
+    };
     let Field::Value(p) = &item.p else {
         return Err("Rozdělovač nemá polohu.".into());
     };
