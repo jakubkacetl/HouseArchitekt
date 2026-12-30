@@ -3,7 +3,7 @@ const mm = value => Number((value * 1000).toFixed(6));
 const metres = value => Number(value) / 1000;
 const groups = { power: "Silnoproud", lighting: "Spínače a osvětlení", data: "Data a slaboproud", controls: "Čidla a ovládání" };
 
-export function startElectrical(root, { getActive, getPhase, getPlan, panBy, onCommit, onPreviewChange = () => {}, cancelOthers }) {
+export function startElectrical(root, { getActive, getPhase, getPlan, panBy, electricalVisible, onCommit, onPreviewChange = () => {}, cancelOthers }) {
   const field = name => root.querySelector(`#electrical-${name}`);
   const form = field("device-form"), mode = field("mode"), select = field("select"), kind = field("type");
   const confirm = field("confirm"), cancel = field("cancel"), status = field("status");
@@ -247,6 +247,7 @@ export function startElectrical(root, { getActive, getPhase, getPlan, panBy, onC
       event.preventDefault(); return;
     }
     if (pending) { message("Nejprve potvrďte nebo zrušte náhled.", true); return; }
+    if (!electricalVisible()) { message("Nejprve zapněte vrstvu elektrozařízení.", true); return; }
     const hit = event.target.closest("[data-id]");
     const active = getActive();
     if (hit && scene().devices.some(item => item.id === hit.dataset.id)) {

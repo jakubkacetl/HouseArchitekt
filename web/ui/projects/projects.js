@@ -293,6 +293,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     getPhase: () => layers.phase(),
     getPlan: () => layers.plan,
+    electricalVisible: () => layers.electricalVisible(),
     panBy: (dx, dy) => layers.panBy(dx, dy),
     onPreviewChange: preview => { layers.render(); routes.refreshLegend(preview); },
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
