@@ -10,7 +10,7 @@ next_block: T25
 card: docs/rust/bloky/T25.yaml
 next_step: work
 next_task: T25-A
-next_action: T25-A partial; doména, Rust pohledy a číselný webový panel uložené. Doplnit kreslení tras a gesta ukončení na zařízení/pravým klikem, společnou integraci panelu do dist/rust; K9 a vlastní scénáře UNVERIFIED, bez T26.
+next_action: T25-A partial; společné kreslení T22 nyní používá plumbing zakončení na zařízení a zachovává pravý klik. Doplnit kopii panelu do build skriptu a dist/rust sestavení; K9 a vlastní scénáře UNVERIFIED, bez T26.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -346,11 +346,11 @@ work_in_progress:
   block: T25
   task: T25-A
   base_sha: f15d5548c397d7e12b2e4edcac71ee0dd9757d3f
-  checkpoint_sha: 65e4a1c0fd0781df5bc416dce1e6ce2311ecaedc
+  checkpoint_sha: cbea8d128eb7815ba789d3afb243a2f8760789e5
   status: partial
   protocol: docs/rust/protokoly/T25.md
-  done: Balíček plumbing se supply/drain a společnou routes::path/links geometrií, příkazy a v1 validací jediného Editoru; Rust pohled voda/odpad se Z, délkami, vazbami, šesti fázemi a společnou legendou; zdrojový číselný webový panel zařízení a údajů trasy používá vlastní náhled stejného Editoru a aktivní podlaží.
-  remaining: Webové kreslení tras a gesta ukončení na zařízení i pravým klikem, cílené odmítnutí neslučitelných konců v ovládání, kopie panelu do dist/rust a nezbytný build; K9, zakončení a spád/výšky po úpravě/uložení UNVERIFIED.
+  done: Plumbing doména, příkazy/v1 validace jediného Editoru, Rust pohled a zdrojový číselný panel; společný route Draft T22 při zakončení vody/odpadu na zařízení používá Rust kompatibilitu a CreateAtDevice, neslučitelný bod odmítne před změnou Draftu; pravý klik dál dokončuje trasu.
+  remaining: Přidat web/ui/plumbing do build skriptu, nezbytné dist/rust sestavení a záznam všech odložených K9/vlastních scénářů po úplné integraci; funkční zakončení, historie, spád/výšky a v1 zůstávají UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
