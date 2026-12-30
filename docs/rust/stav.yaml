@@ -3,15 +3,15 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
+status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T27a
-card: docs/rust/bloky/T27a.yaml
-next_step: work
-next_task: T27a-A
-next_action: T27a-A má bezpečně připravený skrytý a vypnutý číselný formulář na 508625e; po obnovení kapacity jej napojit na jediný Editor a Rust underfloor_scene, teprve potom aktivovat kategorii Podlahové topení a sestavit dist/rust. K10 a heat-1 6 m²/14 řad/46917,193178 mm jsou UNVERIFIED; T27b nezačínat.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26]
+next_block: T27b
+card: docs/rust/bloky/T27b.yaml
+next_step: prepare
+next_task: T27b-A
+next_action: T27a-A implementováno a technicky sestaveno na 7c1ed71; K10 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T27b-A podle karty, bez přijetí T27a.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -361,6 +361,31 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K7/K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T26 nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T27a
+    task: T27a-A
+    status: open
+    checkpoint_sha: 7c1ed71afff5d8cd5a55ed91d0ecf7b38d88b083
+    protocol: docs/rust/protokoly/T27a.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t27a-final"
+    implemented_tasks: [T27a-A]
+    accepted_tasks: []
+    code_shas: [a917bfebe8ff592fd42b40f9ad3d0dc660ed5732, ff35566812ba653fdf9184465e759daba24003c6, e1f3f8df5e2e42225cab881226f56667bcef16e8, 82737d4ab62453e942c176dba54e5021e5a257bb, 508625e508ed76502011a2b763e9063741edd996, 331a513b8af0ccbdaf484d5173483e38a6b82d3d, 7c1ed71afff5d8cd5a55ed91d0ecf7b38d88b083]
+    code_sha: 7c1ed71afff5d8cd5a55ed91d0ecf7b38d88b083
+    wasm_sha256: 39aeaa21279dd17921b063f8905866fed41be1515076da4e019f54210cf5b0b9
+    checks: {K10: UNVERIFIED}
+    evidence: Ruční obdélník má doménu, Editor příkazy, Rust pohled, SVG a číselný panel v jediné sekci Topení. Technická kompilace, syntaxe a sestavení dist/rust prošly; funkční UI neověřeno.
+    remaining:
+      T27a-HEAT-1: Referenční heat-1 6 m², jeden okruh, 14 řad, délka v ploše 42917.193178 mm a celkem s přívody 46917.193178 mm.
+      T27a-UNUSABLE: Nepoužitelná plocha, krátký směr nebo limit pod jednou řadou se odmítne bez změny dat a historie.
+      T27a-UNITS: Souřadnice, limit a přívody jsou ve v1 metrech; rozteč v mm, odvozené délky v mm; 150 mm, 80 m a 4 m se nezamění.
+      T27a-V1: Obousměrný přenos zachová ID, underfloor:zone, body, rozteč, limit, přívody, směr, fázi a neznámá extra.
+      T27a-CATEGORY: Radiátory a Podlahové topení jsou použitelné v jediné sekci Topení, Přichycení pod výběrem, společné vrstvy a T legenda před fázovým filtrem.
+      T27a-MANUAL: Číselné přidání, úprava a odstranění ručního obdélníku bez kotvy místnosti, výluk a rozdělovače; Rust odvozený náhled odpovídá potvrzenému pohledu.
+      T27a-HISTORY: Jediný Editor preview/commit/cancel/Undo/Redo, přepnutí patra, varianty či nástroje zruší vlastní náhled; neplatný návrh neponechá starého kandidáta.
+      K10: Referenční geometrie a délky, limity, jednotky, ovládání a návaznost na další topení na neměnném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K10 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T27a nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -380,7 +405,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: Koordinátor hlásil při vstupu 16 % pětihodinové kapacity; po malém obnovitelném dílu je zachována rezerva na navazující integraci.
+  pause_reason: null
 baseline:
   block: T01
   source: archived_js_measurements
@@ -397,15 +422,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T27a
-  task: T27a-A
-  base_sha: 32a47cb3a65e8c4d491bc03bee0cca33c3c60508
-  checkpoint_sha: 508625e508ed76502011a2b763e9063741edd996
-  protocol: docs/rust/protokoly/T27a.md
-  scope: Ruční obdélník má doménu, Editor příkazy, Rust pohled, SVG renderer a skrytý vypnutý číselný formulář v sekci Topení. Picker a formulář zatím nejsou napojené; kategorie zůstává vypnutá a dist/rust nebyl sestaven. T27a-A partial.
-  checks: {K10: UNVERIFIED}
-  deferred_scenarios: [T27a-HEAT-1, T27a-UNUSABLE, T27a-UNITS, T27a-V1]
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null

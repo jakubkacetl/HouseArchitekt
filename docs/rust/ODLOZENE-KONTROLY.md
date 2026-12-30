@@ -4,7 +4,15 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 ## Režim závěrečného ověření (29. 12. 2026 12:41 CET)
 
-Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T26 jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
+Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27a jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
+
+## T27a-FINAL
+
+- **Implementováno, nepřijato:** T27a-A, zdroj `331a513b8af0ccbdaf484d5173483e38a6b82d3d`, `dist/rust` `7c1ed71afff5d8cd5a55ed91d0ecf7b38d88b083`, WASM SHA-256 `39aeaa21279dd17921b063f8905866fed41be1515076da4e019f54210cf5b0b9`, [protokol](protokoly/T27a.md). Ruční obdélník, Rust odvozené řady/oblouky, jeden Editor a číselný panel v Topení jsou integrovány. Syntaxe, kompilace a build prošly technicky; funkčnost **UNVERIFIED**. T27b nezačalo; karta nevyžaduje nezávislého reviewera.
+- **K10 a geometrie · UNVERIFIED, T38-A:** `T27a-HEAT-1` musí na původním `heat-1` doložit 6 m², jeden okruh, 14 řad, délku v ploše 42 917,193178 mm a s přívody celkem 46 917,193178 mm. `T27a-UNUSABLE` odmítne nepoužitelný rozměr, krátký směr pro oblouk i limit pod jednou řadou bez změny dat/historie. `T27a-UNITS` zachová v1 souřadnice, limit 80 m a přívody 4 m v metrech, rozteč 150 mm v milimetrech a odvozené délky v mm. Čísla jsou očekávání, nikoli provedené měření.
+- **Ovládání · UNVERIFIED, T38-A:** `T27a-CATEGORY` má použitelné Radiátory i Podlahové topení v jediné sekci Sítě → Topení, Přichycení pod výběrem, společné vrstvy a T legendu před fázovým filtrem. `T27a-MANUAL` přidá, upraví a odstraní ruční obdélník přes číselný formulář, náhled a potvrzený Rust pohled; bez místnostní kotvy, výluk a rozdělovače před T27b. `T27a-HISTORY` ověří preview/commit/cancel/Undo/Redo v jednom Editoru, přepnutí patra/varianty/nástroje a odmítnutí neplatného posledního návrhu bez starého commitu.
+- **T27a-V1 · UNVERIFIED, T37-A:** skutečný obousměrný JSON přenos zachová ID, `underfloor:zone`, body, rozteč, limit, přívody, směr, fázi a neznámá `extra`; ostatní profese zůstanou beze změny.
+- **Podmínka uzavření:** na neměnném kandidátu T36b doložit K10 a vlastní scénáře v T38-A, v1 přenos v T37-A; teprve potom přijmout T27a. Před T40/COMPLETE nesmí položka zůstat otevřená. Následuje pouze příprava T27b-A.
 
 ## T26-FINAL
 
