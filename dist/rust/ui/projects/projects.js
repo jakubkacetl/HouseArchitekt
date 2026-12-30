@@ -18,6 +18,7 @@ import { startRadiators } from "../heating/radiators/radiators.js";
 import { startUnderlay } from "../underlay/underlay.js";
 import { startRouteRecords } from "../route_records/route_records.js";
 import { startMaterialReport } from "../../downloads/csv/download.js";
+import { startNetworkOverview } from "../network_overview/network_overview.js";
 
 function projectName(json) {
   try {
@@ -119,6 +120,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     underlay.render();
     routeRecords.render();
     materialReport.render();
+    networkOverview.render();
   }
 
   function renderActive() {
@@ -287,7 +289,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   });
   const routes = startRoutes(root.querySelector("#routes"), {
     ...editorContext,
-    getRouteView: () => ({ phase: layers.phase(), visible: layers.routeVisible() }),
+    getRouteView: () => ({ phase: layers.phase(), visible: layers.routeVisible(), systems: new Set(layers.visibleNetworkSystems()) }),
     onPreviewChange: () => layers.render(),
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); electrical.cancelAll(); gas.cancelAll(); },
   });
@@ -299,7 +301,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     onVisibilityChange: () => {
       rooms.refreshVisibility(); structure.refreshVisibility();
-      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend(); materialReport.render();
+      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend(); networkOverview.render(); materialReport.render();
     },
   });
   const electrical = startElectrical(root.querySelector("#electrical"), {
@@ -337,8 +339,17 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   });
   const underlay = startUnderlay(root.querySelector("#underlay"), editorContext);
   const routeRecords = startRouteRecords(root.querySelector("#route-records"), editorContext);
+  const networkOverview = startNetworkOverview(root.querySelector("#network-overview"), {
+    getActive: editorContext.getActive, getPhase: () => layers.phase(),
+    getLayerVisible: () => layers.routeVisible(), getVisibleSystems: () => layers.visibleNetworkSystems(),
+    onFilterChange: () => {
+      layers.setNetworkSystems(networkOverview.systems());
+      routes.refreshLegend(); materialReport.render();
+    },
+  });
   const materialReport = startMaterialReport(root.querySelector("#material-report"), {
     getActive: editorContext.getActive, getPhase: () => layers.phase(), getName: projectName,
+    getSystems: () => layers.visibleNetworkSystems(),
   });
   for (const event of ["pointerdown", "focusin"]) {
     root.addEventListener(event, target => {

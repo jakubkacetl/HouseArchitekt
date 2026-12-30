@@ -57,7 +57,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     const active = getActive();
     if (!active) return;
     try {
-      const { phase, visible } = getRouteView();
+      const { phase, visible, systems } = getRouteView();
       let value;
       try { value = JSON.parse(preview ? active.editor.preview_route_legend(phase) : active.editor.route_legend(phase)); }
       catch (error) { if (!preview) throw error; value = JSON.parse(active.editor.route_legend(phase)); }
@@ -68,13 +68,14 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
         const heading = document.createElement("h3");
         heading.textContent = `${floor.name}${floor.active ? " · aktuální podlaží" : ""}`;
         section.append(heading);
-        if (!visible || !floor.routes.length) {
+        const shownRoutes = floor.routes.filter(route => !systems || systems.has(route.system));
+        if (!visible || !shownRoutes.length) {
           const empty = document.createElement("small");
           empty.textContent = visible ? "Žádné viditelné trasy." : "Vrstva tras je skrytá.";
           section.append(empty);
         } else {
           const list = document.createElement("ul");
-          for (const route of floor.routes) {
+          for (const route of shownRoutes) {
             const item = document.createElement("li"), title = document.createElement("strong");
             title.textContent = `${route.code} · ${route.name || route.kind}`;
             item.append(title);
