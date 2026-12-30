@@ -16,6 +16,7 @@ architecture = { path = "../building/architecture" }
 drywall = { path = "../building/drywall" }
 electrical = { path = "../systems/electrical" }
 plumbing = { path = "../systems/plumbing" }
+gas = { path = "../systems/gas" }
 editor = { path = "../project/editor" }
 exterior = { path = "../building/exterior" }
 lintels = { path = "../building/lintels" }

@@ -2,6 +2,7 @@ pub mod dimensions;
 pub mod drywall;
 pub mod electrical;
 pub mod exterior;
+pub mod gas;
 pub mod lintels;
 pub mod openings;
 pub mod plumbing;

@@ -1,8 +1,8 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::tools::{
-    drywall, electrical, exterior, lintels, openings, plumbing, rooms, routes, stairs, structure,
-    walls,
+    drywall, electrical, exterior, gas, lintels, openings, plumbing, rooms, routes, stairs,
+    structure, walls,
 };
 use crate::DimensionTool;
 use crate::{layers, preview};
@@ -26,6 +26,7 @@ enum Tool {
     Routes,
     Electrical,
     Plumbing,
+    Gas,
     Stairs,
     Structure,
     Exterior,
@@ -811,6 +812,48 @@ impl VariantProject {
 
     pub fn cancel_plumbing_preview(&mut self) -> bool {
         self.cancel_for(Tool::Plumbing)
+    }
+
+    pub fn gas_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        gas::snapshot_json(self.editor.project(), floor_id)
+    }
+
+    pub fn gas_target_compatible(&self, floor_id: &str, device_id: &str) -> Result<bool, String> {
+        gas::target_compatible(self.editor.project(), floor_id, "gas", device_id)
+    }
+
+    pub fn begin_gas_preview(&mut self) -> bool {
+        self.begin_for(Tool::Gas)
+    }
+
+    pub fn preview_gas_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Gas)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        gas::snapshot_json(preview, floor_id)
+    }
+
+    pub fn update_gas_preview(
+        &mut self,
+        floor_id: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Gas)?;
+        let operation = gas::operation(input_json);
+        match self.editor.update_preview(gesture, |source| {
+            ::gas::commands::apply(source, floor_id, operation?)
+        }) {
+            Ok(true) => self.preview_gas_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    pub fn commit_gas_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Gas)
+    }
+
+    pub fn cancel_gas_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Gas)
     }
 
     pub fn exterior_scene(&self, floor_id: &str) -> Result<String, String> {

@@ -21,6 +21,7 @@ dependencies = [
  "editor",
  "electrical",
  "exterior",
+ "gas",
  "lintels",
  "plumbing",
  "primitives",
@@ -76,6 +77,15 @@ dependencies = [
 name = "exterior"
 version = "0.1.0"
 dependencies = [
+ "serialization",
+]
+
+[[package]]
+name = "gas"
+version = "0.1.0"
+dependencies = [
+ "exterior",
+ "routes",
  "serialization",
 ]
 
