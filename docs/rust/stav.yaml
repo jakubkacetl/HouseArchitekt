@@ -10,7 +10,7 @@ next_block: T26
 card: docs/rust/bloky/T26.yaml
 next_step: work
 next_task: T26-A
-next_action: T26-A má doménu plynu a příkazy v jediném Editoru na a7ffb19; doplnit odvozený pohled, společné vrstvy, webové ovládání a technické sestavení. T26-B radiátory až poté. K7/K9 a vlastní scénáře UNVERIFIED.
+next_action: T26-A má Rust pohled, společnou vrstvu a číselný webový panel na 0b47a01; dokončit společné kreslení a zakončení plynové trasy na zařízení, případná gesta, pak jediné nezbytné dist/rust sestavení. T26-B radiátory až poté. K7/K9 a vlastní scénáře UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -370,9 +370,9 @@ work_in_progress:
   block: T26
   task: T26-A
   base_sha: 35203247c7d923f2bcaf11d6ccdf703d9f6fa723
-  checkpoint_sha: a7ffb19a5d9b93cbb077beb3728f413775ddc83d
+  checkpoint_sha: 0b47a019d80f316d81cec1dee78d4a92770c4849
   protocol: docs/rust/protokoly/T26.md
-  scope: Doména gas a vlastněný Editor preview; pohled, vrstvy a web ještě chybějí.
+  scope: Doména gas, vlastněný Editor preview, odvozený Rust pohled, vrstva, SVG a číselný webový panel; kreslení/zakončení a build ještě chybějí.
   checks: {K7: UNVERIFIED, K9: UNVERIFIED}
 candidate:
   source_block: T36b
