@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./ui/electrical/electrical.css">
   <link rel="stylesheet" href="./ui/plumbing/plumbing.css">
   <link rel="stylesheet" href="./ui/gas/gas.css">
+  <link rel="stylesheet" href="./ui/heating/radiators/radiators.css">
   <script type="module" src="./bootstrap.js"></script>
 </head>
 <body>
@@ -217,6 +218,53 @@
             <button id="gas-redo" type="button">Znovu</button>
           </div>
           <p id="gas-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="heating" aria-labelledby="heating-title" hidden>
+          <h2 id="heating-title">Sítě → Topení</h2>
+          <label>Kategorie <select id="heating-category"><option value="radiator">Radiátory</option><option value="underfloor" disabled>Podlahové topení</option></select></label>
+          <label>Přichycení <select id="heating-snap"><option value="">Běžné</option></select></label>
+          <p id="heating-floor"></p>
+          <form id="heating-device-form">
+            <div class="heating-fields">
+              <label>Operace <select id="heating-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Zařízení <select id="heating-device"></select></label>
+              <label>Typ <select id="heating-type"><option value="radiator">Radiátor</option><option value="manifold">Rozdělovač radiátorů</option></select></label>
+              <label>Název <input id="heating-name" maxlength="80"></label>
+              <label>Fáze <select id="heating-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>X (mm) <input id="heating-x" type="number" step="any" required></label>
+              <label>Y (mm) <input id="heating-y" type="number" step="any" required></label>
+              <label>Úhel (°) <input id="heating-angle" type="number" step="any" value="0" required></label>
+              <label>Výška osy nad podlahou (mm) <input id="heating-height" type="number" step="any"></label>
+            </div>
+            <div id="heating-measurements" class="heating-fields">
+              <label>Délka (mm) <input id="heating-length" type="number" min="50" max="20000" step="any" value="1000"></label>
+              <label>Hloubka (mm) <input id="heating-depth" type="number" min="30" max="5000" step="any" value="150"></label>
+              <label>Zadaný výkon (W) <input id="heating-watts" type="number" min="1" max="100000" step="1"></label>
+            </div>
+            <p id="heating-device-detail"></p>
+            <button id="heating-device-submit" type="submit">Náhled zařízení</button>
+            <button id="heating-device-remove" type="button">Náhled odstranění</button>
+          </form>
+          <form id="heating-route-form">
+            <h3>Radiátorový rozvod</h3>
+            <div class="heating-fields">
+              <label>Trasa <select id="heating-route"></select></label>
+              <label>Typ <select id="heating-route-type"><option value="supply">Přívod</option><option value="return">Zpátečka</option></select></label>
+              <label>Název <input id="heating-route-name" maxlength="80"></label>
+              <label>Fáze <select id="heating-route-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>Průměr (mm) <input id="heating-route-size" type="number" min="1" max="2000" step="1"></label>
+            </div>
+            <div id="heating-point-heights" class="heating-fields"></div>
+            <p id="heating-route-detail"></p>
+            <button id="heating-route-submit" type="submit">Náhled údajů trasy</button>
+          </form>
+          <div class="variant-actions">
+            <button id="heating-confirm" type="button" disabled>Potvrdit</button>
+            <button id="heating-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="heating-undo" type="button">Zpět</button>
+            <button id="heating-redo" type="button">Znovu</button>
+          </div>
+          <p id="heating-status" role="status" aria-live="polite"></p>
         </section>
         <section id="routes" aria-labelledby="routes-title" hidden>
           <h2 id="routes-title">Trasy instalací</h2>
