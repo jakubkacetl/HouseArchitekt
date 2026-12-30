@@ -575,7 +575,7 @@ fn slabs(
                         .walls
                         .iter()
                         .zip(&raw.walls)
-                        .filter(|(_, r)| view.includes(&r.phase))
+                        .filter(|(_, r)| view.room_basis().includes(&r.phase))
                         .map(|(w, _)| {
                             (
                                 P(w.a.x.value(), w.a.y.value()),
@@ -944,7 +944,7 @@ pub fn scene(project: &WorkingProject, request: &Request) -> Result<Scene, Strin
             .walls
             .iter()
             .zip(&source.walls)
-            .filter(|(_, r)| view.includes(&r.phase))
+            .filter(|(_, r)| view.room_basis().includes(&r.phase))
             .map(|(w, _)| {
                 (
                     P(w.a.x.value(), w.a.y.value()),
