@@ -4,11 +4,13 @@ use std::collections::BTreeMap;
 
 use architecture::rooms::Phase;
 use heating::underfloor::loops::{self, rooms};
+use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
 
 use crate::networks::{self, Issue, Overview};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Row {
     pub system: String,
     pub item: String,
@@ -16,7 +18,8 @@ pub struct Row {
     pub quantity: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Summary {
     pub rows: Vec<Row>,
     pub routes: Overview,

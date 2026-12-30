@@ -1,8 +1,8 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::tools::{
-    drywall, electrical, exterior, gas, heating, lintels, openings, plumbing, rooms, routes,
-    stairs, structure, walls,
+    drywall, electrical, exterior, gas, heating, lintels, openings, plumbing, reports, rooms,
+    routes, stairs, structure, walls,
 };
 use crate::DimensionTool;
 use crate::{layers, preview};
@@ -659,6 +659,11 @@ impl VariantProject {
 
     pub fn route_legend(&self, phase: &str) -> Result<String, String> {
         routes::legend_json(self.editor.project(), phase)
+    }
+
+    /// Výkaz i CSV vznikají v jednom čtení potvrzené revize jediného Editoru.
+    pub fn material_report(&self, phase: &str) -> Result<String, String> {
+        reports::snapshot_json(self.editor.project(), phase)
     }
 
     pub fn begin_route_preview(&mut self) -> bool {

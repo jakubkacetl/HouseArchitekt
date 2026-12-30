@@ -13,3 +13,4 @@ heating = { path = "../../systems/heating" }
 routes = { path = "../../systems/routes" }
 serialization = { path = "../../project/serialization" }
 views = { path = "../views" }
+serde = { version = "1", features = ["derive"] }

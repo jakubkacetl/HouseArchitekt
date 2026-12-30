@@ -5,10 +5,12 @@ use std::collections::BTreeSet;
 
 use architecture::rooms::Phase;
 use routes::links::{self, LinkStatus};
+use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
 use views::routes::route_codes;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RouteLength {
     pub floor_id: String,
     pub id: String,
@@ -22,7 +24,8 @@ pub struct RouteLength {
     pub connected_mm: Option<f64>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ConnectionLength {
     pub source_floor_id: String,
     pub source_id: String,
@@ -31,7 +34,8 @@ pub struct ConnectionLength {
     pub length_mm: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Issue {
     pub floor_id: String,
     pub route_id: String,
@@ -39,7 +43,8 @@ pub struct Issue {
     pub reason: String,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Overview {
     pub routes: Vec<RouteLength>,
     pub connections: Vec<ConnectionLength>,

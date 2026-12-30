@@ -24,6 +24,7 @@ lintels = { path = "../building/lintels" }
 structure = { path = "../building/structure" }
 primitives = { path = "../project/primitives" }
 routes = { path = "../systems/routes" }
+reports = { path = "../output/reports" }
 serialization = { path = "../project/serialization" }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }

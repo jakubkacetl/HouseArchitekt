@@ -26,6 +26,7 @@ dependencies = [
  "lintels",
  "plumbing",
  "primitives",
+ "reports",
  "routes",
  "serde",
  "serde_json",
@@ -176,6 +177,7 @@ dependencies = [
  "architecture",
  "heating",
  "routes",
+ "serde",
  "serialization",
  "views",
 ]

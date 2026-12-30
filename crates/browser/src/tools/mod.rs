@@ -7,6 +7,7 @@ pub mod heating;
 pub mod lintels;
 pub mod openings;
 pub mod plumbing;
+pub mod reports;
 pub mod rooms;
 pub mod routes;
 pub mod stairs;
