@@ -11,6 +11,7 @@ pub mod openings;
 pub mod plumbing;
 pub mod rooms;
 pub mod routes;
+pub mod scene;
 pub mod stairs;
 pub mod structure;
 pub mod walls;

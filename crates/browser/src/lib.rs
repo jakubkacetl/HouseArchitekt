@@ -9,6 +9,7 @@ mod preview;
 mod route_draft;
 mod storage;
 mod tools;
+mod webgl;
 
 // Jediný datový kontrakt T11 pro obsluhu formuláře a půdorys.
 pub use architecture::openings::resize::{

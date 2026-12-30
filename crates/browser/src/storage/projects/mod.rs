@@ -5,7 +5,7 @@ use crate::tools::{
     routes, stairs, structure, walls,
 };
 use crate::DimensionTool;
-use crate::{layers, preview};
+use crate::{layers, preview, webgl};
 use architecture::dimensions::faces::PlanPoint;
 use architecture::openings::resize;
 use editor::{Commit, Editor, Gesture};
@@ -139,6 +139,11 @@ impl VariantProject {
     /// Volba vrstev je parametr čtení; nemění v1 projekt ani počty Undo/Redo.
     pub fn layers_scene(&self, floor_id: &str, options_json: &str) -> Result<String, String> {
         layers::scene_json(self.editor.project(), floor_id, options_json)
+    }
+
+    /// Potvrzená stavební 3D scéna. Volba patra, fází a stropů je pouze čtecí.
+    pub fn building_scene(&self, options_json: &str) -> Result<String, String> {
+        webgl::building::scene_json(self.editor.project(), options_json)
     }
 
     /// Čte vlastníka právě platného náhledu bez založení dalšího Editoru.
