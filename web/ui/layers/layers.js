@@ -2,6 +2,7 @@
 import { drawDrywall } from "../drywall/plan.js";
 import { drawExterior } from "../exterior/plan.js";
 import { drawElectricalDevices } from "../electrical/plan.js";
+import { drawGasDevices } from "../gas/plan.js";
 const ns = "http://www.w3.org/2000/svg";
 const groups = [
   ["rooms", "Místnosti"], ["beams", "Trámy"], ["lintels", "Překlady"],
@@ -10,6 +11,7 @@ const groups = [
   ["surfaces", "Venkovní plochy"], ["devices", "Uchycená zařízení"],
   ["routes", "Trasy instalací"],
   ["electrical", "Elektrozařízení"],
+  ["gas", "Plyn"],
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
 
@@ -112,16 +114,31 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       for (const surface of scene.exterior.surfaces) track(surface.points);
       drawExterior(svg, scene.exterior, {
         ...scene.visibility,
-        excludedDeviceIds: new Set((scene.electrical?.devices ?? []).map(device => device.id)),
+        excludedDeviceIds: new Set([
+          ...(scene.electrical?.devices ?? []).map(device => device.id),
+          ...(scene.gas?.devices ?? []).map(device => device.id),
+        ]),
       }, { append: true });
     }
     if (scene.electrical) {
       for (const device of scene.electrical.devices) track([{ x_mm: device.renderedXMm, y_mm: device.renderedYMm }]);
       drawElectricalDevices(svg, scene.electrical, { append: true });
     }
+    if (scene.gas) {
+      for (const device of scene.gas.devices) track([{ x_mm: device.renderedXMm, y_mm: device.renderedYMm }]);
+      drawGasDevices(svg, scene.gas, { append: true });
+    }
     for (const route of scene.routes?.routes ?? []) {
       track(route.points);
-      for (const segment of route.segments) line(route.points[segment.startIndex], route.points[segment.endIndex], "layers-route", `${route.system} · ${route.id}`);
+      for (const segment of route.segments) {
+        if (route.system === "gas") {
+          const a = route.points[segment.startIndex], b = route.points[segment.endIndex];
+          node("line", { x1: a.x_mm, y1: a.y_mm, x2: b.x_mm, y2: b.y_mm,
+            stroke: scene.gas?.color ?? "#b58b00", "stroke-width": 35,
+            "stroke-dasharray": (scene.gas?.routeDashes ?? [12, 4, 3, 4]).map(value => value * 10).join(" "),
+          }, `${route.system} · ${route.id}`);
+        } else line(route.points[segment.startIndex], route.points[segment.endIndex], "layers-route", `${route.system} · ${route.id}`);
+      }
     }
     for (const label of scene.exteriorLabels) {
       track([label.at]); node("text", { x: label.at.x_mm, y: label.at.y_mm, class: "layers-label" }, label.text).textContent = label.text;
