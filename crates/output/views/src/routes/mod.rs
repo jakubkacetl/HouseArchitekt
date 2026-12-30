@@ -53,10 +53,15 @@ pub struct End {
 #[serde(rename_all = "camelCase")]
 pub struct Route {
     pub id: String,
+    pub code: String,
     pub name: String,
     pub system: String,
     pub kind: String,
     pub phase: String,
+    pub circuit: Option<String>,
+    pub color: Option<String>,
+    /// Čtecí poloha značky v mm; body geometrie zůstávají nezměněny.
+    pub label_position: Option<Point>,
     pub points: Vec<Point>,
     pub segments: Vec<Segment>,
     pub length_mm: f64,
@@ -281,6 +286,7 @@ fn scene_with_network(
         });
     };
     let mut result = Vec::new();
+    let codes = route_codes(floor);
     let mut targets = Vec::new();
     for (item, model) in items.iter().zip(decoded) {
         if matches!(model.geometry, Geometry::Device(_))
@@ -332,12 +338,38 @@ fn scene_with_network(
         );
         result.push(Route {
             id: item.id.clone(),
+            code: codes
+                .get(item.id.as_str())
+                .cloned()
+                .unwrap_or_else(|| item.id.clone()),
             name: item.name.clone(),
             system: item.system.clone(),
             kind: item.kind.clone(),
             phase: match &item.phase {
                 Field::Value(value) => value.clone(),
                 _ => "existing".into(),
+            },
+            circuit: match &item.circuit {
+                Field::Value(value) if !value.trim().is_empty() => Some(value.trim().into()),
+                _ => None,
+            },
+            color: if matches!(&item.phase, Field::Value(value) if value == "removed") {
+                Some("#9e3b3b".into())
+            } else {
+                match &item.circuit {
+                    Field::Value(name) => {
+                        electrical::circuits::color(project.source(), name).map(str::to_owned)
+                    }
+                    _ => None,
+                }
+            },
+            label_position: match &item.label_position {
+                Field::Value(p) => Some(Point {
+                    x_mm: p.x * 1000.0,
+                    y_mm: p.y * 1000.0,
+                    z_mm: floor.z * 1000.0,
+                }),
+                _ => None,
             },
             points: path.iter().map(Point::from).collect(),
             segments,

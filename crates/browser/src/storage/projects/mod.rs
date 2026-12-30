@@ -666,6 +666,11 @@ impl VariantProject {
         reports::snapshot_json(self.editor.project(), phase)
     }
 
+    /// Přehled a CSV ze stejného filtrovaného soupisu potvrzené varianty.
+    pub fn network_overview(&self, phase: &str, systems: &str) -> Result<String, String> {
+        crate::network_overview::snapshot_json(self.editor.project(), phase, systems)
+    }
+
     pub fn begin_route_preview(&mut self) -> bool {
         self.begin_for(Tool::Routes)
     }

@@ -14,7 +14,7 @@ function saveCsv(csv, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function startMaterialReport(root, { getActive, getPhase, getName }) {
+export function startMaterialReport(root, { getActive, getPhase, getName, getSystems }) {
   const show = root.querySelector("#material-show");
   const download = root.querySelector("#material-download");
   const content = root.querySelector("#material-content");
@@ -24,7 +24,7 @@ export function startMaterialReport(root, { getActive, getPhase, getName }) {
   function read() {
     const active = getActive();
     if (!active) throw new Error("Není otevřena varianta.");
-    const result = JSON.parse(active.editor.material_report(getPhase()));
+    const result = JSON.parse(active.editor.network_overview(getPhase(), JSON.stringify(getSystems())));
     renderMaterialReport(content, result);
     status.textContent = "";
     return { result, name: getName(active.json) };

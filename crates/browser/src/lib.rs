@@ -3,6 +3,7 @@
 mod assets;
 mod gestures;
 mod layers;
+mod network_overview;
 mod pilot;
 mod preview;
 mod route_draft;

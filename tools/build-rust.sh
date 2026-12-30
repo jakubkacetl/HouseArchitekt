@@ -16,7 +16,7 @@ cargo build --locked --release --package browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
     "$build_dir/target/wasm32-unknown-unknown/release/browser.wasm"
 
-mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/reports,downloads/csv,ui/drywall,ui/layers,ui/electrical,ui/plumbing,ui/gas,ui/heating/radiators,ui/heating/underfloor,ui/underlay,ui/route_records}
+mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/reports,ui/network_overview,downloads/csv,ui/drywall,ui/layers,ui/electrical,ui/plumbing,ui/gas,ui/heating/radiators,ui/heating/underfloor,ui/underlay,ui/route_records}
 mkdir -p dist/rust/vendor
 cp -a -- dist/vendor/pdf dist/rust/vendor/
 cp -- web/index.html web/bootstrap.js dist/rust/
@@ -34,6 +34,7 @@ cp -- web/ui/lintels/coupling.js web/ui/lintels/coupling.css dist/rust/ui/lintel
 cp -- web/ui/exterior/exterior.js web/ui/exterior/plan.js web/ui/exterior/exterior.css dist/rust/ui/exterior/
 cp -- web/ui/routes/routes.js web/ui/routes/routes.css dist/rust/ui/routes/
 cp -- web/ui/reports/material.js web/ui/reports/material.css dist/rust/ui/reports/
+cp -- web/ui/network_overview/network_overview.js web/ui/network_overview/network_overview.css dist/rust/ui/network_overview/
 cp -- crates/browser/src/downloads/csv/download.js dist/rust/downloads/csv/
 cp -- web/ui/drywall/drywall.js web/ui/drywall/plan.js web/ui/drywall/drywall.css dist/rust/ui/drywall/
 cp -- web/ui/layers/layers.js web/ui/layers/layers.css dist/rust/ui/layers/

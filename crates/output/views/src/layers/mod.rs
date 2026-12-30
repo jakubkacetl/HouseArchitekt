@@ -653,6 +653,9 @@ pub fn scene<'a>(
     }
     let route_scene = if visibility.routes {
         let mut view = routes::scene(project, floor_id, request.phase_view.phase())?;
+        if !visibility.electrical {
+            view.routes.retain(|route| route.system != "electricity");
+        }
         if !visibility.gas {
             view.routes.retain(|route| route.system != "gas");
         }

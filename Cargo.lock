@@ -175,6 +175,7 @@ name = "reports"
 version = "0.1.0"
 dependencies = [
  "architecture",
+ "electrical",
  "heating",
  "routes",
  "serde",

@@ -59,6 +59,14 @@ pub struct Overview {
 /// Fázový filtr je stejný jako v pohledech; čísla tras zahrnují i skryté fáze.
 /// Pro běžný výkaz použij `Phase::After` (bez odstraněných prvků).
 pub fn inspect(project: &WorkingProject, phase: Phase) -> Overview {
+    inspect_filtered(project, phase, None)
+}
+
+pub fn inspect_filtered(
+    project: &WorkingProject,
+    phase: Phase,
+    systems: Option<&[String]>,
+) -> Overview {
     let source = project.source();
     let resolved = links::resolve(source);
     let mut routes = Vec::new();
@@ -68,7 +76,10 @@ pub fn inspect(project: &WorkingProject, phase: Phase) -> Overview {
         let codes = route_codes(floor);
         if let Field::Value(items) = &floor.installations {
             for item in items.iter().filter(|item| {
-                matches!(item.points, Field::Value(_)) && phase.includes(&item.phase)
+                matches!(item.points, Field::Value(_))
+                    && phase.includes(&item.phase)
+                    && systems
+                        .is_none_or(|systems| systems.iter().any(|system| system == &item.system))
             }) {
                 let key = (floor.id.clone(), item.id.clone());
                 included.insert(key.clone());

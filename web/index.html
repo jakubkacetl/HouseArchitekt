@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./ui/exterior/exterior.css">
   <link rel="stylesheet" href="./ui/routes/routes.css">
   <link rel="stylesheet" href="./ui/reports/material.css">
+  <link rel="stylesheet" href="./ui/network_overview/network_overview.css">
   <link rel="stylesheet" href="./ui/drywall/drywall.css">
   <link rel="stylesheet" href="./ui/layers/layers.css">
   <link rel="stylesheet" href="./ui/electrical/electrical.css">
@@ -406,6 +407,13 @@
             <button id="routes-redo" type="button">Znovu</button>
           </div>
           <p id="routes-detail"></p><p id="routes-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="network-overview" aria-labelledby="network-overview-title">
+          <h2 id="network-overview-title">Značky, okruhy a legenda sítí</h2>
+          <p>Profese a fáze filtrují společnou legendu, výkaz i CSV. Čísla značek se počítají před filtrem.</p>
+          <div id="network-overview-filters" aria-label="Filtr profesí"></div>
+          <p id="network-overview-status" role="status" aria-live="polite"></p>
+          <div id="network-overview-content" aria-label="Legenda všech podlaží"></div>
         </section>
         <section id="material-report" aria-labelledby="material-report-title">
           <h2 id="material-report-title">Kontrola sítí a soupis materiálu</h2>

@@ -17,7 +17,7 @@ const groups = [
   ["radiators", "Radiátory"],
   ["underfloor", "Podlahové topení"],
 ];
-const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
+const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor", "routes"];
 
 export function startLayers(root, { getActive, onVisibilityChange = () => {} }) {
   const phase = root.querySelector("#layers-phase");
@@ -27,6 +27,7 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
   const pan = { x: 0, y: 0 };
   const status = root.querySelector("#layers-status");
   const visibility = Object.fromEntries(groups.map(([key]) => [key, true]));
+  let networkSystems = new Set(["electricity", "water", "drain", "gas", "radiator", "underfloor"]);
   const labels = Object.fromEntries(labelGroups.map(key => [key, true]));
   const legacy = [
     ["drywall-show-partitions", "partitions"], ["drywall-show-ceilings", "ceilingGrid"],
@@ -171,6 +172,7 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
       drawUnderfloor(svg, scene.underfloor, { append: true });
     }
     for (const route of scene.routes?.routes ?? []) {
+      if (!networkSystems.has(route.system)) continue;
       track(route.points);
       for (const segment of route.segments) {
         if (route.system === "gas") {
@@ -186,7 +188,18 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
             "stroke-width": 35,
             ...(route.kind === "return" ? { "stroke-dasharray": "80 30 20 30" } : {}),
           }, `${route.system} · ${route.id}`);
-        } else line(route.points[segment.startIndex], route.points[segment.endIndex], "layers-route", `${route.system} · ${route.id}`);
+        } else {
+          const a = route.points[segment.startIndex], b = route.points[segment.endIndex];
+          node("line", { x1: a.x_mm, y1: a.y_mm, x2: b.x_mm, y2: b.y_mm,
+            class: "layers-route", ...(route.color ? { style: `stroke: ${route.color}` } : {}) },
+          `${route.code} · ${route.circuit ?? route.name} · ${route.id}`);
+        }
+      }
+      if (labels.routes && route.points.length) {
+        const at = route.labelPosition ?? route.points[Math.floor(route.points.length / 2)];
+        track([at]);
+        node("text", { x: at.x_mm, y: at.y_mm, class: "layers-label layers-route-label",
+          ...(route.color ? { style: `fill: ${route.color}` } : {}) }, `${route.code} · ${route.circuit ?? route.name}`).textContent = route.code;
       }
     }
     for (const label of scene.exteriorLabels) {
@@ -230,6 +243,13 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     svg.setAttribute("viewBox", `${view.x - dx} ${view.y - dy} ${view.width} ${view.height}`);
   }
   return { render, scene, plan: svg, panBy, phase: () => phase.value,
+    setNetworkSystems(systems) { networkSystems = new Set(systems); render(); },
+    networkSystems: () => networkSystems,
+    visibleNetworkSystems: () => visibility.routes ? [...networkSystems].filter(system =>
+      (system !== "electricity" || visibility.electrical) &&
+      (system !== "gas" || visibility.gas) &&
+      (system !== "radiator" || visibility.radiators) &&
+      (system !== "underfloor" || visibility.underfloor)) : [],
     routeVisible: () => visibility.routes, electricalVisible: () => visibility.electrical,
     radiatorsVisible: () => visibility.radiators };
 }

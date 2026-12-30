@@ -47,7 +47,15 @@ fn material(name: &str, size_mm: Option<u32>) -> String {
 /// Výkaz používá jednu v1 variantu, společný fázový filtr a rozlišení profesí.
 /// Chybný link, cesta nebo podlahová smyčka ponechá dosažitelný místní součet.
 pub fn summarize(project: &WorkingProject, phase: Phase) -> Summary {
-    let mut routes = networks::inspect(project, phase);
+    summarize_with_filter(project, phase, None)
+}
+
+fn summarize_with_filter(
+    project: &WorkingProject,
+    phase: Phase,
+    systems: Option<&[String]>,
+) -> Summary {
+    let mut routes = networks::inspect_filtered(project, phase, systems);
     let mut rows = BTreeMap::new();
     let by_route: BTreeMap<_, _> = routes
         .routes
@@ -80,7 +88,10 @@ pub fn summarize(project: &WorkingProject, phase: Phase) -> Summary {
     for floor in &project.source().floors {
         if let Field::Value(items) = &floor.installations {
             for item in items.iter().filter(|item| {
-                !matches!(item.points, Field::Value(_)) && phase.includes(&item.phase)
+                !matches!(item.points, Field::Value(_))
+                    && phase.includes(&item.phase)
+                    && systems
+                        .is_none_or(|systems| systems.iter().any(|system| system == &item.system))
             }) {
                 if item.system == "underfloor" && item.kind == "zone" {
                     let layout = if matches!(item.room_anchor, Field::Value(_)) {
@@ -151,4 +162,9 @@ pub fn summarize(project: &WorkingProject, phase: Phase) -> Summary {
         routes,
         complete,
     }
+}
+
+/// Jeden filtr profesí nad stejným soupisem; číslování a vazby vznikly před filtrem.
+pub fn summarize_filtered(project: &WorkingProject, phase: Phase, systems: &[String]) -> Summary {
+    summarize_with_filter(project, phase, Some(systems))
 }
