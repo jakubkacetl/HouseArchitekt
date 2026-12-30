@@ -1,0 +1,11 @@
+.material-report__status { font-weight: 700; }
+.material-report__status[data-complete="false"] {
+  color: #9b302e;
+  border: 2px solid currentColor;
+  padding: .65rem;
+}
+.material-report__reasons { margin-block: .7rem 1rem; }
+.material-report__table { width: 100%; border-collapse: collapse; }
+.material-report__table th,
+.material-report__table td { padding: .4rem .6rem; border-bottom: 1px solid #aaa; text-align: left; }
+.material-report__table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
