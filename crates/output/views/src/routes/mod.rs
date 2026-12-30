@@ -67,6 +67,16 @@ pub struct Route {
 pub struct Scene {
     pub floor_id: String,
     pub routes: Vec<Route>,
+    pub targets: Vec<Target>,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Target {
+    pub id: String,
+    pub system: String,
+    pub kind: String,
+    pub x_mm: f64,
+    pub y_mm: f64,
 }
 
 fn linked(link: &Field<schema::RouteLink>) -> Option<Link> {
@@ -142,10 +152,26 @@ pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<S
         return Ok(Scene {
             floor_id: floor_id.into(),
             routes: Vec::new(),
+            targets: Vec::new(),
         });
     };
     let mut result = Vec::new();
+    let mut targets = Vec::new();
     for (item, model) in items.iter().zip(decoded) {
+        if matches!(model.geometry, Geometry::Device(_))
+            && phase.includes(&item.phase)
+            && !matches!(&item.phase, Field::Value(value) if value == "removed")
+        {
+            if let Field::Value(point) = &item.p {
+                targets.push(Target {
+                    id: item.id.clone(),
+                    system: item.system.clone(),
+                    kind: item.kind.clone(),
+                    x_mm: point.x * 1000.0,
+                    y_mm: point.y * 1000.0,
+                });
+            }
+        }
         if !matches!(model.geometry, Geometry::Route(_)) || !phase.includes(&item.phase) {
             continue;
         }
@@ -198,5 +224,6 @@ pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<S
     Ok(Scene {
         floor_id: floor_id.into(),
         routes: result,
+        targets,
     })
 }

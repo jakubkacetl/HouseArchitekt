@@ -27,6 +27,14 @@ impl RouteDraft {
         })
     }
 
+    /// Začátek na již uloženém prvku používá přesnou polohu bez mřížky.
+    pub fn start_at(x_mm: f64, y_mm: f64) -> Result<RouteDraft, String> {
+        Ok(Self {
+            draft: Draft::start(point(x_mm, y_mm))
+                .map_err(|error| format!("Neplatný začátek trasy: {error:?}"))?,
+        })
+    }
+
     /// Shift dovoluje volné napojení bez osového vedení.
     pub fn append(&mut self, x_mm: f64, y_mm: f64, free: bool) -> Result<usize, String> {
         let target = snapped_point(self.draft.points.last(), point(x_mm, y_mm), free);
@@ -34,6 +42,15 @@ impl RouteDraft {
             .draft
             .append(target, false, free)
             .map_err(|error| format!("Bod trasy odmítnut: {error:?}"))?;
+        Ok(self.draft.points.len())
+    }
+
+    /// Kliknutí na cizí prvek může přidat pravoúhlý roh a přesný koncový bod.
+    pub fn append_to(&mut self, x_mm: f64, y_mm: f64, free: bool) -> Result<usize, String> {
+        self.draft = self
+            .draft
+            .append(point(x_mm, y_mm), true, free)
+            .map_err(|error| format!("Napojení trasy odmítnuto: {error:?}"))?;
         Ok(self.draft.points.len())
     }
 
