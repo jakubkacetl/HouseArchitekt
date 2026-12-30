@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T29
 card: docs/rust/bloky/T29.yaml
-next_step: prepare
+next_step: work
 next_task: T29-A
-next_action: T28-A implementováno a technicky sestaveno na zdroji e7f7d655876de15f5024d416d8f4ce62a63585a0; K10/K12 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T29-A podle karty, bez přijetí T28.
+next_action: Navázat na T29 doménový checkpoint b54c84a4a3b965c6ef6c3c19e2fa072bc9e546ac. Doplnit kontrolní detaily všech sítí, CSV a UI/stažení ze stejného soupisu; až po celém bloku provést nutné technické sestavení. K4/K8/K9/K10 a vlastní scénáře jsou UNVERIFIED; T29 není implementováno ani přijato.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -437,7 +437,7 @@ deferred_blocks:
     resume: Na neměnném kandidátu T36b doložit K10/K12 a vlastní scénáře v T37/T38; bez důkazů T28 nepřijímat.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
-active_tasks: []
+active_tasks: [T29-A]
 blocker: null
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
@@ -472,7 +472,13 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T29
+  task: T29-A
+  base_sha: fb4368ae729817d1ef318fcc73c5999df13c7a48
+  checkpoint_sha: b54c84a4a3b965c6ef6c3c19e2fa072bc9e546ac
+  protocol: docs/rust/protokoly/T29.md
+  scope: Doménová kontrola sítí a místní/explicitní délky; CSV, UI a release build čekají.
 candidate:
   source_block: T36b
   code_sha: null
