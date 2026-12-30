@@ -11,7 +11,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
   const nodeSelect = field("node"), moveX = field("move-x"), moveY = field("move-y"), move = field("move");
   const finish = field("finish"), draftCancel = field("draft-cancel");
   const confirm = field("confirm"), cancel = field("cancel");
-  let draft = null, pending = false, selectedSegment = "", selectedNode = "";
+  let draft = null, pending = false, pendingOwner = "route", selectedSegment = "", selectedNode = "";
   let pointer = null, suppressClick = false;
 
   function message(text, error = false) {
@@ -30,7 +30,11 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       suppressClick = false;
       onPreviewChange();
     }
-    if (pending) getActive()?.editor.cancel_route_preview();
+    if (pending) {
+      const editor = getActive()?.editor;
+      if (pendingOwner === "plumbing") editor?.cancel_plumbing_preview();
+      else editor?.cancel_route_preview();
+    }
     pending = false; confirm.disabled = cancel.disabled = true;
     discardDraft();
   }
@@ -199,7 +203,12 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
   }
   function clickTarget(event, target) {
     const [system] = kind.value.split(":");
-    if (target.system !== system) {
+    const plumbing = target.id && ["water", "drain"].includes(system);
+    if (plumbing && !getActive().editor.plumbing_target_compatible(floor.value, system, target.id)) {
+      message("Neslučitelné nebo odstraněné koncové zařízení; trasa zůstává rozpracovaná.", true);
+      return;
+    }
+    if (!plumbing && target.system !== system) {
       message("Bod patří jinému instalačnímu systému.", true);
       return;
     }
@@ -212,11 +221,11 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
         message("Kreslení zahájeno na prvku; dalším kliknutím na cizí bod návrh ukončíte.");
       } else {
         draft.append_to(target.x_mm, target.y_mm, event.shiftKey);
-        propose();
+        propose(target);
       }
     } catch (error) { message(`Napojení odmítnuto: ${error.message ?? error}`, true); }
   }
-  function propose() {
+  function propose(target = null) {
     if (!draft) return;
     const active = getActive();
     if (!active) return;
@@ -224,14 +233,24 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       const id = `route-${crypto.randomUUID()}`;
       const [system, type] = kind.value.split(":");
       const input = draft.create_input(id, system, type, phase.value);
+      const plumbingEnd = target?.id && ["water", "drain"].includes(system);
       cancelOthers();
-      if (!active.editor.begin_route_preview()) throw new Error("Náhled patří jinému nástroji.");
-      active.editor.update_route_preview(floor.value, id, input);
+      pendingOwner = plumbingEnd ? "plumbing" : "route";
+      if (plumbingEnd) {
+        if (!active.editor.begin_plumbing_preview()) throw new Error("Náhled patří jinému nástroji.");
+        active.editor.update_plumbing_preview(floor.value, JSON.stringify({
+          kind: "createAtDevice", item: JSON.parse(input).route, end: "end", deviceId: target.id,
+        }));
+      } else {
+        if (!active.editor.begin_route_preview()) throw new Error("Náhled patří jinému nástroji.");
+        active.editor.update_route_preview(floor.value, id, input);
+      }
       pending = true; confirm.disabled = cancel.disabled = false;
       discardDraft(); draw(true);
       message("Návrh trasy. Potvrďte nebo zrušte.");
     } catch (error) {
-      active.editor.cancel_route_preview();
+      if (pendingOwner === "plumbing") active.editor.cancel_plumbing_preview();
+      else active.editor.cancel_route_preview();
       pending = false; confirm.disabled = cancel.disabled = true;
       message(`Návrh odmítnut: ${error.message ?? error}`, true);
     }
@@ -348,7 +367,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     clickPoint(event);
   }, true);
   plan.addEventListener("contextmenu", event => { event.preventDefault(); propose(); });
-  finish.addEventListener("click", propose);
+  finish.addEventListener("click", () => propose());
   draftCancel.addEventListener("click", () => { discardDraft(); draw(false); message("Kreslení zrušeno."); });
   insert.addEventListener("click", () => {
     const active = getActive();
@@ -410,7 +429,8 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
   confirm.addEventListener("click", () => {
     if (!pending) return;
     try {
-      const changed = getActive().editor.commit_route_preview();
+      const editor = getActive().editor;
+      const changed = pendingOwner === "plumbing" ? editor.commit_plumbing_preview() : editor.commit_route_preview();
       pending = false; confirm.disabled = cancel.disabled = true;
       if (changed) onCommit(); else render();
       message(changed ? "Trasa uložena jedním krokem historie." : "Projekt se nezměnil.");

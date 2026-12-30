@@ -16,7 +16,7 @@ cargo build --locked --release --package browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
     "$build_dir/target/wasm32-unknown-unknown/release/browser.wasm"
 
-mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/drywall,ui/layers,ui/electrical}
+mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/drywall,ui/layers,ui/electrical,ui/plumbing}
 cp -- web/index.html web/bootstrap.js dist/rust/
 cp -- web/pilot/lintels.js web/pilot/lintels.css dist/rust/pilot/
 cp -- crates/browser/src/storage/indexed_db/variants.js dist/rust/storage/
@@ -34,6 +34,7 @@ cp -- web/ui/routes/routes.js web/ui/routes/routes.css dist/rust/ui/routes/
 cp -- web/ui/drywall/drywall.js web/ui/drywall/plan.js web/ui/drywall/drywall.css dist/rust/ui/drywall/
 cp -- web/ui/layers/layers.js web/ui/layers/layers.css dist/rust/ui/layers/
 cp -- web/ui/electrical/electrical.js web/ui/electrical/electrical.css web/ui/electrical/plan.js dist/rust/ui/electrical/
+cp -- web/ui/plumbing/plumbing.js web/ui/plumbing/plumbing.css dist/rust/ui/plumbing/
 cp -- web/ui/plan.js dist/rust/ui/
 cp -- web/ui/walls/walls.js web/ui/walls/plan.js web/ui/walls/walls.css dist/rust/ui/walls/
 cp -- web/ui/openings/openings.js web/ui/openings/openings.css dist/rust/ui/openings/
