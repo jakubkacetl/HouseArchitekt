@@ -7,7 +7,7 @@ use serialization::v1::{
     schema::{self, Field},
 };
 
-use crate::{drywall, electrical, exterior, gas, rooms, routes, structure};
+use crate::{drywall, electrical, exterior, gas, heating, rooms, routes, structure};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -58,6 +58,7 @@ pub struct Request {
     pub devices: Option<bool>,
     pub electrical: Option<bool>,
     pub gas: Option<bool>,
+    pub radiators: Option<bool>,
     pub routes: Option<bool>,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: Option<bool>,
@@ -88,6 +89,7 @@ pub struct Visibility {
     pub devices: bool,
     pub electrical: bool,
     pub gas: bool,
+    pub radiators: bool,
     pub routes: bool,
     #[serde(rename = "labels.rooms")]
     pub label_rooms: bool,
@@ -120,6 +122,7 @@ impl From<&Request> for Visibility {
             devices: exterior && r.devices.unwrap_or(true),
             electrical: r.electrical.unwrap_or(true),
             gas: r.gas.unwrap_or(true),
+            radiators: r.radiators.unwrap_or(true),
             routes: r.routes.unwrap_or(true),
             label_rooms: r.label_rooms.unwrap_or(true),
             label_beams: beam && r.label_beams.unwrap_or(true),
@@ -180,6 +183,7 @@ pub struct Scene<'a> {
     pub routes: Option<routes::Scene>,
     pub electrical: Option<electrical::Scene>,
     pub gas: Option<gas::Scene>,
+    pub radiators: Option<heating::radiators::Scene>,
     pub exterior_labels: Vec<Label>,
 }
 
@@ -648,6 +652,9 @@ pub fn scene<'a>(
         if !visibility.gas {
             view.routes.retain(|route| route.system != "gas");
         }
+        if !visibility.radiators {
+            view.routes.retain(|route| route.system != "radiator");
+        }
         Some(view)
     } else {
         None
@@ -666,6 +673,15 @@ pub fn scene<'a>(
     } else {
         None
     };
+    let radiator_scene = if visibility.radiators {
+        Some(heating::radiators::scene(
+            project,
+            floor_id,
+            request.phase_view.phase(),
+        )?)
+    } else {
+        None
+    };
     Ok(Scene {
         floor_id,
         phase_view: request.phase_view,
@@ -676,6 +692,7 @@ pub fn scene<'a>(
         routes: route_scene,
         electrical: electrical_scene,
         gas: gas_scene,
+        radiators: radiator_scene,
         exterior_labels,
     })
 }

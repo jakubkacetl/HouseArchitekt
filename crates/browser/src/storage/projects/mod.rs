@@ -871,6 +871,16 @@ impl VariantProject {
         heating::radiators::snapshot_json(self.editor.project(), floor_id)
     }
 
+    pub fn radiator_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        heating::radiators::scene_json(self.editor.project(), floor_id, phase)
+    }
+
+    pub fn preview_radiator_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Heating)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        heating::radiators::scene_json(preview, floor_id, phase)
+    }
+
     pub fn radiator_target_compatible(
         &self,
         floor_id: &str,

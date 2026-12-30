@@ -278,6 +278,7 @@ dependencies = [
  "electrical",
  "exterior",
  "gas",
+ "heating",
  "lintels",
  "plumbing",
  "routes",
