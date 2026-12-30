@@ -1,0 +1,15 @@
+[package]
+name = "reports"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+architecture = { path = "../../building/architecture" }
+heating = { path = "../../systems/heating" }
+routes = { path = "../../systems/routes" }
+serialization = { path = "../../project/serialization" }
+views = { path = "../views" }

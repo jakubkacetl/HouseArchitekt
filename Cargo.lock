@@ -170,6 +170,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "reports"
+version = "0.1.0"
+dependencies = [
+ "architecture",
+ "heating",
+ "routes",
+ "serialization",
+ "views",
+]
+
+[[package]]
 name = "routes"
 version = "0.1.0"
 dependencies = [

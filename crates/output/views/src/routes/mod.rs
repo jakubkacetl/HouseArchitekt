@@ -120,7 +120,7 @@ pub struct LegendRoute {
     pub links: Vec<Connection>,
 }
 
-fn code_prefix(system: &str) -> &str {
+pub fn code_prefix(system: &str) -> &str {
     match system {
         "electricity" => "E",
         "water" => "V",
@@ -138,19 +138,7 @@ pub fn legend(project: &WorkingProject, phase: Phase) -> Result<Legend, String> 
     let mut floors = Vec::new();
     for floor in &project.source().floors {
         let value = scene_with_network(project, &floor.id, phase, &network)?;
-        let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-        let mut codes = BTreeMap::new();
-        if let Field::Value(items) = &floor.installations {
-            for item in items
-                .iter()
-                .filter(|item| matches!(item.points, Field::Value(_)))
-            {
-                let prefix = code_prefix(&item.system);
-                let count = counts.entry(prefix).or_default();
-                *count += 1;
-                codes.insert(item.id.as_str(), format!("{prefix}{count}"));
-            }
-        }
+        let codes = route_codes(floor);
         floors.push(LegendFloor {
             id: floor.id.clone(),
             name: floor.name.clone(),
@@ -186,6 +174,24 @@ pub fn legend(project: &WorkingProject, phase: Phase) -> Result<Legend, String> 
         z(&a.id).total_cmp(&z(&b.id))
     });
     Ok(Legend { floors })
+}
+
+/// Stabilní číslování tras i přes položky skryté aktuální fází.
+pub fn route_codes(floor: &schema::Floor) -> BTreeMap<&str, String> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut codes = BTreeMap::new();
+    if let Field::Value(items) = &floor.installations {
+        for item in items
+            .iter()
+            .filter(|item| matches!(item.points, Field::Value(_)))
+        {
+            let prefix = code_prefix(&item.system);
+            let count = counts.entry(prefix).or_default();
+            *count += 1;
+            codes.insert(item.id.as_str(), format!("{prefix}{count}"));
+        }
+    }
+    codes
 }
 
 fn linked(link: &Field<schema::RouteLink>) -> Option<Link> {
