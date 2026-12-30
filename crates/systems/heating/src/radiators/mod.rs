@@ -8,6 +8,11 @@ pub const DEFAULT_LENGTH_M: f64 = 1.0;
 pub const DEFAULT_DEPTH_M: f64 = 0.15;
 pub const BODY_HEIGHT_M: f64 = 0.6;
 
+/// Zdrojový `normalAngle`: záporná i vícečetná otočka přejde na 0–360°.
+pub fn normal_angle(angle: f64) -> Option<f64> {
+    angle.is_finite().then_some(angle.rem_euclid(360.0))
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kind {
     Supply,
@@ -49,6 +54,11 @@ pub fn with_create_defaults(mut item: schema::Installation) -> schema::Installat
         }
         if item.angle.is_missing() {
             item.angle = Field::Value(0.0);
+        }
+    }
+    if let Field::Value(angle) = &mut item.angle {
+        if let Some(normal) = normal_angle(*angle) {
+            *angle = normal;
         }
     }
     item

@@ -156,7 +156,12 @@ fn apply_change(floor: &mut schema::Floor, index: usize, change: Change) -> Resu
         return Err("Rozměry a výkon patří jen radiátoru.".into());
     }
     if let Some(angle) = change.angle {
-        next.angle = angle;
+        next.angle = match angle {
+            Field::Value(value) => {
+                Field::Value(radiators::normal_angle(value).ok_or("Neplatný úhel radiátoru.")?)
+            }
+            other => other,
+        };
     }
     if let Some(length) = change.length {
         next.length = length;

@@ -1,8 +1,8 @@
 //! Jediný editor otevřené varianty; náhledy a historie běží nad jejím potvrzeným projektem.
 
 use crate::tools::{
-    drywall, electrical, exterior, gas, lintels, openings, plumbing, rooms, routes, stairs,
-    structure, walls,
+    drywall, electrical, exterior, gas, heating, lintels, openings, plumbing, rooms, routes,
+    stairs, structure, walls,
 };
 use crate::DimensionTool;
 use crate::{layers, preview};
@@ -27,6 +27,7 @@ enum Tool {
     Electrical,
     Plumbing,
     Gas,
+    Heating,
     Stairs,
     Structure,
     Exterior,
@@ -864,6 +865,57 @@ impl VariantProject {
 
     pub fn cancel_gas_preview(&mut self) -> bool {
         self.cancel_for(Tool::Gas)
+    }
+
+    pub fn radiator_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        heating::radiators::snapshot_json(self.editor.project(), floor_id)
+    }
+
+    pub fn radiator_target_compatible(
+        &self,
+        floor_id: &str,
+        device_id: &str,
+    ) -> Result<bool, String> {
+        heating::radiators::target_compatible(
+            self.editor.project(),
+            floor_id,
+            "radiator",
+            device_id,
+        )
+    }
+
+    pub fn begin_heating_preview(&mut self) -> bool {
+        self.begin_for(Tool::Heating)
+    }
+
+    pub fn preview_radiator_snapshot(&self, floor_id: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Heating)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        heating::radiators::snapshot_json(preview, floor_id)
+    }
+
+    pub fn update_radiator_preview(
+        &mut self,
+        floor_id: &str,
+        input_json: &str,
+    ) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Heating)?;
+        let operation = heating::radiators::operation(input_json);
+        match self.editor.update_preview(gesture, |source| {
+            ::heating::commands::apply(source, floor_id, operation?)
+        }) {
+            Ok(true) => self.preview_radiator_snapshot(floor_id),
+            Ok(false) => Err("Náhled zastaral.".into()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    pub fn commit_heating_preview(&mut self) -> Result<bool, String> {
+        self.commit_for(Tool::Heating)
+    }
+
+    pub fn cancel_heating_preview(&mut self) -> bool {
+        self.cancel_for(Tool::Heating)
     }
 
     pub fn exterior_scene(&self, floor_id: &str) -> Result<String, String> {
