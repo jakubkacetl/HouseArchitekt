@@ -3,15 +3,15 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
+status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T31a
-card: docs/rust/bloky/T31a.yaml
-next_step: integrate
-next_task: T31a-A
-next_action: T31a-A má odeslané checkpointy 84a9012 a 025706e, jediné technické sestavení 2e6c283 ze zdroje 025706e. Následná oprava dvou stavů obrysu podlah je na f06d68a; WASM v dist/rust ji dosud neobsahuje. V dalším běhu sestavit z f06d68a jednou, doložit otisk a dokončit integraci T31a. K11 i vlastní scénáře UNVERIFIED; T31b nezačínat.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30]
+next_block: T31b
+card: docs/rust/bloky/T31b.yaml
+next_step: prepare
+next_task: T31b-A
+next_action: T31a-A a T31a jsou implementovány na zdroji f06d68a, technické sestavení afa92e7 a WASM e992eb93. K11 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T31b-A; zde nezačalo.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -490,6 +490,32 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit všechny scénáře a T30-Q; bez důkazů T30 nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T31a
+    task: T31a-A
+    status: open
+    checkpoint_sha: afa92e712df0229c863068c138a02fc603954751
+    protocol: docs/rust/protokoly/T31a.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t31a-final"
+    implemented_tasks: [T31a-A]
+    accepted_tasks: []
+    code_shas: [84a9012bcb24c1dbfb118b369b68c7d64efd9b96, 025706e31622e7a6948d60c12b9d21159996beaf, f06d68a49b5d0731364284c9ac4e5f0cdbe29f00]
+    code_sha: f06d68a49b5d0731364284c9ac4e5f0cdbe29f00
+    wasm_sha256: e992eb93fc179bc23b6f056c32587271e06cc6eac32ca6763808a58fbd97a8ea
+    checks: {K11: UNVERIFIED}
+    evidence: Stavební 3D scéna a potvrzený Editor jsou integrovány ve WASM a dist/rust; cargo check, syntaxe a sestavení pouze technicky. Funkční scénáře neprovedeny.
+    remaining:
+      T31a-FLOORS: Vybrané patro, všechna patra a změna varianty čtou stejnou potvrzenou revizi.
+      T31a-PHASE: Šest filtrů viditelnosti a dva podklady geometrie místností a desek bez změny v1.
+      T31a-OPENINGS: Otvory ve zdech a odvozené překlady po změně dveří, oken, balkonů a pouzder.
+      T31a-STAIR-CUT: Příchozí rameno řeže horní podlahu a odchozí dolní strop.
+      T31a-CHIMNEY-CUT: Komín protíná jen příslušnou desku či vrstvu stropu.
+      T31a-BEAM-UPPER: Trám upperFloor má top +3100 mm a bottom +2860 mm při 240 mm.
+      T31a-LAYERS: Desky, stropy, SDK, schody, překlady, komíny a exteriér respektují vrstvy a přepínač stropů.
+      T31a-CAMERA: WebGL, náhradní Canvas 2D, otočení, pravý tah a zoom; 3D pravý pan nezaměnit za T15 2D.
+      K11: Úplné 3D a kamerové kritérium na neměnném kandidátu včetně T31b sítí a pozdějšího řezu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K11 a všechny scénáře v T39; bez důkazů T31a nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -526,16 +552,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T31a
-  task: T31a-A
-  source_sha: f06d68a49b5d0731364284c9ac4e5f0cdbe29f00
-  built_source_sha: 025706e31622e7a6948d60c12b9d21159996beaf
-  build_commit: 2e6c28386e0c7e93a8ae1cce1b54edbfafa3f31a
-  wasm_sha256: aa7ec15ec32b296f3653c5f23bcf319b9c89de444a7c5e33363a95352c64df12
-  protocol: docs/rust/protokoly/T31a.md
-  checks: {K11: UNVERIFIED}
-  next: Sestavit aktuální zdroj jednou a dokončit stav READY/prepare/T31b pouze po shodě zdroje a artefaktu.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
