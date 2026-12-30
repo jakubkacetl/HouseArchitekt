@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T31b
 card: docs/rust/bloky/T31b.yaml
-next_step: prepare
+next_step: work
 next_task: T31b-A
-next_action: T31a-A a T31a jsou implementovány na zdroji f06d68a, technické sestavení afa92e7 a WASM e992eb93. K11 a všechny vlastní scénáře zůstávají UNVERIFIED. Připravit T31b-A; zde nezačalo.
+next_action: T31b-A partial na 707a37c. Čtecí 3D osy tras a explicitních prostupů jsou v scene/networks; pokračovat zařízeními, smyčkami a integrací WebGL/UI. K8/K11 a scénáře zůstávají UNVERIFIED. T32 nezačínat.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -552,7 +552,13 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T31b
+  task: T31b-A
+  status: partial
+  code_sha: 707a37cd88cef37fb1c113e0135b5f8f27d80396
+  protocol: docs/rust/protokoly/T31b.md
+  remaining: [devices, underfloor_loops, webgl_ui_integration, release_build, final_verification]
 candidate:
   source_block: T36b
   code_sha: null
