@@ -4,6 +4,7 @@ import { drawExterior } from "../exterior/plan.js";
 import { drawElectricalDevices } from "../electrical/plan.js";
 import { drawGasDevices } from "../gas/plan.js";
 import { drawRadiators } from "../heating/radiators/plan.js";
+import { drawUnderfloor } from "../heating/underfloor/plan.js";
 const ns = "http://www.w3.org/2000/svg";
 const groups = [
   ["rooms", "Místnosti"], ["beams", "Trámy"], ["lintels", "Překlady"],
@@ -14,6 +15,7 @@ const groups = [
   ["electrical", "Elektrozařízení"],
   ["gas", "Plyn"],
   ["radiators", "Radiátory"],
+  ["underfloor", "Podlahové topení"],
 ];
 const labelGroups = ["rooms", "beams", "lintels", "ceilingGrid", "outdoor"];
 
@@ -133,6 +135,13 @@ export function startLayers(root, { getActive, onVisibilityChange = () => {} }) 
     if (scene.radiators) {
       for (const device of scene.radiators.devices) track([{ x_mm: device.xMm, y_mm: device.yMm }]);
       drawRadiators(svg, scene.radiators, { append: true });
+    }
+    if (scene.underfloor) {
+      for (const zone of scene.underfloor.zones) {
+        if (zone.a) track([{ x_mm: zone.a.xMm, y_mm: zone.a.yMm }]);
+        if (zone.b) track([{ x_mm: zone.b.xMm, y_mm: zone.b.yMm }]);
+      }
+      drawUnderfloor(svg, scene.underfloor, { append: true });
     }
     for (const route of scene.routes?.routes ?? []) {
       track(route.points);
