@@ -3,6 +3,7 @@
 pub mod commands;
 pub mod connections;
 pub mod radiators;
+pub mod underfloor;
 
 use routes::{links, path_length, route_path, Point3};
 use serialization::v1::schema::{self, Field};
