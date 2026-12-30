@@ -35,7 +35,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
   }
   function scene(preview = false) {
     const active = getActive();
-    if (!active || !floor.value) return { routes: [] };
+    if (!active || !floor.value) return { routes: [], targets: [] };
     return JSON.parse(preview ? active.editor.preview_route_scene(floor.value) : active.editor.route_scene(floor.value));
   }
   function node(tag, attributes = {}, parent = plan) {
@@ -90,6 +90,19 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
           moveX.value = point.x_mm; moveY.value = point.y_mm; draw(false);
         });
       }
+      if (route.phase !== "removed") for (const index of [0, route.points.length - 1]) {
+        const point = route.points[index], end = index === 0 ? route.start : route.end;
+        const circle = node("circle", { cx: point.x_mm, cy: point.y_mm, r: 62,
+          class: "routes-endpoint", "data-route-id": route.id, "data-kind": "endpoint", "data-index": index,
+          "data-locked": String(end.locked) });
+        node("title", {}, circle).textContent = `${route.system} · ${route.id} · ${index === 0 ? "začátek" : "konec"}${end.locked ? " · svázáno" : ""}`;
+      }
+    }
+    for (const target of value.targets ?? []) {
+      const circle = node("circle", { cx: target.x_mm, cy: target.y_mm, r: 65,
+        class: "routes-target", "data-target-id": target.id, "data-system": target.system });
+      node("title", {}, circle).textContent = `${target.system} · ${target.kind} · ${target.id}`;
+      all.push(target);
     }
     const points = draftPoints(); all.push(...points);
     if (points.length > 1) node("polyline", { points: points.map(point => `${point.x_mm},${point.y_mm}`).join(" "), class: "routes-draft" });
@@ -131,6 +144,25 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       draw(false); message("Rozpracovaná trasa; pravým kliknutím nebo tlačítkem dokončete návrh.");
     } catch (error) { message(`Bod odmítnut: ${error.message ?? error}`, true); }
   }
+  function clickTarget(event, target) {
+    const [system] = kind.value.split(":");
+    if (target.system !== system) {
+      message("Bod patří jinému instalačnímu systému.", true);
+      return;
+    }
+    try {
+      if (!draft) {
+        cancelOthers();
+        draft = RouteDraft.start_at(target.x_mm, target.y_mm);
+        finish.disabled = false; draftCancel.disabled = false;
+        draw(false);
+        message("Kreslení zahájeno na prvku; dalším kliknutím na cizí bod návrh ukončíte.");
+      } else {
+        draft.append_to(target.x_mm, target.y_mm, event.shiftKey);
+        propose();
+      }
+    } catch (error) { message(`Napojení odmítnuto: ${error.message ?? error}`, true); }
+  }
   function propose() {
     if (!draft) return;
     const active = getActive();
@@ -159,6 +191,7 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     if (!pointer) return;
     const current = pointer; pointer = null;
     if (plan.hasPointerCapture(current.id)) plan.releasePointerCapture(current.id);
+    const startOnEndpoint = !cancelled && !current.active && current.kind === "endpoint";
     if (current.active) {
       if (cancelled || !current.valid) current.editor.cancel_route_preview();
       else {
@@ -174,6 +207,11 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       if (cancelled) message("Tah trasy zrušen.");
     }
     if (getActive()) draw(false);
+    if (startOnEndpoint) {
+      const route = scene().routes.find(item => item.id === current.routeId);
+      const point = route?.points[current.index];
+      if (route && point) clickTarget(null, { system: route.system, x_mm: point.x_mm, y_mm: point.y_mm });
+    }
     setTimeout(() => { suppressClick = false; }, 0);
   }
   function updatePointer(event) {
@@ -190,10 +228,11 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       }
       current.valid = false;
       const dx = at.x - current.start.x, dy = at.y - current.start.y;
-      const input = current.kind === "vertex"
+      const input = current.kind === "vertex" || current.kind === "endpoint"
         ? { kind: "moveVertex", index: current.index,
           target: { x: (current.base.x_mm + dx) / 1000, y: (current.base.y_mm + dy) / 1000 } }
         : { kind: "moveSegment", index: current.index, dx: dx / 1000, dy: dy / 1000 };
+      if (current.kind === "endpoint") input.kind = "moveEndpoint";
       current.editor.update_route_preview(floor.value, current.routeId, JSON.stringify(input));
       current.valid = true;
       draw(true); onPreviewChange();
@@ -217,9 +256,10 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     if (kind === "vertex") {
       selectedNode = String(index);
       moveX.value = route.points[index].x_mm; moveY.value = route.points[index].y_mm;
-    } else selectedSegment = String(index);
+    } else if (kind === "segment") selectedSegment = String(index);
     const draggable = kind === "vertex" ? index > 0 && index + 1 < route.points.length
-      : kind === "segment" && index > 1 && index < route.points.length - 1;
+      : kind === "endpoint" ? !(index === 0 ? route.start : route.end).locked
+      : kind === "segment" && route.points.length >= 3;
     pointer = { id: event.pointerId, editor: getActive().editor, routeId: route.id, kind, index,
       base: route.points[index], start, clientX: event.clientX, clientY: event.clientY,
       draggable, active: false, valid: false };
@@ -238,7 +278,21 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
   plan.addEventListener("lostpointercapture", event => { if (pointer?.id === event.pointerId) stopPointer(true); });
   plan.addEventListener("click", event => {
     if (suppressClick) { event.preventDefault(); event.stopPropagation(); suppressClick = false; return; }
-    if (!pending) clickPoint(event);
+    if (pending) return;
+    const hit = event.target.closest("[data-target-id], [data-route-id]");
+    if (hit?.dataset.targetId) {
+      const target = scene().targets.find(item => item.id === hit.dataset.targetId);
+      if (target) clickTarget(event, target);
+      event.stopPropagation(); return;
+    }
+    if (hit?.dataset.kind === "endpoint") {
+      const route = scene().routes.find(item => item.id === hit.dataset.routeId);
+      const point = route?.points[Number(hit.dataset.index)];
+      if (route && point) clickTarget(event, { system: route.system, x_mm: point.x_mm, y_mm: point.y_mm });
+      event.stopPropagation(); return;
+    }
+    if (hit && draft) { event.stopPropagation(); return; }
+    clickPoint(event);
   }, true);
   plan.addEventListener("contextmenu", event => { event.preventDefault(); propose(); });
   finish.addEventListener("click", propose);

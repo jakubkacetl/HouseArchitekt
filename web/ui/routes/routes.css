@@ -10,4 +10,7 @@
 #routes-plan .routes-point { fill: #b07922; }
 #routes-plan .routes-node { fill: #fff; stroke: #087059; stroke-width: 12; cursor: pointer; }
 #routes-plan .routes-node[data-node-selected] { fill: #087059; }
+#routes-plan .routes-endpoint { fill: #fff; stroke: #3b6680; stroke-width: 16; cursor: pointer; }
+#routes-plan .routes-endpoint[data-locked="true"] { fill: #3b6680; }
+#routes-plan .routes-target { fill: #e9be71; stroke: #785421; stroke-width: 14; cursor: crosshair; }
 #routes [data-error] { color: #9c2c22; }
