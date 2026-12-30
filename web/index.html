@@ -260,6 +260,30 @@
             <p id="heating-route-detail"></p>
             <button id="heating-route-submit" type="submit">Náhled údajů trasy</button>
           </form>
+          <section id="heating-underfloor" aria-labelledby="heating-underfloor-title" hidden>
+            <h3 id="heating-underfloor-title">Ručně zadaná obdélníková topná plocha</h3>
+            <form id="heating-underfloor-form">
+              <fieldset disabled>
+                <div class="heating-fields">
+                  <label>Operace <select id="heating-underfloor-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+                  <label>Plocha <select id="heating-underfloor-zone"></select></label>
+                  <label>Název <input id="heating-underfloor-name" maxlength="80"></label>
+                  <label>Fáze <select id="heating-underfloor-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+                  <label>Roh A · X (mm) <input id="heating-underfloor-ax" type="number" step="any" required></label>
+                  <label>Roh A · Y (mm) <input id="heating-underfloor-ay" type="number" step="any" required></label>
+                  <label>Roh B · X (mm) <input id="heating-underfloor-bx" type="number" step="any" required></label>
+                  <label>Roh B · Y (mm) <input id="heating-underfloor-by" type="number" step="any" required></label>
+                  <label>Rozteč (mm) <input id="heating-underfloor-spacing" type="number" min="50" max="500" step="1" value="150" required></label>
+                  <label>Limit smyčky (m) <input id="heating-underfloor-limit" type="number" min="1" max="1000" step="any" value="80" required></label>
+                  <label>Pevné přívody (m) <input id="heating-underfloor-leads" type="number" min="0" max="1000" step="any" value="4" required></label>
+                  <label>Směr řad <select id="heating-underfloor-direction"><option value="x">X</option><option value="y">Y</option></select></label>
+                </div>
+                <output id="heating-underfloor-result" aria-live="polite"></output>
+                <button id="heating-underfloor-submit" type="submit">Náhled plochy</button>
+                <button id="heating-underfloor-remove" type="button">Náhled odstranění</button>
+              </fieldset>
+            </form>
+          </section>
           <div class="variant-actions">
             <button id="heating-confirm" type="button" disabled>Potvrdit</button>
             <button id="heating-cancel" type="button" disabled>Zrušit návrh</button>
