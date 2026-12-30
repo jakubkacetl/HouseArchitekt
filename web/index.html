@@ -92,12 +92,14 @@
           <h2 id="layers-title">Společný půdorys vrstev</h2>
           <label>Fáze <select id="layers-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
           <div id="layers-switches" class="layers-switches" aria-label="Viditelnost vrstev a popisků"></div>
-          <svg id="layers-plan" role="img" aria-label="Společný půdorys vrstev"></svg>
+          <svg id="layers-plan" role="img" tabindex="0" aria-label="Společný půdorys vrstev"></svg>
           <p id="layers-status" role="status" aria-live="polite"></p>
         </section>
         <section id="electrical" aria-labelledby="electrical-title" hidden>
           <h2 id="electrical-title">Elektrozařízení</h2>
           <p>Zařízení vybraného podlaží se zobrazují ve společném půdorysu. Trasy a jejich vazby zůstávají ve společné legendě tras.</p>
+          <p>V režimu přidání klikněte do půdorysu. V režimu úpravy táhněte prvek nebo zvolte otočení a táhněte jej kolem středu. R otočí vybraný prvek o 90°. Shift přichytí úhel, Ctrl/⌘ jej uvolní. Alt, pravé a prostřední tažení posouvá pohled.</p>
+          <label>Gesto ve společném plánu <select id="electrical-gesture"><option value="move">Umístit nebo posunout</option><option value="rotate">Otočit</option></select></label>
           <p id="electrical-floor-name"></p>
           <form id="electrical-device-form">
             <div class="electrical-fields">

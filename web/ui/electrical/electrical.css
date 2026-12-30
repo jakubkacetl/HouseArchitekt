@@ -3,3 +3,5 @@
 #electrical .electrical-fields label { display: grid; gap: .15rem; }
 #electrical .electrical-fields input { inline-size: 9rem; max-inline-size: 100%; }
 #electrical [data-error] { color: #9c2c22; }
+#layers-plan [data-id] { cursor: grab; }
+#layers-plan[data-electrical-gesture="rotate"] [data-id] { cursor: crosshair; }

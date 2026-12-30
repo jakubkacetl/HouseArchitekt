@@ -292,6 +292,8 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   const electrical = startElectrical(root.querySelector("#electrical"), {
     ...editorContext,
     getPhase: () => layers.phase(),
+    getPlan: () => layers.plan,
+    panBy: (dx, dy) => layers.panBy(dx, dy),
     onPreviewChange: preview => { layers.render(); routes.refreshLegend(preview); },
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); routes.cancelAll(); },
   });

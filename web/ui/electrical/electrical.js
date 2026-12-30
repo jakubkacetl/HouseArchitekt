@@ -3,13 +3,20 @@ const mm = value => Number((value * 1000).toFixed(6));
 const metres = value => Number(value) / 1000;
 const groups = { power: "Silnoproud", lighting: "Spínače a osvětlení", data: "Data a slaboproud", controls: "Čidla a ovládání" };
 
-export function startElectrical(root, { getActive, getPhase, onCommit, onPreviewChange = () => {}, cancelOthers }) {
+export function startElectrical(root, { getActive, getPhase, getPlan, panBy, onCommit, onPreviewChange = () => {}, cancelOthers }) {
   const field = name => root.querySelector(`#electrical-${name}`);
   const form = field("device-form"), mode = field("mode"), select = field("select"), kind = field("type");
   const confirm = field("confirm"), cancel = field("cancel"), status = field("status");
+  const plan = getPlan(), gesture = field("gesture");
   let floorId = null, pending = false, remembered = "";
+  let pointer = null;
   function message(text, error = false) { status.textContent = text; status.toggleAttribute("data-error", error); }
   function cancelAll() {
+    if (pointer) {
+      const current = pointer; pointer = null;
+      if (current.active) current.editor.cancel_electrical_preview();
+      if (plan.hasPointerCapture(current.id)) plan.releasePointerCapture(current.id);
+    }
     if (pending) getActive()?.editor.cancel_electrical_preview();
     pending = false; confirm.disabled = cancel.disabled = true;
     onPreviewChange(false);
@@ -143,8 +150,166 @@ export function startElectrical(root, { getActive, getPhase, onCommit, onPreview
     try { if (getActive().editor[action]()) onCommit(); else render(); }
     catch (error) { message(String(error), true); }
   });
-  root.addEventListener("keydown", event => {
-    if (event.key === "Escape" && pending) { event.preventDefault(); cancelAll(); message("Náhled zrušen."); }
+  function world(event) {
+    const matrix = plan.getScreenCTM();
+    if (!matrix) throw new Error("Půdorys nemá převod souřadnic.");
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  }
+  function pointAt(editor, fenceId, x, y) {
+    return JSON.parse(editor.electrical_pointer_position(floorId, fenceId || "", x, y));
+  }
+  function redraw(preview, viewBox) {
+    onPreviewChange(preview);
+    if (preview && viewBox) plan.setAttribute("viewBox", viewBox);
+  }
+  function updatePointer(event) {
+    const current = pointer;
+    if (!current || event.pointerId !== current.id) return;
+    if (current.kind === "pan") {
+      const matrix = plan.getScreenCTM();
+      if (!matrix) return;
+      const inverse = matrix.inverse();
+      const before = new DOMPoint(current.clientX, current.clientY).matrixTransform(inverse);
+      const after = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
+      if (Math.hypot(event.clientX - current.initialX, event.clientY - current.initialY) >= 5) current.moved = true;
+      if (current.moved) panBy(after.x - before.x, after.y - before.y);
+      current.clientX = event.clientX; current.clientY = event.clientY;
+      return;
+    }
+    const moved = Math.hypot(event.clientX - current.clientX, event.clientY - current.clientY) >= 4;
+    if (!current.active && !moved) return;
+    try {
+      if (!current.active) {
+        cancelOthers();
+        if (!current.editor.begin_electrical_preview()) throw new Error("Náhled patří jinému nástroji.");
+        current.active = true;
+      }
+      current.valid = false;
+      let operation;
+      if (current.kind === "rotate") {
+        const angle = current.editor.electrical_dragged_angle(
+          event.clientX - current.centerX, event.clientY - current.centerY,
+          event.shiftKey, event.ctrlKey || event.metaKey, current.angle);
+        operation = { kind: "edit", id: current.deviceId, change: { angle } };
+        field("angle").value = angle;
+      } else {
+        const at = world(event);
+        const position = pointAt(current.editor, current.fenceId,
+          current.baseX + at.x - current.startX, current.baseY + at.y - current.startY);
+        operation = current.kind === "place"
+          ? { kind: "create", device: { ...current.device, p: position } }
+          : { kind: "edit", id: current.deviceId, change: { position } };
+        field("x").value = mm(position.x); field("y").value = mm(position.y);
+      }
+      current.editor.update_electrical_preview(floorId, JSON.stringify(operation));
+      current.valid = true; current.moved = true;
+      redraw(true, current.viewBox);
+      message("Náhled tahu elektrozařízení; uvolnění potvrdí jeden krok.");
+    } catch (error) {
+      current.valid = false;
+      redraw(false);
+      message(`Tah odmítnut: ${error.message ?? error}`, true);
+    }
+  }
+  function stopPointer(cancelled) {
+    if (!pointer) return;
+    const current = pointer; pointer = null;
+    if (plan.hasPointerCapture(current.id)) plan.releasePointerCapture(current.id);
+    if (current.kind === "pan" || !current.active) return;
+    if (cancelled || !current.valid) {
+      current.editor.cancel_electrical_preview(); redraw(false);
+      if (!cancelled) message("Neplatný poslední návrh se nepotvrdil.", true);
+      return;
+    }
+    if (current.kind === "place" && !current.moved) {
+      pending = true; confirm.disabled = cancel.disabled = false;
+      message("Umístění je v náhledu. Potvrďte nebo zrušte.");
+      return;
+    }
+    try {
+      const changed = current.editor.commit_electrical_preview();
+      redraw(false);
+      if (changed) onCommit(); else render();
+      message(changed ? "Gesto potvrzeno jedním krokem historie." : "Projekt se nezměnil.");
+    } catch (error) {
+      current.editor.cancel_electrical_preview(); redraw(false);
+      message(`Gesto odmítnuto: ${error.message ?? error}`, true);
+    }
+  }
+  plan.addEventListener("contextmenu", event => event.preventDefault());
+  plan.addEventListener("pointerdown", event => {
+    if (pointer || !getActive()) return;
+    if (event.button !== 0 || event.altKey) {
+      if (![0, 1, 2].includes(event.button)) return;
+      try { plan.setPointerCapture(event.pointerId); } catch { return; }
+      pointer = { id: event.pointerId, kind: "pan", initialX: event.clientX, initialY: event.clientY,
+        clientX: event.clientX, clientY: event.clientY, moved: false, active: false };
+      event.preventDefault(); return;
+    }
+    if (pending) { message("Nejprve potvrďte nebo zrušte náhled.", true); return; }
+    const hit = event.target.closest("[data-id]");
+    const active = getActive();
+    if (hit && scene().devices.some(item => item.id === hit.dataset.id)) {
+      cancelOthers();
+      mode.value = "edit"; select.value = hit.dataset.id; fill();
+      const item = selected(), view = scene().devices.find(device => device.id === item.id);
+      const center = new DOMPoint(view.renderedXMm, view.renderedYMm).matrixTransform(plan.getScreenCTM());
+      try { plan.setPointerCapture(event.pointerId); } catch { return; }
+      const at = world(event);
+      pointer = { id: event.pointerId, kind: gesture.value, editor: active.editor,
+        deviceId: item.id, fenceId: item.fenceId ?? "", baseX: mm(item.p.x), baseY: mm(item.p.y),
+        startX: at.x, startY: at.y, clientX: event.clientX, clientY: event.clientY,
+        centerX: center.x, centerY: center.y, angle: item.angle ?? 0,
+        viewBox: plan.getAttribute("viewBox"), active: false, valid: false, moved: false };
+      plan.focus(); event.preventDefault(); return;
+    }
+    if (mode.value !== "add") return;
+    try {
+      cancelOthers();
+      const at = world(event), value = values(), id = `electrical-${crypto.randomUUID()}`;
+      const position = pointAt(active.editor, value.fenceId, at.x, at.y);
+      const device = { id, system: "electricity", ...value, p: position };
+      if (!active.editor.begin_electrical_preview()) throw new Error("Náhled patří jinému nástroji.");
+      active.editor.update_electrical_preview(floorId, JSON.stringify({ kind: "create", device }));
+      try { plan.setPointerCapture(event.pointerId); }
+      catch (error) { active.editor.cancel_electrical_preview(); throw error; }
+      remembered = id;
+      pointer = { id: event.pointerId, kind: "place", editor: active.editor, device,
+        fenceId: value.fenceId, baseX: at.x, baseY: at.y, startX: at.x, startY: at.y,
+        clientX: event.clientX, clientY: event.clientY,
+        viewBox: plan.getAttribute("viewBox"), active: true, valid: true, moved: false };
+      plan.focus(); redraw(true, pointer.viewBox);
+      message("Umístění je v náhledu; uvolněním nebo tlačítkem návrh dokončete.");
+      event.preventDefault();
+    } catch (error) {
+      active.editor.cancel_electrical_preview(); redraw(false);
+      message(`Umístění odmítnuto: ${error.message ?? error}`, true);
+    }
+  });
+  plan.addEventListener("pointermove", updatePointer);
+  plan.addEventListener("pointerup", event => {
+    if (pointer?.id !== event.pointerId) return;
+    if (pointer.kind !== "pan") updatePointer(event);
+    stopPointer(false);
+  });
+  plan.addEventListener("pointercancel", event => { if (pointer?.id === event.pointerId) stopPointer(true); });
+  plan.addEventListener("lostpointercapture", event => { if (pointer?.id === event.pointerId) stopPointer(true); });
+  gesture.addEventListener("change", () => { cancelAll(); plan.dataset.electricalGesture = gesture.value; });
+  root.ownerDocument.addEventListener("keydown", event => {
+    if (event.key === "Escape" && (pending || pointer)) {
+      event.preventDefault(); cancelAll(); message("Náhled nebo gesto zrušeno."); return;
+    }
+    const editingText = ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName);
+    if (event.key.toLowerCase() !== "r" || editingText || event.altKey || event.ctrlKey || event.metaKey
+      || !getActive() || !select.value || !(event.target === plan || root.contains(event.target))) return;
+    event.preventDefault();
+    if (pointer) { message("Nejprve dokončete gesto.", true); return; }
+    const item = selected(); if (!item) return;
+    try {
+      const angle = getActive().editor.electrical_quarter_turn(item.angle ?? 0);
+      field("angle").value = angle;
+      preview({ kind: "edit", id: item.id, change: { angle } });
+    } catch (error) { message(`Otočení odmítnuto: ${error.message ?? error}`, true); }
   });
   return { render, cancelAll };
 }
