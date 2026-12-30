@@ -1,10 +1,11 @@
 const ns = "http://www.w3.org/2000/svg";
 const mm = value => Number((value * 1000).toFixed(6));
 
-export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewChange = () => {}, cancelOthers }) {
+export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewChange = () => {}, cancelOthers,
+  getRouteView = () => ({ phase: "all", visible: true }) }) {
   const field = name => root.querySelector(`#routes-${name}`);
   const floor = field("floor"), select = field("select"), kind = field("kind"), phase = field("phase");
-  const plan = field("plan"), status = field("status"), detail = field("detail");
+  const plan = field("plan"), status = field("status"), detail = field("detail"), legend = field("legend");
   const segmentSelect = field("segment"), insertX = field("insert-x"), insertY = field("insert-y"), insert = field("insert");
   const shiftX = field("shift-x"), shiftY = field("shift-y"), shift = field("shift");
   const nodeSelect = field("node"), moveX = field("move-x"), moveY = field("move-y"), move = field("move");
@@ -45,6 +46,57 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     return element;
   }
   function draftPoints() { return draft ? JSON.parse(draft.points_json()).map(point => ({ x_mm: mm(point.x), y_mm: mm(point.y) })) : []; }
+  function drawLegend(preview = false) {
+    legend.replaceChildren();
+    const active = getActive();
+    if (!active) return;
+    try {
+      const { phase, visible } = getRouteView();
+      let value;
+      try { value = JSON.parse(preview ? active.editor.preview_route_legend(phase) : active.editor.route_legend(phase)); }
+      catch (error) { if (!preview) throw error; value = JSON.parse(active.editor.route_legend(phase)); }
+      const byFloor = new Map(value.floors.map(floor => [floor.id, floor]));
+      for (const floor of value.floors) {
+        const section = document.createElement("section");
+        section.dataset.active = String(floor.active);
+        const heading = document.createElement("h3");
+        heading.textContent = `${floor.name}${floor.active ? " · aktuální podlaží" : ""}`;
+        section.append(heading);
+        if (!visible || !floor.routes.length) {
+          const empty = document.createElement("small");
+          empty.textContent = visible ? "Žádné viditelné trasy." : "Vrstva tras je skrytá.";
+          section.append(empty);
+        } else {
+          const list = document.createElement("ul");
+          for (const route of floor.routes) {
+            const item = document.createElement("li"), title = document.createElement("strong");
+            title.textContent = `${route.code} · ${route.name || route.kind}`;
+            item.append(title);
+            const length = document.createElement("small");
+            length.textContent = route.connectedLengthMm == null
+              ? `Místní ${Math.round(route.localLengthMm)} mm · celek neúplný`
+              : `Místní ${Math.round(route.localLengthMm)} mm · propojení ${Math.round(route.connectedLengthMm)} mm`;
+            item.append(length);
+            for (const link of route.links) {
+              const targetFloor = byFloor.get(link.targetFloorId);
+              const target = targetFloor?.routes.find(other => other.id === link.targetId);
+              const note = document.createElement("small");
+              if (link.status === "connected") {
+                note.textContent = `${link.end} → ${targetFloor?.name ?? link.targetFloorId} · ${target?.code ?? link.targetId} · ${link.targetEnd}, ${Math.round(link.lengthMm)} mm`;
+              } else {
+                note.dataset.invalidLink = "";
+                note.textContent = `${link.end} → ${link.targetId} · neúplná vazba (${link.status})`;
+              }
+              item.append(note);
+            }
+            list.append(item);
+          }
+          section.append(list);
+        }
+        legend.append(section);
+      }
+    } catch (error) { legend.textContent = `Legendu tras nelze odvodit: ${error.message ?? error}`; }
+  }
   function draw(preview = pending) {
     const value = scene(preview); plan.replaceChildren();
     const all = [];
@@ -112,12 +164,13 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
       const x = Math.min(...xs), y = Math.min(...ys);
       plan.setAttribute("viewBox", `${x - 300} ${y - 300} ${Math.max(1000, Math.max(...xs) - x + 600)} ${Math.max(1000, Math.max(...ys) - y + 600)}`);
     } else if (!pointer?.active) plan.setAttribute("viewBox", "0 0 6000 4000");
-    detail.textContent = selected ? `${selected.system} · ${selected.kind}, ${Math.round(selected.lengthMm)} mm, ${selected.points.length} bodů` : "";
+    detail.textContent = selected ? `${selected.system} · ${selected.kind}, místní ${Math.round(selected.lengthMm)} mm, ${selected.points.length} bodů${selected.connectedLengthMm == null ? ", celek neúplný" : `, celé propojení ${Math.round(selected.connectedLengthMm)} mm`}` : "";
+    drawLegend(preview);
   }
   function render() {
     cancelAll();
     const active = getActive(); root.hidden = !active;
-    if (!active) return;
+    if (!active) { legend.replaceChildren(); return; }
     try {
       const project = JSON.parse(active.json);
       const oldFloor = floor.value, oldRoute = select.value;
@@ -385,5 +438,5 @@ export function startRoutes(root, { getActive, RouteDraft, onCommit, onPreviewCh
     try { if (getActive().editor[action]()) onCommit(); else render(); }
     catch (error) { message(`Historie selhala: ${error.message ?? error}`, true); }
   });
-  return { render, cancelAll };
+  return { render, cancelAll, refreshLegend: () => drawLegend(pending || !!pointer?.active) };
 }
