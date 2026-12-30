@@ -3,15 +3,15 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: RUNNING
+status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T22
-card: docs/rust/bloky/T22.yaml
-next_step: work
-next_task: T22-A
-next_action: T22-A partial; pointer posuny vnitřních uzlů a úseků jsou uloženy, další díl terminální gesta a ukončení/restart kreslení kliknutím na cizí prvek. K7/K8 a T19-ROUTE-T22 UNVERIFIED, bez T23.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21]
+next_block: T23
+card: docs/rust/bloky/T23.yaml
+next_step: prepare
+next_task: T23-A
+next_action: T22-A implementováno, nepřijato. K7/K8 a T19-ROUTE-T22 včetně všech vlastních scénářů UNVERIFIED; připravit T23-A, ještě nezahájeno.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -229,6 +229,32 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b provést T21-Q a scénáře K7 v T38-A, v1 přenos v T37-A; bez důkazů T21 nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T22
+    task: T22-A
+    status: open
+    checkpoint_sha: 9a0107db111b15f704194361d3dddfdac506bb70
+    protocol: docs/rust/protokoly/T22.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t22-final"
+    implemented_tasks: [T22-A]
+    accepted_tasks: []
+    code_shas: [b72aa3b1ddce7c57e7ff1269be1416801c575aa3, d157b461edcf315e6beca50445598b4f232378b5, 08ded018d02cc4b6966064229717fe7e197c240e, a83670c4cce5ff518784a41524da2c6ec45cbd34, 9a0107db111b15f704194361d3dddfdac506bb70]
+    code_sha: 9a0107db111b15f704194361d3dddfdac506bb70
+    wasm_sha256: 90be71d28e1e2bde948311b01193561edbcd076724421409f5e514efaa66e3ac
+    checks: {K7: UNVERIFIED, K8: UNVERIFIED}
+    evidence: Doménové příkazy, jediný Editor, společný plot/zařízení/trasa, route scene a webová gesta jsou integrovány; syntaxe, cargo fmt/check a WASM build prošly jen technicky. Funkční UI nebylo ověřeno.
+    remaining:
+      T22-SEGMENT-200: Svislý vnitřní úsek +200 mm na X 3500 mm u obou bodů, nezměněné konce a počet bodů; jeden Undo/Redo.
+      T22-INSERT-FINISH: Vložit bod do úseku, ukončit návrh na cizím bodovém zařízení a po potvrzení dalším kliknutím zahájit novou trasu; Undo po každém commitu.
+      T22-MIN-SEGMENT: Návrh úseku pod 19,99 mm se odmítne bez změny dat a historie, také po platném mezikroku tažení.
+      T19-ROUTE-T22: Přesun plotu, zařízení a připojeného konce je jediný kandidát a Undo krok; neplatný segment odmítne vše bez částečného zápisu.
+      T22-LOCKS: Samostatný posun konce s odchozí/příchozí vazbou nebo připojeným zařízením se odmítne; terminální podélný tah drží krajní bod a explicitní odkazy.
+      T22-PREVIEW-CANCEL: Potvrzený i náhledový plán odpovídá jedné revizi; Escape, ztráta capture, přepnutí varianty/patra/nástroje a Cancel nezapíší rozpracovaný návrh.
+      T22-V1: ID, systém, fáze, body, pointHeights, odkazy a neznámá extra se zachovají; skutečný obousměrný JSON přenos při závěrečné kontrole.
+      K7: Na kandidátu ověřit celý exteriér T19 s připojenou trasou, zamčeným koncem, společným posunem a atomickým odmítnutím.
+      K8: Na kandidátu ověřit úpravu trasy, body, úseky, kreslení, délku a historii včetně T22-SEGMENT-200 a T22-MIN-SEGMENT.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b ověřit K7/K8 a všechny scénáře v T38-A, v1 přenos v T37-A; bez důkazů T22 nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -265,15 +291,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T22
-  task: T22-A
-  base_sha: addcf585d9c08529d85360752793892280699470
-  checkpoint_sha: 3012d1e0a16e0206d616178d681fe717d2db3a8e
-  status: partial
-  protocol: docs/rust/protokoly/T22.md
-  done: Doménové návrhy tras, jediný Editor/VariantProject, společný v1 kandidát plotu/zařízení/tras, veřejný route pohled, webové kreslení přes Rust Draft, vložení bodu a číselný i pointer posun vnitřního uzlu/úseku; poslední díl node syntax a diff PASS pouze technicky.
-  remaining: Webová terminální gesta a ukončení/restart kreslení na prvku; funkční K7/K8 a T19-ROUTE-T22 včetně invalidního limitu, Undo a v1 UNVERIFIED.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
