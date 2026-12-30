@@ -62,6 +62,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "electrical"
+version = "0.1.0"
+dependencies = [
+ "exterior",
+ "routes",
+ "serialization",
+]
+
+[[package]]
 name = "exterior"
 version = "0.1.0"
 dependencies = [

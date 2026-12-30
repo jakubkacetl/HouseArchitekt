@@ -13,6 +13,7 @@ members = [
     "crates/project/primitives",
     "crates/project/serialization",
     "crates/systems/routes",
+    "crates/systems/electrical",
 ]
 
 [workspace.package]
