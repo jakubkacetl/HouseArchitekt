@@ -6,12 +6,12 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T30
-card: docs/rust/bloky/T30.yaml
+next_block: T31a
+card: docs/rust/bloky/T31a.yaml
 next_step: prepare
-next_task: T30-A
-next_action: T29-A implementováno a technicky sestaveno na zdroji 48d0b0a3ff471a3ea7654e51f11111298ac65c96. K4/K8/K9/K10 a všechny T29 scénáře zůstávají UNVERIFIED. Připravit T30-A podle karty, bez přijetí T29 a bez dalších bloků v tomto běhu.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29]
+next_task: T31a-A
+next_action: T30-A implementováno a technicky sestaveno na zdroji 25e02919e23e4a898602ce0a8990050fce1f052a. K4/K7/K8/K9/K10, vlastní scénáře i T30-Q zůstávají UNVERIFIED. Připravit T31a-A; T31a zde nezačalo.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -465,6 +465,30 @@ deferred_blocks:
       K4_K8_K9_K10: Na neměnném kandidátu doložit všechna kritéria; UNVERIFIED.
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K4/K8/K9/K10 a všechny scénáře v T37/T38; bez důkazů T29 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T30
+    task: T30-Q
+    status: open
+    checkpoint_sha: b87196ae24cb94072a1f7689c4e271bdfd7e4f15
+    protocol: docs/rust/protokoly/T30.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t30-final"
+    implemented_tasks: [T30-A]
+    accepted_tasks: []
+    code_sha: 25e02919e23e4a898602ce0a8990050fce1f052a
+    wasm_sha256: e26b09b457afe9926f39b1ddd0b8e73fab3455928df0e52410d3c1edcbcd1c50
+    checks: {K4: UNVERIFIED, K7: UNVERIFIED, K8: UNVERIFIED, K9: UNVERIFIED, K10: UNVERIFIED}
+    independent_review: {id: T30-Q, status: UNVERIFIED}
+    evidence: Doména legendy a okruhů, společné filtry, zobrazení a CSV jsou integrovány; cargo fmt/check, node syntax a jediné sestavení pouze technicky. Funkční scénáře ani review neprovedeny.
+    remaining:
+      T30-LEGEND-FILTER: Značky E/V/K/P/T, okruhy, legenda všech pater a společné filtry bez mazání skrytých dat.
+      T30-T29-PARITY: Shoda výkazu, CSV, délek, nálezů a prostupů; missingTarget odlišný od targetOutsidePhase.
+      T30-T02-B: Badge E1 versus uložené okruhy E1/E2/E3 a barvy na třech podlažích.
+      T30-LABEL-PDF: labelPosition nezávislé na geometrii a předání pro PDF.
+      T30-PLOT-UNDO: Přesun plotu, odpojení zařízení a Zpět.
+      T30-HEAT-RECORD: Výluky podlahovky, foto trasy a nevyřešený cíl.
+      T30-Q: Fresh read-only K4/K7/K8/K9/K10 na zmrazeném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit všechny scénáře a T30-Q; bez důkazů T30 nepřijímat.
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []

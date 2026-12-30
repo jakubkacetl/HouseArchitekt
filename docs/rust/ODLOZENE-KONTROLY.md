@@ -212,3 +212,19 @@ Bez skutečných dokladů ponechat T28 mimo `accepted_blocks`; při závěrečn�
 | K4 / K8 / K9 / K10 | Všechna kritéria dle [KONTROLY.md](KONTROLY.md) na jednom kandidátu. |
 
 Bez těchto dokladů T29 nepřidávat do `accepted_blocks`, neuzavřít T40 ani nevydat. Původní JS a reference zůstávají srovnávacím základem.
+
+## T30-final
+
+**Otevřeno 30. 12. 2026 · T30-A implementováno, T30-Q a K4/K7/K8/K9/K10 UNVERIFIED.** Zdroj `25e02919e23e4a898602ce0a8990050fce1f052a`, build `b87196ae24cb94072a1f7689c4e271bdfd7e4f15`, [protokol](protokoly/T30.md). Kompilace a build jsou pouze technické. Na neměnném kandidátu T36b v T37/T38 a fresh read-only T30-Q doložit:
+
+| ID | Povinný scénář |
+| --- | --- |
+| T30-LEGEND-FILTER | Značky E/V/K/P/T, přehled okruhů a legenda všech pater odpovídají společnému filtru profesí, vrstev a šesti fází; skrytá data a v1 zůstávají. |
+| T30-T29-PARITY | Stejné trasy, prostupy, délky, nálezy, důvody neúplnosti, řádky a jednotky v legendě, výkazu a CSV. `missingTarget` a `targetOutsidePhase` se nezamění. |
+| T30-T02-B | `cable-b` basement a `cable-g` ground: badge E1, uložený okruh E1 `#1466ae`. `t02-b-e2` ground: okruh E2 `#b52a3a`. `t02-b-e3` upper: badge E1, ale uložený okruh E3 `#007978`. ID se klíčuje podlažím a trasou. |
+| T30-LABEL-PDF | Uložené `labelPosition` posune značku nezávisle na geometrii a je předáno pro PDF. |
+| T30-PLOT-UNDO | Přesun plotu, odpojení uchyceného zařízení a Zpět zachovají vazby a správný výkaz. |
+| T30-HEAT-RECORD | Výluka podlahovky, fotografie u trasy a nevyřešený cíl se zobrazí bez ztráty dat. |
+| T30-Q / K4/K7/K8/K9/K10 | Fresh read-only kontrola na zmrazeném kandidátu: výkaz, popisky, trasy a prostup včetně všech uvedených scénářů. |
+
+Bez skutečných dokladů nepřidávat T30 do `accepted_blocks`, neuzavřít T40 ani nevydat. Žádné nasazení.
