@@ -3,15 +3,15 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: RUNNING
+status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T25
-card: docs/rust/bloky/T25.yaml
-next_step: work
-next_task: T25-A
-next_action: T25-A partial; zdrojový panel i dist/rust s plumbing WASM sestaveny a uloženy. Koordinátor rozhodne o uzavření implementace a úplném zápisu odložených K9/vlastních scénářů; nyní vše UNVERIFIED, bez T26.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24]
+next_block: T26
+card: docs/rust/bloky/T26.yaml
+next_step: prepare
+next_task: T26-A
+next_action: T25-A implementováno, nepřijato. K9 a T25-FINAL UNVERIFIED; připravit T26-A po obnově kapacity, zatím nezahájeno.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -306,6 +306,30 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K7/K8/K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T24 nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T25
+    task: T25-A
+    status: open
+    checkpoint_sha: e9e41a8b2e9bc9ba45933a0e1c5307d511835e34
+    protocol: docs/rust/protokoly/T25.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t25-final"
+    implemented_tasks: [T25-A]
+    accepted_tasks: []
+    code_shas: [799028b01a10a96fddee12a997782bb027cbebaa, 452007c37550d5ac9f0760450a64de98238f3df2, 87f19d3d4deb2b7211ce2795a2d57b023e594cc6, 65e4a1c0fd0781df5bc416dce1e6ce2311ecaedc, cbea8d128eb7815ba789d3afb243a2f8760789e5, e9e41a8b2e9bc9ba45933a0e1c5307d511835e34]
+    code_sha: e9e41a8b2e9bc9ba45933a0e1c5307d511835e34
+    wasm_sha256: 6ec196f5c455ff4c983ffe828fe9bb715ed8f5655298a2aaaa9b7536c0b83fe1
+    checks: {K9: UNVERIFIED}
+    evidence: Doména supply/drain, jediný Editor, odvozený pohled, panel a společný Draft jsou integrovány v dist/rust; kompilace, syntaxe a jediný build pouze technicky. Funkční UI neověřeno.
+    remaining:
+      T25-SUPPLY-DRAIN: Voda cold/hot/circulation a odpad sewer, koncové prvky, neslučitelné systémy bez spojení či změny dat.
+      T25-GRADE: Výška osy, pointHeights, invert, průměr a spád v procentech po úpravě, uložení a znovuotevření; prostorové délky a absolutní Z v mm.
+      T25-LINK: Platná explicitní meziúrovňová vazba; chybný/cyklický cíl bez poškození lokální trasy, odstranění cíle bezpečně vyčistí příchozí odkazy.
+      T25-TERMINATE: Ukončení na slučitelném aktivním zařízení i pravým klikem, neslučitelný cíl bez změny Draftu a historie, restart a jeden Undo.
+      T25-DEVICE-HISTORY: Atomický přesun připojeného konce a zařízení, neplatný segment pod 19,99 mm odmítne vše, Cancel a neplatný poslední návrh bez commitu; Undo/Redo, přepnutí patra nebo varianty, společná legenda/fáze/vrstvy.
+      T25-V1: Skutečný obousměrný přenos zachová ID, body, pointHeights, slope, invert, průměr, odkazy a neznámá extra.
+      K9: Na kandidátu ověřit vodu/odpady a všechny scénáře, výkaz a další profese podle dalších karet.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T25 nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -324,8 +348,8 @@ window:
   started_at: null
   ends_at: null
   minutes_remaining: null
-  capacity_percent_remaining: null
-  pause_reason: null
+  capacity_percent_remaining: 9
+  pause_reason: Work/Codex 30.12. 08:35 CET 9 % / 73 %, T26 čeká na obnovu kapacity kolem 12:52 CET.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -342,15 +366,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T25
-  task: T25-A
-  base_sha: f15d5548c397d7e12b2e4edcac71ee0dd9757d3f
-  checkpoint_sha: e9e41a8b2e9bc9ba45933a0e1c5307d511835e34
-  status: partial
-  protocol: docs/rust/protokoly/T25.md
-  done: Plumbing doména, příkazy/v1 validace jediného Editoru, Rust pohled, číselný panel a společný route Draft s Rust kompatibilitou koncového zařízení i pravým klikem; tools/build-rust.sh nyní balí plumbing panel, jediné dist/rust release sestavení a WASM jsou uložené v e9e41a8.
-  remaining: Rozhodnutí koordinátora o úplnosti implementace a registrace všech K9/vlastních scénářů v deferred_blocks a ODLOZENE-KONTROLY.md; funkční zakončení, historie, spád/výšky a v1 UNVERIFIED.
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
