@@ -1,4 +1,5 @@
 //! Úzký JSON vstup elektro příkazů; v1 kandidát vlastní jediný Editor.
+use architecture::rooms::Phase;
 use electrical::{
     commands::{Change, Operation},
     model::{self, Shape},
@@ -120,4 +121,18 @@ pub fn snapshot_json(project: &WorkingProject, floor_id: &str) -> Result<String,
         _ => Vec::new(),
     };
     serde_json::to_string(&devices).map_err(|error| error.to_string())
+}
+
+pub fn scene_json(project: &WorkingProject, floor_id: &str, phase: &str) -> Result<String, String> {
+    let phase = match phase {
+        "all" => Phase::All,
+        "before" => Phase::Before,
+        "after" => Phase::After,
+        "existing" => Phase::Existing,
+        "removed" => Phase::Removed,
+        "new" => Phase::New,
+        _ => return Err("Neznámý filtr fáze elektro pohledu.".into()),
+    };
+    serde_json::to_string(&views::electrical::scene(project, floor_id, phase)?)
+        .map_err(|error| error.to_string())
 }

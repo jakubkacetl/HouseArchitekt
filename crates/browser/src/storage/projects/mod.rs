@@ -684,6 +684,16 @@ impl VariantProject {
         electrical::snapshot_json(self.editor.project(), floor_id)
     }
 
+    pub fn electrical_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        electrical::scene_json(self.editor.project(), floor_id, phase)
+    }
+
+    pub fn preview_electrical_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Electrical)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        electrical::scene_json(preview, floor_id, phase)
+    }
+
     pub fn begin_electrical_preview(&mut self) -> bool {
         self.begin_for(Tool::Electrical)
     }
