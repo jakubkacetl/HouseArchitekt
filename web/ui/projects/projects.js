@@ -272,6 +272,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   });
   const routes = startRoutes(root.querySelector("#routes"), {
     ...editorContext,
+    onPreviewChange: () => layers.render(),
     cancelOthers: () => { walls.cancelAll(); openings.cancelAll(); levels.cancelAll(); rooms.cancelAll(); stairs.cancelAll(); structure.cancelAll(); coupling.cancelAll(); exterior.cancelAll(); drywall.cancelAll(); },
   });
   const drywall = startDrywall(root.querySelector("#drywall"), {
