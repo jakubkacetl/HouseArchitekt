@@ -34,6 +34,22 @@ pub fn geometry(item: &schema::Installation, floor_z_m: f64) -> Option<RouteGeom
     })
 }
 
+/// Původní `defaultInstallationElevation` pro bodové prvky vody a odpadu.
+/// Uložený `mountHeight` má přednost; návratová hodnota je absolutní Z v mm.
+pub fn device_z_mm(item: &schema::Installation, floor_z_m: f64) -> Option<f64> {
+    if !supply::device(item) && !drain::device(item) {
+        return None;
+    }
+    let height = match item.mount_height {
+        Field::Value(value) => value,
+        _ if item.kind == "drain" => 0.0,
+        _ if matches!(item.kind.as_str(), "outlet" | "valve") => 0.5,
+        _ => 0.3,
+    };
+    let z = (floor_z_m + height) * 1000.0;
+    z.is_finite().then_some(z)
+}
+
 fn installations(floor: &schema::Floor) -> &[schema::Installation] {
     match &floor.installations {
         Field::Value(items) => items,

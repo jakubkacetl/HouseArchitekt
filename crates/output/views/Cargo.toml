@@ -11,6 +11,7 @@ workspace = true
 architecture = { path = "../../building/architecture" }
 drywall = { path = "../../building/drywall" }
 electrical = { path = "../../systems/electrical" }
+plumbing = { path = "../../systems/plumbing" }
 exterior = { path = "../../building/exterior" }
 serialization = { path = "../../project/serialization" }
 structure = { path = "../../building/structure" }

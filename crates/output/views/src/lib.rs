@@ -6,6 +6,7 @@ pub mod exterior;
 pub mod layers;
 pub mod lintels;
 pub mod openings;
+pub mod plumbing;
 pub mod rooms;
 pub mod routes;
 pub mod stairs;

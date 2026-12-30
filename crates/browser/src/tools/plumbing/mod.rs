@@ -1,5 +1,6 @@
 //! JSON hranice voda/odpad; potvrzený i vlastněný náhled drží VariantProject.
 
+use architecture::rooms::Phase;
 use plumbing::{
     commands::{Change, Operation},
     drain, supply,
@@ -159,4 +160,18 @@ pub fn snapshot_json(project: &WorkingProject, floor_id: &str) -> Result<String,
         _ => Vec::new(),
     };
     serde_json::to_string(&items).map_err(|error| error.to_string())
+}
+
+pub fn scene_json(project: &WorkingProject, floor_id: &str, phase: &str) -> Result<String, String> {
+    let phase = match phase {
+        "all" => Phase::All,
+        "before" => Phase::Before,
+        "after" => Phase::After,
+        "existing" => Phase::Existing,
+        "removed" => Phase::Removed,
+        "new" => Phase::New,
+        _ => return Err("Neznámý filtr fáze vody a odpadů.".into()),
+    };
+    serde_json::to_string(&views::plumbing::scene(project, floor_id, phase)?)
+        .map_err(|error| error.to_string())
 }

@@ -760,6 +760,16 @@ impl VariantProject {
         plumbing::snapshot_json(self.editor.project(), floor_id)
     }
 
+    pub fn plumbing_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        plumbing::scene_json(self.editor.project(), floor_id, phase)
+    }
+
+    pub fn preview_plumbing_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
+        let gesture = Self::for_tool(&self.gesture, Tool::Plumbing)?;
+        let preview = self.editor.preview(gesture).ok_or("Náhled není platný.")?;
+        plumbing::scene_json(preview, floor_id, phase)
+    }
+
     pub fn begin_plumbing_preview(&mut self) -> bool {
         self.begin_for(Tool::Plumbing)
     }
