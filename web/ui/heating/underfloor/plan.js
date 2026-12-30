@@ -9,14 +9,6 @@ function add(parent, tag, attributes = {}) {
 
 export function drawUnderfloor(svg, scene, { append = false } = {}) {
   if (!append) svg.replaceChildren();
-  for (const manifold of scene.manifolds ?? []) {
-    const group = add(svg, "g", { "data-underfloor-manifold-id": manifold.id });
-    add(group, "circle", { cx: manifold.p.xMm, cy: manifold.p.yMm, r: 90,
-      fill: "#ffffff", stroke: scene.color, "stroke-width": 18 });
-    add(group, "text", { x: manifold.p.xMm + 110, y: manifold.p.yMm + 35,
-      fill: scene.color, "font-size": 110 }).textContent = manifold.name || "Rozdělovač";
-    add(group, "title").textContent = `${manifold.name || manifold.id} · Z ${manifold.zMm} mm`;
-  }
   for (const zone of scene.zones) {
     const group = add(svg, "g", { "data-underfloor-id": zone.id, "data-status": zone.status });
     const title = add(group, "title");
@@ -56,5 +48,13 @@ export function drawUnderfloor(svg, scene, { append = false } = {}) {
       add(group, "text", { x: zone.a.xMm, y: zone.a.yMm, fill: "#a64422",
         "font-size": 120 }).textContent = zone.error ?? "Neplatná topná plocha";
     }
+  }
+  for (const manifold of scene.manifolds ?? []) {
+    const group = add(svg, "g", { "data-underfloor-manifold-id": manifold.id });
+    add(group, "circle", { cx: manifold.p.xMm, cy: manifold.p.yMm, r: 90,
+      fill: "#ffffff", stroke: scene.color, "stroke-width": 18 });
+    add(group, "text", { x: manifold.p.xMm + 110, y: manifold.p.yMm + 35,
+      fill: scene.color, "font-size": 110 }).textContent = manifold.name || "Rozdělovač";
+    add(group, "title").textContent = `${manifold.name || manifold.id} · Z ${manifold.zMm} mm`;
   }
 }

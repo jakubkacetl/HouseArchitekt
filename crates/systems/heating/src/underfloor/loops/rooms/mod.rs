@@ -23,7 +23,10 @@ pub struct Layout {
     pub outline: Vec<PointMm>,
     pub exclusions: Vec<[PointMm; 4]>,
     pub area_m2: f64,
+    pub run_mm: f64,
+    pub across_mm: f64,
     pub step_mm: f64,
+    pub limit_mm: f64,
     pub circuits: Vec<Circuit>,
 }
 fn mm(p: &schema::Point) -> PointMm {
@@ -368,7 +371,10 @@ pub fn derive(
         outline,
         exclusions,
         area_m2: area / 1_000_000.0,
+        run_mm: max - min,
+        across_mm: hi - lo,
         step_mm: step,
+        limit_mm: limit * 1000.0,
         circuits,
     })
 }
