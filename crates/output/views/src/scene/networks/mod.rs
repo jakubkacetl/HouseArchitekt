@@ -7,7 +7,7 @@ use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
 use std::collections::BTreeSet;
 
-use crate::{electrical, layers};
+use crate::{electrical, gas, layers};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,6 +97,39 @@ pub fn electrical_devices(
             Ok(ElectricalFloor {
                 floor_id: floor.id.clone(),
                 devices: electrical::scene(project, &floor.id, phase)?.devices,
+            })
+        })
+        .collect()
+}
+
+/// Plynová zařízení v absolutních mm; pozici na plotě dodává existující
+/// `gas::scene` ve dvojici `renderedX/YMm`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GasFloor {
+    pub floor_id: String,
+    pub devices: Vec<gas::Device>,
+}
+
+/// Čtecí adaptér sdílí filtr fáze a plynovou vrstvu ostatních pohledů.
+pub fn gas_devices(
+    project: &WorkingProject,
+    floor_id: Option<&str>,
+    phase: Phase,
+    visibility: &layers::Visibility,
+) -> Result<Vec<GasFloor>, String> {
+    if !visibility.gas {
+        return Ok(Vec::new());
+    }
+    project
+        .source()
+        .floors
+        .iter()
+        .filter(|floor| floor_id.is_none_or(|id| id == floor.id))
+        .map(|floor| {
+            Ok(GasFloor {
+                floor_id: floor.id.clone(),
+                devices: gas::scene(project, &floor.id, phase)?.devices,
             })
         })
         .collect()
