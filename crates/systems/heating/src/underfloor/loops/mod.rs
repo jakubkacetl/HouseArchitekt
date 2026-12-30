@@ -1,6 +1,8 @@
 //! Ručně určený obdélník bez kotvy a rozdělovače podle původního `heatingLoops`.
 //! Jednotky zdroje v1: souřadnice, limit a přívody v m; rozteč v mm.
 
+pub mod rooms;
+
 use serialization::v1::schema::{self, Field};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -1,12 +1,13 @@
-//! Veřejná projekce ruční plochy. Řady a oblouky pocházejí výhradně z heating.
+//! Veřejná projekce topných ploch. Geometrie pochází výhradně z heating.
 
 use architecture::rooms::Phase;
-use heating::underfloor::loops::{self, Direction};
+use heating::underfloor::loops::{self, rooms, Direction};
 use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Clone)]
 pub struct Point {
     pub x_mm: f64,
     pub y_mm: f64,
@@ -66,6 +67,9 @@ pub struct Layout {
     pub circuits: Vec<Circuit>,
     pub row_geometry: Vec<Row>,
     pub turns: Vec<Turn>,
+    pub outline: Vec<Point>,
+    pub exclusions: Vec<Vec<Point>>,
+    pub lead_paths: Vec<Vec<Point>>,
 }
 
 impl From<loops::Layout> for Layout {
@@ -105,6 +109,9 @@ impl From<loops::Layout> for Layout {
                     to: row.to.into(),
                 })
                 .collect(),
+            outline: Vec::new(),
+            exclusions: Vec::new(),
+            lead_paths: Vec::new(),
             turns: value
                 .turns
                 .into_iter()
@@ -116,6 +123,61 @@ impl From<loops::Layout> for Layout {
                     sweep: turn.sweep,
                 })
                 .collect(),
+        }
+    }
+}
+
+impl From<rooms::Layout> for Layout {
+    fn from(value: rooms::Layout) -> Self {
+        let mut rows = Vec::new();
+        let mut lead_paths = Vec::new();
+        let mut circuits = Vec::new();
+        for (index, circuit) in value.circuits.iter().enumerate() {
+            for pair in circuit.path.windows(2) {
+                rows.push(Row {
+                    loop_index: index,
+                    from: pair[0].into(),
+                    to: pair[1].into(),
+                });
+            }
+            for path in [&circuit.supply, &circuit.return_path] {
+                if !path.is_empty() {
+                    lead_paths.push(path.iter().copied().map(Into::into).collect());
+                }
+            }
+            circuits.push(Circuit {
+                first_row: 0,
+                rows: circuit.path.len() / 2,
+                in_area_mm: circuit.in_area_mm,
+                total_mm: circuit.total_mm,
+            });
+        }
+        let row_count = circuits.iter().map(|c| c.rows).sum();
+        let in_area_mm = circuits.iter().map(|c| c.in_area_mm).sum();
+        let total_mm = circuits.iter().map(|c| c.total_mm).sum();
+        Self {
+            direction: "room",
+            area_m2: value.area_m2,
+            run_mm: 0.0,
+            across_mm: 0.0,
+            rows: row_count,
+            step_mm: value.step_mm,
+            radius_mm: 0.0,
+            straight_mm: 0.0,
+            limit_mm: 0.0,
+            leads_mm: total_mm - in_area_mm,
+            in_area_mm,
+            total_mm,
+            circuits,
+            row_geometry: rows,
+            turns: Vec::new(),
+            outline: value.outline.into_iter().map(Into::into).collect(),
+            exclusions: value
+                .exclusions
+                .into_iter()
+                .map(|poly| poly.into_iter().map(Into::into).collect())
+                .collect(),
+            lead_paths,
         }
     }
 }
@@ -136,12 +198,23 @@ pub struct Zone {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Manifold {
+    pub id: String,
+    pub name: String,
+    pub phase: String,
+    pub p: Point,
+    pub z_mm: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Scene {
     pub floor_id: String,
     pub phase_view: &'static str,
     pub color: &'static str,
     pub loop_colors: [&'static str; 6],
     pub zones: Vec<Zone>,
+    pub manifolds: Vec<Manifold>,
 }
 
 pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<Scene, String> {
@@ -152,18 +225,43 @@ pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<S
         .find(|floor| floor.id == floor_id)
         .ok_or("Chybí podlaží.")?;
     let mut zones = Vec::new();
+    let mut manifolds = Vec::new();
     if let Field::Value(items) = &floor.installations {
+        for item in items.iter().filter(|item| {
+            item.system == "underfloor" && item.kind == "manifold" && phase.includes(&item.phase)
+        }) {
+            if let Field::Value(p) = &item.p {
+                manifolds.push(Manifold {
+                    id: item.id.clone(),
+                    name: item.name.clone(),
+                    phase: match &item.phase {
+                        Field::Value(value) => value.clone(),
+                        _ => "existing".into(),
+                    },
+                    p: Point {
+                        x_mm: p.x * 1000.0,
+                        y_mm: p.y * 1000.0,
+                    },
+                    z_mm: match item.mount_height {
+                        Field::Value(z) => z * 1000.0,
+                        _ => 500.0,
+                    },
+                });
+            }
+        }
         for item in items.iter().filter(|item| {
             item.system == "underfloor" && item.kind == "zone" && phase.includes(&item.phase)
         }) {
-            let unsupported = matches!(item.room_anchor, Field::Value(_))
-                || matches!(item.manifold_id, Field::Value(_))
-                || matches!(item.exclusions, Field::Value(_));
-            let derived = loops::manual_rectangle(item);
+            let derived: Result<Layout, String> = if matches!(item.room_anchor, Field::Value(_)) {
+                rooms::derive(project, floor_id, item).map(Into::into)
+            } else {
+                loops::manual_rectangle(item)
+                    .map(Into::into)
+                    .map_err(str::to_owned)
+            };
             let (status, error, layout) = match derived {
-                Ok(layout) => ("ok", None, Some(layout.into())),
-                Err(error) if unsupported => ("unsupported", Some(error.into()), None),
-                Err(error) => ("error", Some(error.into()), None),
+                Ok(layout) => ("ok", None, Some(layout)),
+                Err(error) => ("error", Some(error), None),
             };
             let point = |field: &Field<serialization::v1::schema::Point>| match field {
                 Field::Value(p) => Some(Point {
@@ -195,5 +293,6 @@ pub fn scene(project: &WorkingProject, floor_id: &str, phase: Phase) -> Result<S
             "#08766e", "#4f56a2", "#a64422", "#7b458a", "#386b35", "#28628e",
         ],
         zones,
+        manifolds,
     })
 }

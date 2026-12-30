@@ -11,9 +11,29 @@ use serialization::v1::{
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum Input {
-    Create { item: schema::Installation },
-    Edit { id: String, change: ChangeInput },
-    Remove { id: String },
+    Create {
+        item: schema::Installation,
+    },
+    Edit {
+        id: String,
+        change: ChangeInput,
+    },
+    Remove {
+        id: String,
+    },
+    CreateManifold {
+        item: schema::Installation,
+    },
+    EditManifold {
+        id: String,
+        p: schema::Point,
+        mount_height: Field<f64>,
+        phase: Field<String>,
+        name: String,
+    },
+    RemoveManifold {
+        id: String,
+    },
 }
 
 #[derive(Default, Deserialize)]
@@ -35,6 +55,14 @@ struct ChangeInput {
     leads: Field<f64>,
     #[serde(default)]
     direction: Field<String>,
+    #[serde(default)]
+    room_anchor: Field<schema::Point>,
+    #[serde(default)]
+    exclusions: Field<Vec<schema::Exclusion>>,
+    #[serde(default)]
+    manifold_id: Field<String>,
+    #[serde(default)]
+    mount_height: Field<f64>,
 }
 
 fn value<T>(field: Field<T>) -> Result<Option<T>, String> {
@@ -59,9 +87,28 @@ pub fn operation(json: &str) -> Result<Operation, String> {
                 limit: value(change.limit)?,
                 leads: value(change.leads)?,
                 direction: value(change.direction)?,
+                room_anchor: (!change.room_anchor.is_missing()).then_some(change.room_anchor),
+                exclusions: (!change.exclusions.is_missing()).then_some(change.exclusions),
+                manifold_id: (!change.manifold_id.is_missing()).then_some(change.manifold_id),
+                mount_height: (!change.mount_height.is_missing()).then_some(change.mount_height),
             },
         }),
         Input::Remove { id } => Ok(Operation::Remove { id }),
+        Input::CreateManifold { item } => Ok(Operation::CreateManifold(item)),
+        Input::EditManifold {
+            id,
+            p,
+            mount_height,
+            phase,
+            name,
+        } => Ok(Operation::EditManifold {
+            id,
+            p,
+            mount_height,
+            phase,
+            name,
+        }),
+        Input::RemoveManifold { id } => Ok(Operation::RemoveManifold { id }),
     }
 }
 
@@ -75,13 +122,7 @@ pub fn snapshot_json(project: &WorkingProject, floor_id: &str) -> Result<String,
     let items: Vec<_> = match &floor.installations {
         Field::Value(items) => items
             .iter()
-            .filter(|item| {
-                item.system == "underfloor"
-                    && item.kind == "zone"
-                    && !matches!(item.room_anchor, Field::Value(_))
-                    && !matches!(item.exclusions, Field::Value(_))
-                    && !matches!(item.manifold_id, Field::Value(_))
-            })
+            .filter(|item| item.system == "underfloor" && item.kind == "zone")
             .collect(),
         _ => Vec::new(),
     };

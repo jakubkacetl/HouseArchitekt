@@ -261,13 +261,17 @@
             <button id="heating-route-submit" type="submit">Náhled údajů trasy</button>
           </form>
           <section id="heating-underfloor" aria-labelledby="heating-underfloor-title" hidden>
-            <h3 id="heating-underfloor-title">Ručně zadaná obdélníková topná plocha</h3>
+            <h3 id="heating-underfloor-title">Podlahová topná plocha</h3>
             <form id="heating-underfloor-form">
               <fieldset disabled>
                 <div class="heating-fields">
                   <label>Operace <select id="heating-underfloor-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
                   <label>Plocha <select id="heating-underfloor-zone"></select></label>
                   <label>Název <input id="heating-underfloor-name" maxlength="80"></label>
+                  <label>Geometrie <select id="heating-underfloor-geometry"><option value="manual">Ruční obdélník</option><option value="room">Podle místnosti</option></select></label>
+                  <label id="heating-underfloor-room-field" hidden>Místnost <select id="heating-underfloor-room"></select></label>
+                  <label id="heating-underfloor-manifold-field" hidden>Rozdělovač <select id="heating-underfloor-manifold"><option value="">Bez rozdělovače</option></select></label>
+                  <label id="heating-underfloor-height-field" hidden>Výška plochy Z (mm) <input id="heating-underfloor-height" type="number" step="any" placeholder="-30"></label>
                   <label>Fáze <select id="heating-underfloor-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
                   <label>Roh A · X (mm) <input id="heating-underfloor-ax" type="number" step="any" required></label>
                   <label>Roh A · Y (mm) <input id="heating-underfloor-ay" type="number" step="any" required></label>
@@ -278,10 +282,36 @@
                   <label>Pevné přívody (m) <input id="heating-underfloor-leads" type="number" min="0" max="1000" step="any" value="4" required></label>
                   <label>Směr řad <select id="heating-underfloor-direction"><option value="x">X</option><option value="y">Y</option></select></label>
                 </div>
+                <div id="heating-underfloor-exclusion-field" hidden>
+                  <p>Výluky · protilehlé rohy v mm</p>
+                  <div class="heating-fields">
+                    <label>X1 <input id="heating-underfloor-exclusion-ax" type="number" step="any"></label>
+                    <label>Y1 <input id="heating-underfloor-exclusion-ay" type="number" step="any"></label>
+                    <label>X2 <input id="heating-underfloor-exclusion-bx" type="number" step="any"></label>
+                    <label>Y2 <input id="heating-underfloor-exclusion-by" type="number" step="any"></label>
+                  </div>
+                  <button id="heating-underfloor-exclusion-add" type="button">Přidat výluku</button>
+                  <button id="heating-underfloor-exclusion-remove" type="button">Odebrat poslední výluku</button>
+                  <span id="heating-underfloor-exclusion-count"></span>
+                </div>
                 <output id="heating-underfloor-result" aria-live="polite"></output>
                 <button id="heating-underfloor-submit" type="submit">Náhled plochy</button>
                 <button id="heating-underfloor-remove" type="button">Náhled odstranění</button>
               </fieldset>
+            </form>
+            <form id="heating-underfloor-manifold-form">
+              <h3>Podlahový rozdělovač</h3>
+              <div class="heating-fields">
+                <label>Operace <select id="heating-underfloor-manifold-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+                <label>Rozdělovač <select id="heating-underfloor-manifold-item"></select></label>
+                <label>Název <input id="heating-underfloor-manifold-name" maxlength="80"></label>
+                <label>Fáze <select id="heating-underfloor-manifold-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+                <label>X (mm) <input id="heating-underfloor-manifold-x" type="number" step="any" required></label>
+                <label>Y (mm) <input id="heating-underfloor-manifold-y" type="number" step="any" required></label>
+                <label>Výška Z (mm) <input id="heating-underfloor-manifold-z" type="number" step="any" placeholder="500"></label>
+              </div>
+              <button id="heating-underfloor-manifold-submit" type="submit">Náhled rozdělovače</button>
+              <button id="heating-underfloor-manifold-remove" type="button">Náhled odstranění</button>
             </form>
           </section>
           <div class="variant-actions">
