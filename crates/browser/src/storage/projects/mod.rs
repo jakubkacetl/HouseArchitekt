@@ -684,6 +684,32 @@ impl VariantProject {
         electrical::snapshot_json(self.editor.project(), floor_id)
     }
 
+    pub fn electrical_pointer_position(
+        &self,
+        floor_id: &str,
+        fence_id: &str,
+        x_mm: f64,
+        y_mm: f64,
+    ) -> Result<String, String> {
+        electrical::pointer_position_json(self.editor.project(), floor_id, fence_id, x_mm, y_mm)
+    }
+
+    pub fn electrical_quarter_turn(&self, angle: f64) -> Result<f64, String> {
+        ::electrical::geometry::quarter_turn(angle).ok_or("Neplatné natočení zařízení.".into())
+    }
+
+    pub fn electrical_dragged_angle(
+        &self,
+        dx: f64,
+        dy: f64,
+        shift: bool,
+        free: bool,
+        previous: f64,
+    ) -> Result<f64, String> {
+        ::electrical::geometry::dragged_angle(dx, dy, shift, free, previous)
+            .ok_or("Neplatný úhel ukazatele.".into())
+    }
+
     pub fn electrical_scene(&self, floor_id: &str, phase: &str) -> Result<String, String> {
         electrical::scene_json(self.editor.project(), floor_id, phase)
     }

@@ -136,3 +136,20 @@ pub fn scene_json(project: &WorkingProject, floor_id: &str, phase: &str) -> Resu
     serde_json::to_string(&views::electrical::scene(project, floor_id, phase)?)
         .map_err(|error| error.to_string())
 }
+
+pub fn pointer_position_json(
+    project: &WorkingProject,
+    floor_id: &str,
+    fence_id: &str,
+    x_mm: f64,
+    y_mm: f64,
+) -> Result<String, String> {
+    let floor = project
+        .source()
+        .floors
+        .iter()
+        .find(|floor| floor.id == floor_id)
+        .ok_or("Chybí podlaží.")?;
+    let point = electrical::geometry::pointer_position(floor, fence_id, x_mm, y_mm)?;
+    serde_json::to_string(&point).map_err(|error| error.to_string())
+}

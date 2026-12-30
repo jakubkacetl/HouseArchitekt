@@ -69,3 +69,49 @@ pub fn angle(item: &schema::Installation) -> f64 {
         _ => 0.0,
     }
 }
+
+/// Bod ukazatele z půdorysu v mm. Plotový prvek zůstává na ose svého plotu;
+/// brány, šířku zařízení a připojené trasy následně ověří jediný Editor návrh.
+pub fn pointer_position(
+    floor: &schema::Floor,
+    fence_id: &str,
+    x_mm: f64,
+    y_mm: f64,
+) -> Result<schema::Point, String> {
+    if !x_mm.is_finite()
+        || !y_mm.is_finite()
+        || x_mm.abs() > 1_000_000.0
+        || y_mm.abs() > 1_000_000.0
+    {
+        return Err("Souřadnice ukazatele jsou mimo povolený rozsah.".into());
+    }
+    let mut x = x_mm / 1000.0;
+    let mut y = y_mm / 1000.0;
+    if fence_id.is_empty() {
+        x = (x * 1000.0).round() / 1000.0;
+        y = (y * 1000.0).round() / 1000.0;
+    } else {
+        let fences = match &floor.fences {
+            Field::Value(items) => items.as_slice(),
+            _ => &[],
+        };
+        let fence = fences
+            .iter()
+            .find(|item| item.id == fence_id)
+            .ok_or("Chybí plot zařízení.")?;
+        let dx = fence.b.x - fence.a.x;
+        let dy = fence.b.y - fence.a.y;
+        let length_sq = dx * dx + dy * dy;
+        if length_sq < 0.01 {
+            return Err("Plot nemá platnou délku.".into());
+        }
+        let t = (((x - fence.a.x) * dx + (y - fence.a.y) * dy) / length_sq).clamp(0.0, 1.0);
+        x = fence.a.x + t * dx;
+        y = fence.a.y + t * dy;
+    }
+    Ok(schema::Point {
+        x,
+        y,
+        extra: Default::default(),
+    })
+}
