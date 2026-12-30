@@ -894,6 +894,23 @@ impl VariantProject {
         )
     }
 
+    pub fn radiator_quarter_turn(&self, angle: f64) -> Result<f64, String> {
+        ::heating::radiators::normal_angle(angle + 90.0)
+            .ok_or("Neplatné natočení radiátoru.".into())
+    }
+
+    pub fn radiator_dragged_angle(
+        &self,
+        dx: f64,
+        dy: f64,
+        shift: bool,
+        free: bool,
+        previous: f64,
+    ) -> Result<f64, String> {
+        ::heating::radiators::dragged_angle(dx, dy, shift, free, previous)
+            .ok_or("Neplatný úhel ukazatele.".into())
+    }
+
     pub fn begin_heating_preview(&mut self) -> bool {
         self.begin_for(Tool::Heating)
     }

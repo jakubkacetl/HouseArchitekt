@@ -13,6 +13,23 @@ pub fn normal_angle(angle: f64) -> Option<f64> {
     angle.is_finite().then_some(angle.rem_euclid(360.0))
 }
 
+/// Ukazovací úchyt: shodný 90° snap a volný Ctrl/⌘ jako původní ovládání.
+pub fn dragged_angle(dx: f64, dy: f64, shift: bool, free: bool, previous: f64) -> Option<f64> {
+    if !dx.is_finite() || !dy.is_finite() {
+        return None;
+    }
+    if dx.hypot(dy) < 4.0 {
+        return normal_angle(previous);
+    }
+    let current = normal_angle((dx.atan2(-dy).to_degrees() * 10.0).round() / 10.0)?;
+    let step = (current / 90.0).round() * 90.0;
+    normal_angle(if !free && (shift || (current - step).abs() <= 10.0) {
+        step
+    } else {
+        current
+    })
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kind {
     Supply,
