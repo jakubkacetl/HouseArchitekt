@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: RUNNING
 verification_mode: final_only
 phase: implementation
 next_block: T25
 card: docs/rust/bloky/T25.yaml
-next_step: prepare
+next_step: work
 next_task: T25-A
-next_action: T24-A implementováno, nepřijato. K7/K8/K9 a vlastní scénáře T24-FINAL UNVERIFIED; připravit T25-A, ještě nezahájeno.
+next_action: T25-A partial; doména supply/drain uložená. Napojit route a device operace na jediný Editor, Rust pohledy a webové ovládání vody/odpadů; K9 a vlastní scénáře UNVERIFIED, bez T26.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -342,6 +342,15 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
+work_in_progress:
+  block: T25
+  task: T25-A
+  base_sha: f15d5548c397d7e12b2e4edcac71ee0dd9757d3f
+  checkpoint_sha: 799028b01a10a96fddee12a997782bb027cbebaa
+  status: partial
+  protocol: docs/rust/protokoly/T25.md
+  done: Balíček plumbing se supply/drain typy, odvozenou prostorovou geometrií a délkou přes routes::path, bodovým zakončením a atomickým návrhem explicitního propojení přes routes::links; v1 se nemění.
+  remaining: Editor preview/commit/cancel/Undo, úplná strukturální validace kandidáta, veřejné pohledy a web pro vodu/odpady včetně ukončení na zařízení a pravým klikem; K9 a spád/výšky po úpravě/uložení UNVERIFIED.
 candidate:
   source_block: T36b
   code_sha: null
