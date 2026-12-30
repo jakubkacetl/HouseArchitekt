@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: RUNNING
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T24
 card: docs/rust/bloky/T24.yaml
 next_step: work
 next_task: T24-A
-next_action: T24-A partial; čistý elektro SVG renderer je uložen bez integrace. Po obnovení kapacity doplnit společný plán, formulář/gesta a integrační build; K7/K8/K9 a vlastní scénáře UNVERIFIED, bez T25.
+next_action: T24-A partial; čistý elektro SVG renderer je uložen bez integrace v remote ceba342. Při kapacitě 15 % / 87 % bezpečná pauza před rozsáhlejší UI integrací. Po obnově doplnit společný plán, formulář/gesta a integrační build; K7/K8/K9 a vlastní scénáře UNVERIFIED, bez T25.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -297,8 +297,8 @@ window:
   started_at: null
   ends_at: null
   minutes_remaining: null
-  capacity_percent_remaining: null
-  pause_reason: null
+  capacity_percent_remaining: 15
+  pause_reason: Work/Codex 30.12. 03:33 CET 15 % / 87 %, bezpečný checkpoint ceba342; další rozsah není drobný, reset kolem 07:51 CET.
 baseline:
   block: T01
   source: archived_js_measurements
