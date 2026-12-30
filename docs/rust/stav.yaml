@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: RUNNING
 verification_mode: final_only
 phase: implementation
 next_block: T26
 card: docs/rust/bloky/T26.yaml
-next_step: prepare
+next_step: work
 next_task: T26-A
-next_action: T25-A implementováno, nepřijato. K9 a T25-FINAL UNVERIFIED; připravit T26-A po obnově kapacity, zatím nezahájeno.
+next_action: T26-A má doménu plynu a příkazy v jediném Editoru na a7ffb19; doplnit odvozený pohled, společné vrstvy, webové ovládání a technické sestavení. T26-B radiátory až poté. K7/K9 a vlastní scénáře UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -348,8 +348,8 @@ window:
   started_at: null
   ends_at: null
   minutes_remaining: null
-  capacity_percent_remaining: 9
-  pause_reason: Work/Codex 30.12. 08:35 CET 9 % / 73 %, T26 čeká na obnovu kapacity kolem 12:52 CET.
+  capacity_percent_remaining: null
+  pause_reason: null
 baseline:
   block: T01
   source: archived_js_measurements
@@ -366,7 +366,14 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T26
+  task: T26-A
+  base_sha: 35203247c7d923f2bcaf11d6ccdf703d9f6fa723
+  checkpoint_sha: a7ffb19a5d9b93cbb077beb3728f413775ddc83d
+  protocol: docs/rust/protokoly/T26.md
+  scope: Doména gas a vlastněný Editor preview; pohled, vrstvy a web ještě chybějí.
+  checks: {K7: UNVERIFIED, K9: UNVERIFIED}
 candidate:
   source_block: T36b
   code_sha: null
