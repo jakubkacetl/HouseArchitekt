@@ -7,6 +7,8 @@ use serde::Serialize;
 use serialization::v1::{decode::WorkingProject, schema::Field};
 use std::collections::BTreeSet;
 
+use crate::{electrical, layers};
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Point {
@@ -64,6 +66,40 @@ pub struct Scene {
     pub routes: Vec<Route>,
     pub passages: Vec<Passage>,
     pub warnings: Vec<Warning>,
+}
+
+/// Existující odvozené elektro prvky v absolutních mm, včetně polohy na plotě.
+/// Vrstva `devices` řídí exteriérové značky; elektro používá vlastní vrstvu.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ElectricalFloor {
+    pub floor_id: String,
+    pub devices: Vec<electrical::Device>,
+}
+
+/// Čtecí adaptér nad hotovým elektro pohledem. Fáze a vrstva jsou tytéž
+/// volby jako v ostatních pohledech; žádné body ani výšky se tu nepřepočítávají.
+pub fn electrical_devices(
+    project: &WorkingProject,
+    floor_id: Option<&str>,
+    phase: Phase,
+    visibility: &layers::Visibility,
+) -> Result<Vec<ElectricalFloor>, String> {
+    if !visibility.electrical {
+        return Ok(Vec::new());
+    }
+    project
+        .source()
+        .floors
+        .iter()
+        .filter(|floor| floor_id.is_none_or(|id| id == floor.id))
+        .map(|floor| {
+            Ok(ElectricalFloor {
+                floor_id: floor.id.clone(),
+                devices: electrical::scene(project, &floor.id, phase)?.devices,
+            })
+        })
+        .collect()
 }
 
 /// `floor_id == None` zobrazí všechna podlaží. Prostup se ukáže u svého
