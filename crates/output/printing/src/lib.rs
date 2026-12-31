@@ -4,5 +4,6 @@ pub mod pdf;
 mod scale;
 pub mod section;
 pub mod sheets;
+pub mod tiling;
 
 pub use scale::paper_length;
