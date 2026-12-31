@@ -151,6 +151,11 @@ impl VariantProject {
         printing::section::scene_json(self.editor.project(), options_json)
     }
 
+    /// Čtecí podklady PDF. Souřadnice papíru převádí výhradně printing::scale.
+    pub fn pdf_pages(&self, options_json: &str) -> Result<String, String> {
+        printing::export::pages_json(self.editor.project(), options_json)
+    }
+
     /// Čte vlastníka právě platného náhledu bez založení dalšího Editoru.
     pub fn preview_layers_scene(
         &self,

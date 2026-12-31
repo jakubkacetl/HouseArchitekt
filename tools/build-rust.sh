@@ -16,7 +16,7 @@ cargo build --locked --release --package browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
     "$build_dir/target/wasm32-unknown-unknown/release/browser.wasm"
 
-mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/reports,ui/network_overview,downloads/csv,ui/drywall,ui/layers,ui/electrical,ui/plumbing,ui/gas,ui/heating/radiators,ui/heating/underfloor,ui/underlay,ui/route_records,ui/printing/section}
+mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/reports,ui/network_overview,downloads/csv,ui/drywall,ui/layers,ui/electrical,ui/plumbing,ui/gas,ui/heating/radiators,ui/heating/underfloor,ui/underlay,ui/route_records,ui/printing/section,ui/printing/export}
 mkdir -p dist/rust/webgl/building
 mkdir -p dist/rust/webgl/networks
 mkdir -p dist/rust/{camera,canvas,fallback}
@@ -34,6 +34,7 @@ cp -- crates/browser/src/storage/recovery/variants.js dist/rust/storage/recovery
 cp -- crates/browser/src/storage/projects/drafts.js dist/rust/storage/
 cp -- web/ui/projects/projects.js web/ui/projects/projects.css dist/rust/ui/projects/
 cp -- web/ui/printing/section/section.js web/ui/printing/section/section.css dist/rust/ui/printing/section/
+cp -- web/ui/printing/export/export.js web/ui/printing/export/export.css dist/rust/ui/printing/export/
 cp -- web/ui/dimensions/plan.js web/ui/dimensions/tool.js dist/rust/ui/dimensions/
 cp -- web/ui/levels/levels.js web/ui/levels/levels.css dist/rust/ui/levels/
 cp -- web/ui/rooms/rooms.js web/ui/rooms/rooms.css dist/rust/ui/rooms/

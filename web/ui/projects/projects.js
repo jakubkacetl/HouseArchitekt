@@ -21,6 +21,7 @@ import { startMaterialReport } from "../../downloads/csv/download.js";
 import { startNetworkOverview } from "../network_overview/network_overview.js";
 import { startBuilding3d } from "../../webgl/building/building.js";
 import { startSection } from "../printing/section/section.js";
+import { startPdfExport } from "../printing/export/export.js";
 
 function projectName(json) {
   try {
@@ -313,6 +314,10 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     getOptions: () => ({ ...layers.request(), networkSystems: [...layers.networkSystems()] }),
   });
   const section = startSection(root.querySelector("#section-drawing"), {
+    getActive: editorContext.getActive,
+    getOptions: () => layers.request(),
+  });
+  startPdfExport(root.querySelector("#pdf-export"), {
     getActive: editorContext.getActive,
     getOptions: () => layers.request(),
   });
