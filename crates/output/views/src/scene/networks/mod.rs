@@ -9,6 +9,9 @@ use std::collections::BTreeSet;
 
 use crate::{electrical, gas, layers, plumbing};
 
+mod composition;
+pub use composition::{compose, Device, FullScene, LoopFloor, LoopZone};
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Point {
@@ -33,6 +36,7 @@ pub struct Route {
     pub floor_id: String,
     pub id: String,
     pub system: String,
+    pub kind: String,
     pub phase: String,
     pub points: Vec<Point>,
     pub local_length_mm: Option<f64>,
@@ -200,6 +204,7 @@ pub fn scene(project: &WorkingProject, floor_id: Option<&str>, phase: Phase) -> 
                     floor_id: floor.id.clone(),
                     id: item.id.clone(),
                     system: item.system.clone(),
+                    kind: item.kind.clone(),
                     phase: match &item.phase {
                         Field::Value(value) => value.clone(),
                         _ => "existing".into(),
