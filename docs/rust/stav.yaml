@@ -10,7 +10,7 @@ next_block: T36b
 card: docs/rust/bloky/T36b.yaml
 next_step: work
 next_task: T36b-A
-next_action: T36b-A má v docs/rust/reference/sestaveni.md zdrojovou inventuru vybraných funkcí všech 14 skriptů, ale úplnost převodu a funkční shoda nebyly doloženy. Při další kapacitě stanovit samostatný zdrojový commit, provést čistý build podle reference, zaznamenat nástroje, úplný výčet souborů včetně PDF.js a SHA-256 balíčku; doložit dostupnost z nové kopie a shodu po novém načtení. Kandidát se zatím nezmrazuje. K2/K11/K12 a T36b-Q UNVERIFIED.
+next_action: T36b-A má zdrojovou inventuru 14 skriptů a jediné čisté cloudové sestavení ze zdrojového SHA 7b324a6633cefbefc68b1380f96a6ad1adc3718d; samostatný build commit 70721fa1fd571046e90c3c914034fdc1400da8dd, WASM SHA-256 22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034. Další krok bez nového buildu je úplný inventář a SHA-256 balíčku včetně PDF.js, archivace, dostupnost z nové kopie a shoda po novém načtení. Kandidát se zatím nezmrazuje. K2/K11/K12 a T36b-Q UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -708,7 +708,7 @@ work_in_progress:
   scope: dokumentacni_priprava
   protocol: docs/rust/protokoly/T36b.md
   reference: docs/rust/reference/sestaveni.md
-  remaining: ciste_sestaveni_a_dolozeni_vystupu
+  remaining: uplny_inventar_otisk_balicku_a_obnovitelnost
 candidate:
   source_block: T36b
   code_sha: null

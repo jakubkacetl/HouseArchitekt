@@ -1,6 +1,22 @@
 # T36b-A · příprava čistého sestavení
 
-Stav k revizi `6ec855b5021ad5fc434d3718dfe367244ddbb925`: pouze zdrojová inventura. T36a má uložený build commit `3baf5d809ebd9b6c55baea43512c7f3e7651dc55` a WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b` podle [protokolu](../protokoly/T36a.md). T36b zde nový build, spuštění ani kontrolu výstupu neprovedl.
+Původní příprava vyšla z revize `6ec855b5021ad5fc434d3718dfe367244ddbb925`. T36a má uložený build commit `3baf5d809ebd9b6c55baea43512c7f3e7651dc55` a WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b` podle [protokolu](../protokoly/T36a.md). T36b nyní má pouze technický clean build popsaný níže; spuštění a ověření kompletního balíčku neproběhlo.
+
+## T36b · jediné čisté sestavení
+
+Zdrojový commit `7b324a6633cefbefc68b1380f96a6ad1adc3718d` byl před sestavením potvrzen na vzdálené větvi a v nové čisté cloudové kopii. Je to existující samostatná revize zdrojů a dokumentace; nevznikl prázdný označovací commit. Podle připraveného postupu byl v této kopii odstraněn pouze `dist/rust/` a jednou spuštěn `./tools/build-rust.sh`.
+
+| Údaj | Zjištěný výsledek |
+| --- | --- |
+| Rust | `rustc 1.85.1 (4eb161250 2025-03-15)` |
+| Cargo | `cargo 1.85.1 (d73d2caf9 2024-12-31)` |
+| Cíl | `wasm32-unknown-unknown` instalován přes oficiální rustup |
+| wasm-bindgen-cli | `wasm-bindgen 0.2.100` |
+| Clean build | `./tools/build-rust.sh` dokončen bez chyby; Cargo `release` sestavil `browser` |
+| Commit výstupu | `70721fa1fd571046e90c3c914034fdc1400da8dd` |
+| WASM SHA-256 | `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` (`dist/rust/wasm/browser_bg.wasm`) |
+
+Po buildu se proti zdrojovému commitu změnil jen `dist/rust/wasm/browser_bg.wasm` (3 471 813 → 3 471 941 B); tento soubor byl uložen samostatným commitem výstupu. Úplný výčet, hash celého balíčku včetně PDF.js, archiv, dostupnost z nové kopie a shoda po novém načtení jsou stále **UNVERIFIED**. Odlišný otisk WASM oproti T36a není důkazem funkční změny ani její absence.
 
 ## Inventura čtrnácti původních skriptů
 
@@ -59,7 +75,7 @@ Zdrojová inventura nyní pokrývá vybrané funkční oblasti všech 14 skript�
 
 ## Reprodukovatelný postup pro navazující běh
 
-Tento postup je připraven podle `rust-toolchain.toml`, `tools/build-rust.sh`, `tools/README.md` a vstupů webu; v T36b zatím **nebyl vykonán**. Spusť jej v cloudu s dostatečnou kapacitou z kořene ověřené cílové větve. První příkaz zachytí přesný budoucí zdrojový commit, který se uvede v protokolu; čistá kopie zabrání přimíchání lokálních změn. `rm -rf` se týká jen `dist/rust` v právě vytvořené kopii.
+Tento postup vychází z `rust-toolchain.toml`, `tools/build-rust.sh`, `tools/README.md` a vstupů webu; jeho část po výpočet otisku WASM byla v T36b vykonána jednou na zdrojové revizi uvedené výše. Při dalším běhu nevytvářej nový build jen kvůli inventáři: pokračuj z uloženého commitu výstupu a ověř jeho obsah. Příkazy níže dokumentují reprodukci build kroku, pokud bude nový build skutečně nutný. `rm -rf` se týká jen `dist/rust` v právě vytvořené kopii.
 
 ```sh
 SOURCE_SHA=$(git rev-parse HEAD)
@@ -84,7 +100,7 @@ Pro místní spuštění v kořeni této kopie použij `python3 -m http.server 8
 
 ## Otevřené podmínky
 
-- Čistý build na samostatném zdrojovém commitu, seznam souborů, verze nástrojů, PDF.js součásti, archiv, jeho otisk a dostupnost po obnovení: **UNVERIFIED**.
+- Čistý build na zdrojovém commitu `7b324a6` a verze nástrojů jsou technicky doloženy. Úplný seznam souborů, hash celého balíčku, PDF.js součásti, archiv a dostupnost po obnovení: **UNVERIFIED**.
 - Úplnost převodu všech 14 skriptů na úrovni jednotlivých funkcí, funkční spuštění `/rust/`, návrat k původnímu JS, obousměrný přenos v1 a nezměněnost jeho dat: **UNVERIFIED**.
 - K2, K11, K12 včetně řezu po úpravě, tisku a náhradního 3D, i nezávislé T36b-Q: **UNVERIFIED** podle `final_only`.
 - Kandidát T36b není zmrazen, T36b-A není plně implementována ani přijata a nasazení nezačalo.
