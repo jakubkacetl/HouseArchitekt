@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T36b
 card: docs/rust/bloky/T36b.yaml
-next_step: prepare
+next_step: work
 next_task: T36b-A
-next_action: T36a-A je zdrojově integrováno na 278c3bf65cfa30cb810d8e685b3aa031070a94c4; dist/rust build 3baf5d809ebd9b6c55baea43512c7f3e7651dc55, WASM SHA-256 77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b. K12 a všechny T36a scénáře UNVERIFIED podle final_only. Připravit T36b-A v příštím běhu; v tomto běhu T36b nezačínat.
+next_action: T36b-A má pouze dokumentační přípravný checkpoint v docs/rust/reference/sestaveni.md a docs/rust/protokoly/T36b.md. Při další kapacitě dokončit zdrojovou inventuru po funkcích, po samostatném zdrojovém commitu provést čistý build a zaznamenat nástroje, soubory, PDF.js a SHA-256 balíčku; doložit dostupnost z nové kopie a shodu po novém načtení. Kandidát se zatím nezmrazuje. K2/K11/K12 a T36b-Q UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -702,7 +702,13 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T36b
+  task: T36b-A
+  scope: dokumentacni_priprava
+  protocol: docs/rust/protokoly/T36b.md
+  reference: docs/rust/reference/sestaveni.md
+  remaining: zdrojova_inventura_po_funkcich_a_ciste_sestaveni
 candidate:
   source_block: T36b
   code_sha: null
