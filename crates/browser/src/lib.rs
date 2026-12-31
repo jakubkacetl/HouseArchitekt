@@ -6,6 +6,7 @@ mod layers;
 mod network_overview;
 mod pilot;
 mod preview;
+mod printing;
 mod route_draft;
 mod storage;
 mod tools;

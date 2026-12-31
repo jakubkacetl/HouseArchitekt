@@ -20,6 +20,7 @@ import { startRouteRecords } from "../route_records/route_records.js";
 import { startMaterialReport } from "../../downloads/csv/download.js";
 import { startNetworkOverview } from "../network_overview/network_overview.js";
 import { startBuilding3d } from "../../webgl/building/building.js";
+import { startSection } from "../printing/section/section.js";
 
 function projectName(json) {
   try {
@@ -123,6 +124,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     materialReport.render();
     networkOverview.render();
     building3d.render();
+    section.render();
   }
 
   function renderActive() {
@@ -303,12 +305,16 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     ...editorContext,
     onVisibilityChange: () => {
       rooms.refreshVisibility(); structure.refreshVisibility();
-      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend(); networkOverview.render(); materialReport.render(); building3d.render();
+      exterior.refreshVisibility(); drywall.refreshVisibility(); routes.refreshLegend(); networkOverview.render(); materialReport.render(); building3d.render(); section.render();
     },
   });
   const building3d = startBuilding3d(root.querySelector("#building-3d"), {
     getActive: editorContext.getActive,
     getOptions: () => ({ ...layers.request(), networkSystems: [...layers.networkSystems()] }),
+  });
+  const section = startSection(root.querySelector("#section-drawing"), {
+    getActive: editorContext.getActive,
+    getOptions: () => layers.request(),
   });
   const electrical = startElectrical(root.querySelector("#electrical"), {
     ...editorContext,

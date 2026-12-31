@@ -23,6 +23,7 @@ exterior = { path = "../building/exterior" }
 lintels = { path = "../building/lintels" }
 structure = { path = "../building/structure" }
 primitives = { path = "../project/primitives" }
+printing = { path = "../output/printing" }
 routes = { path = "../systems/routes" }
 reports = { path = "../output/reports" }
 serialization = { path = "../project/serialization" }
