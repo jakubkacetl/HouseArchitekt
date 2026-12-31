@@ -6,15 +6,37 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T32
-card: docs/rust/bloky/T32.yaml
+next_block: T33
+card: docs/rust/bloky/T33.yaml
 next_step: prepare
-next_task: T32-A
-next_action: T31b-A a T31b jsou implementovány na zdroji 0386354 a buildu c36bdd2; K8/K11 a všechny scénáře UNVERIFIED. Připravit T32-A, v tomto běhu jej nezačínat.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b]
+next_task: T33-A
+next_action: T32-A a T32 jsou zdrojově implementovány na 1ce7ab52; K12 a všechny vlastní scénáře UNVERIFIED. Připravit T33-A, v tomto běhu jej nezačínat.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
+  - block: T32
+    task: T32-A
+    status: open
+    checkpoint_sha: 1ce7ab52d469bae83e178b5de05250841c9020d8
+    protocol: docs/rust/protokoly/T32.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t32-final"
+    implemented_tasks: [T32-A]
+    accepted_tasks: []
+    code_sha: 1ce7ab52d469bae83e178b5de05250841c9020d8
+    checks: {K12: UNVERIFIED}
+    evidence: Tři čtecí listy na podlaží z jednoho WorkingProject; cargo fmt/check prošly pouze technicky. Funkční sestava, výkres, tisk a PDF nebyly ověřeny.
+    remaining:
+      T32-NINE: Ze tří podlaží vznikne přesně devět základních listů před dělením, vždy půdorys/konstrukce/profese ve stejném pořadí.
+      T32-PARITY: Rozměry zdí, otvorů, kót a profesí v mm odpovídají témuž potvrzenému snímku jako T31b, bez duplicitního uloženého modelu.
+      T32-FILTER: Šest fází, společné vrstvy a kóty rozlišené podle profese ovlivní obsah listů bez změny v1 nebo historie.
+      T32-LEGEND: T30 legenda tras všech pater, uložené okruhy a značky E/V/K/P/T odpovídají skutečně viditelným profesím a podlaží.
+      T32-LABEL: labelPosition značky trasy se předá nezávisle na geometrii a společné popisky zůstanou čitelné.
+      T32-SCALE: scale.rs jako jediný převod; 6000 mm v 1 ku 50 znamená 120 mm na papíru až při skutečném tisku.
+      K12: Úplné kritérium řezu a tisku na neměnném kandidátu včetně fyzického měření, dělení, PDF podkladu, poznámky a verze.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T32 scénáře a úplné K12 v T39/T40; bez důkazů T32 nepřijímat.
+    required_before: [T40, COMPLETE, release]
   - block: T12
     task: T12-Q
     status: open

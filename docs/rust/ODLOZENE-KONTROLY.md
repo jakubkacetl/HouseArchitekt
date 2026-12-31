@@ -6,6 +6,17 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T32-FINAL
+
+**Implementováno, nepřijato:** T32-A, zdroj `1ce7ab52d469bae83e178b5de05250841c9020d8`, [protokol T32](protokoly/T32.md). `printing::sheets::assemble` čte jediný potvrzený snímek, vytváří jednu trojici na podlaží, sdílí T21 filtry, T30 legendu a `scale.rs`. Cargo fmt/check prošly pouze technicky. Skutečné listy, PDF ani tisk nebyly funkčně ověřeny; karta nepředepisuje nezávislé review.
+
+- **T32-NINE / T32-PARITY · UNVERIFIED, T39/T40:** na referenčních třech podlažích přesně devět základních listů před dělením; zdi, otvory, kóty, sítě a podlaží odpovídají témuž potvrzenému snímku T31b v mm bez druhého uloženého modelu.
+- **T32-FILTER / T32-LEGEND · UNVERIFIED, T39/T40:** šest fází, vrstvy a profesní kóty v každém listu; T30 trasy všech pater, uložené okruhy a značky E/V/K/P/T po společném filtru, skrytá data i v1 zachována.
+- **T32-LABEL / T32-SCALE · UNVERIFIED, T39/T40:** `labelPosition` nezávislé na bodech trasy a čitelné společné popisky; jediný převod v `scale.rs`, fyzicky 120 mm na papíru pro 6 000 mm při 1 : 50 a 100% tisku.
+- **K12 · UNVERIFIED, T39/T40:** kompletní výkresy a řez s oběma výškami překladů po K2, kalibrovaný PDF podklad, tisk 1 : 50, dělení A2/A4 s 10 mm překryvem, poznámka, verze, legenda, popisové pole a fyzické měření podle [kritérií](KONTROLY.md#k12--řez-a-tisk).
+
+Vše doložit na jediném neměnném kandidátu T36b v závěrečné fázi. Bez důkazů nepřidávat T32 do `accepted_blocks` a neuzavřít T40/COMPLETE. Další implementační karta je pouze připravená T33.
+
 ## T27b-FINAL
 
 - **Implementováno, nepřijato:** T27b-A, zdroj `7f4f8586f6ad93ce117a75649be759494964007d`, `dist/rust` `e6434699a93c5c84d88025d3e21da64873ab373d`, WASM SHA-256 `d70357d73fc99af7683c4d93bb0e9870a59541f01da5b5085e59700b88a4f378`, [protokol](protokoly/T27b.md). Místnostní obrys T17, výluky, přívody a rozdělovač jsou v jediném v1 projektu a Editoru. Technická kompilace prošla; funkční chování **UNVERIFIED**. Karta nepředepisuje nezávislé review.
