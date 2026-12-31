@@ -6,6 +6,17 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T33-FINAL
+
+**Implementováno, nepřijato:** T33-A, zdroj `7684f96671d372fe2ba6294c498c3d9ea78fe74c`, artefakt `a2e009ecdb84e404cf16073e39754665e6096a3c`, [protokol T33](protokoly/T33.md). Řez A–A je samostatné čtecí rozhraní nad stavební scénou stejného aktivního Editoru jako T31b, s volbou roviny, polohy, fází/vrstev, popisků a měřítka. Kompilace a build jsou pouze technické doklady; karta nepředepisuje nezávislé review.
+
+- **T33-K2-LINTELS · UNVERIFIED, T37/T39/T40:** po K2 úpravě druhého překladu řez podél Y v 50 % zobrazí horní hrany 2 210 a 2 230 mm jako dva různé díly ze stejné potvrzené revize jako 3D, bez duplicitního modelu.
+- **T33-PLANE / T33-FILTER · UNVERIFIED, T39/T40:** směr X/Y, poloha 0–100 %, rozsah podlaží a průsečnice stavebních těles; šest fází, vrstvy a změna projektu obnoví výsledek bez změny v1 či historie.
+- **T33-LABEL / T33-SEPARATE · UNVERIFIED, T39/T40:** popisky a měřítko z `scale.rs` jsou čitelné, řez je samostatný mimo devět listů T32, bez předčasného PDF/dělení.
+- **K2/K12 · UNVERIFIED, T37/T39/T40:** úplná kritéria překladů a tisku podle [KONTROLY](KONTROLY.md), včetně fyzického měření až na neměnném kandidátu T36b.
+
+Bez důkazů nepřidávat T33 do `accepted_blocks` a neuzavřít T40/COMPLETE. Další implementační karta je pouze připravená T34.
+
 ## T32-FINAL
 
 **Implementováno, nepřijato:** T32-A, zdroj `1ce7ab52d469bae83e178b5de05250841c9020d8`, [protokol T32](protokoly/T32.md). `printing::sheets::assemble` čte jediný potvrzený snímek, vytváří jednu trojici na podlaží, sdílí T21 filtry, T30 legendu a `scale.rs`. Cargo fmt/check prošly pouze technicky. Skutečné listy, PDF ani tisk nebyly funkčně ověřeny; karta nepředepisuje nezávislé review.

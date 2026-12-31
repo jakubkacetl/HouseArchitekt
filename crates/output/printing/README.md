@@ -11,3 +11,8 @@ půdorys, konstrukce a profese v tomto pořadí. Přijímá tentýž potvrzený
 v mm; `scale.rs` je jediným zdrojem převodu na papír. Profesní list obsahuje
 T30 legendu všech pater a typy značek zvoleného podlaží. Sestava zatím neurčuje
 vzhled, rozvržení, dělení ani PDF.
+
+T33: `section::assemble(project, request)` vrací samostatný řez A–A ze
+stavební scény T31b. Modelové souřadnice zůstávají v mm, rozměr na papíře
+počítá pouze `scale.rs`. Řez není součástí sady základních listů T32 a
+nezavádí PDF ani dělení.
