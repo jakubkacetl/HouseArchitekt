@@ -19,11 +19,11 @@ Stav k revizi `6ec855b5021ad5fc434d3718dfe367244ddbb925`: pouze zdrojová invent
 | `fences.js` | `crates/building/exterior/src/fences/`, `crates/browser/src/tools/exterior/` |
 | `outdoor.js` | `crates/building/exterior/src/surfaces/`, `crates/output/views/src/exterior/` |
 | `structure.js` | `crates/building/lintels/src/`, `crates/building/structure/src/{beams,chimneys}/` |
-| `building-options.js` | `crates/building/architecture/src/openings/`, `crates/building/drywall/src/partitions/` |
+| `building-options.js` | `crates/building/architecture/src/openings/`, `crates/building/drywall/src/{partitions,ceilings}/` |
 | `ceiling-design.js` | `crates/building/drywall/src/ceilings/`, `crates/output/views/src/drywall/` |
 | `app.js` | `crates/project/{editor,serialization}/src/`, `crates/browser/src/`, `crates/output/views/src/` |
 
-Základní tabulka je ověřena existencí uvedených zdrojových adresářů, pořadím v `dist/index.html` a vstupy `web/index.html` / `web/bootstrap.js`; první sedm řádků má níže další zdrojovou inventuru. Přepis má stále podpůrný JavaScript v `web/ui/`, úložišti, vykreslovači a PDF exportu. Tabulka neprokazuje funkční úplnost, obousměrný v1 přenos ani nezávislost na původním `dist/*.js` za běhu; to vyžaduje pozdější doložení.
+Základní tabulka je ověřena existencí uvedených zdrojových adresářů, pořadím v `dist/index.html` a vstupy `web/index.html` / `web/bootstrap.js`; všech 14 řádků má níže dílčí funkční inventuru. Přepis má stále podpůrný JavaScript v `web/ui/`, úložišti, vykreslovači a PDF exportu. Tabulka neprokazuje funkční úplnost, obousměrný v1 přenos ani nezávislost na původním `dist/*.js` za běhu; to vyžaduje pozdější doložení.
 
 ### Funkční vazby: prvních sedm skriptů (dílčí checkpoint)
 
@@ -40,6 +40,22 @@ Následující vazby jsou vyčtené z definic v původních skriptech a ze zdroj
 | `project-tools.js`: varianty, úložiště, podklady a záznamy trasy (`projectRecords`, `initWorkspaceStorage`, `importRaster`, `routeRecordDialog`) | `VariantProject::{open,to_json,set_underlay,set_route_record}` v `crates/browser/src/storage/projects/mod.rs`, `crates/project/serialization/src/v1/`, `crates/browser/src/storage/indexed_db/variants.js` (`openVariantStorage`), `web/ui/projects/projects.js` (`startProjects`), `web/ui/underlay/import.js` (`importRaster`), `web/ui/route_records/route_records.js` (`startRouteRecords`) | [T10b](../bloky/T10b.yaml), [T28](../bloky/T28.yaml). **Nezjištěno:** chování všech záloh, konfliktů, příloh a obousměrného JSON v1 proti původnímu skriptu. |
 
 Žádná z těchto vazeb nebyla v tomto checkpointu spuštěna ani porovnána v UI.
+
+### Funkční vazby: zbývajících sedm skriptů (dílčí checkpoint)
+
+Vazby níže vycházejí z definic původních skriptů a zdrojových vstupů přepisu na revizi `fa4999be573ade829a91433cd7e863bdc7b32643`. Výběr funkcí není vyčerpávající. Každá uvedená mezera je **nepotvrzená shoda**, nikoli prokázaná chyba.
+
+| Původní funkční oblast | Rust a webový vstup | Karty a otevřená mezera |
+| --- | --- | --- |
+| `network-review.js`: nálezy sítí, okruhy a materiál (`reviewNetworks`, `circuitOverview`, `materialRows`) | `crates/output/reports/src/networks/mod.rs` (`inspect_filtered`), `crates/output/reports/src/quantities/mod.rs` (`summarize_filtered`), `crates/output/reports/src/csv/mod.rs` (`serialize`), `VariantProject::network_overview`/`material_report` v `crates/browser/src/storage/projects/mod.rs`, `web/ui/network_overview/network_overview.js` (`startNetworkOverview`), `web/ui/reports/material.js` (`renderMaterialReport`) | [T29](../bloky/T29.yaml), [T30](../bloky/T30.yaml). **Nezjištěno:** úplná shoda všech nálezů, filtrů, délek a exportovaného CSV s původním skriptem. |
+| `fences.js`: změna plotu, brány a připojeného zařízení (`fenceChange`, `gateProblem`, `fenceDevicePlacement`, `fenceMesh`) | `crates/building/exterior/src/fences/mod.rs` (`propose_reposition_with_routes`), `crates/browser/src/tools/exterior/`, `crates/output/views/src/exterior/`, `web/ui/exterior/exterior.js` (`startExterior`), `web/ui/exterior/plan.js` (`drawExterior`) | [T19](../bloky/T19.yaml), [T24](../bloky/T24.yaml), [T31a](../bloky/T31a.yaml). **Nezjištěno:** všechny kolize brány, vazby zařízení a kresba plotu v 2D/3D. |
+| `outdoor.js`: plocha, povrch, body a 3D těleso (`validOutdoor`, `outdoorParts`, `outdoorDrag`, `outdoorMesh`) | `crates/building/exterior/src/surfaces/mod.rs` (`describe`, `style`), `crates/browser/src/tools/exterior/`, `crates/output/views/src/exterior/`, `web/ui/exterior/exterior.js` (`startExterior`), `web/ui/exterior/plan.js` (`drawExterior`) | [T19](../bloky/T19.yaml), [T31a](../bloky/T31a.yaml). **Nezjištěno:** shoda všech tvarů, rastrů, fáze a zobrazení v modelu. |
+| `structure.js`: rozsah překladu, spřažení, kolize a trámy (`lintelSpan`, `lintelCouplingProblem`, `lintelsOverlap`, `beamLayout`) | `crates/building/lintels/src/{span.rs,collision.rs,coupling/}`, `crates/building/structure/src/beams/`, `crates/browser/src/tools/{lintels,structure}/`, `web/ui/{lintels,structure}/` (`startStructure` v `structure.js`) | [T12](../bloky/T12.yaml), [T18](../bloky/T18.yaml), [T31a](../bloky/T31a.yaml). **Nezjištěno:** úplná shoda všech variant uložení, kolizí, popisků a 3D geometrie. |
+| `building-options.js`: kategorie dveří, pouzdro a rastry stěn/stropů (`doorDimensions`, `pocketOpeningParts`, `ceilingGridLayout`, `wallGridLayout`) | `crates/building/architecture/src/openings/`, `crates/building/drywall/src/{partitions,ceilings}/`, `crates/browser/src/tools/{openings,drywall}/`, `web/ui/openings/`, `web/ui/drywall/drywall.js` (`startDrywall`) | [T11](../bloky/T11.yaml), [T20](../bloky/T20.yaml). **Nezjištěno:** shoda všech nabídek, materiálů, dveřních variant a rastrů. |
+| `ceiling-design.js`: návrh podhledu, výluky, profily a soupis (`ceilingProfileRuns`, `designedCeilingLayout`, `ceilingDesignSummary`) | `crates/building/drywall/src/ceilings/geometry.rs` (`derive`), `crates/building/drywall/src/ceilings/`, `crates/output/views/src/drywall/` (`scene`), `crates/browser/src/tools/drywall/` (`validate_ceiling`), `web/ui/drywall/{drywall.js,plan.js}` | [T20](../bloky/T20.yaml), [T29](../bloky/T29.yaml). **Nezjištěno:** shoda všech řezů profilů, výluk a materiálových množství. |
+| `app.js`: načtení/validace v1, společná historie, vrstvy, půdorys a 3D (`validProject`, `commit`, `pushHistory`, `drawPlan`, `findSelection`, `setView`) | `crates/project/serialization/src/v1/`, `crates/project/editor/src/project/mod.rs` (`Editor::commit_preview`, `undo`, `redo`), `crates/browser/src/storage/projects/mod.rs` (`VariantProject`), `crates/output/views/src/`, `web/bootstrap.js`, `web/ui/plan.js` (`planTransform`), `crates/browser/src/webgl/building/building.js` (`startBuilding3d`) | [T07](../bloky/T07.yaml), [T08](../bloky/T08.yaml), [T09](../bloky/T09.yaml), [T15](../bloky/T15.yaml), [T31a](../bloky/T31a.yaml). **Nezjištěno:** úplné přiřazení rozsáhlé obsluhy vstupů, kresby, historie a chybových větví; bez UI nelze tvrdit funkční shodu. |
+
+Zdrojová inventura nyní pokrývá vybrané funkční oblasti všech 14 skriptů. Nejde o úplný soupis funkcí ani o akceptační porovnání.
 
 ## Reprodukovatelný postup pro navazující běh
 

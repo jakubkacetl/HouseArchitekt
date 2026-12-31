@@ -10,7 +10,7 @@ next_block: T36b
 card: docs/rust/bloky/T36b.yaml
 next_step: work
 next_task: T36b-A
-next_action: T36b-A má dokumentační checkpoint v docs/rust/reference/sestaveni.md a docs/rust/protokoly/T36b.md; funkční vazby jsou zdrojově zmapovány pro prvních 7 ze 14 skriptů bez ověření shody. Při další kapacitě dokončit zbývajících 7, po samostatném zdrojovém commitu provést čistý build a zaznamenat nástroje, soubory, PDF.js a SHA-256 balíčku; doložit dostupnost z nové kopie a shodu po novém načtení. Kandidát se zatím nezmrazuje. K2/K11/K12 a T36b-Q UNVERIFIED.
+next_action: T36b-A má v docs/rust/reference/sestaveni.md zdrojovou inventuru vybraných funkcí všech 14 skriptů, ale úplnost převodu a funkční shoda nebyly doloženy. Při další kapacitě stanovit samostatný zdrojový commit, provést čistý build podle reference, zaznamenat nástroje, úplný výčet souborů včetně PDF.js a SHA-256 balíčku; doložit dostupnost z nové kopie a shodu po novém načtení. Kandidát se zatím nezmrazuje. K2/K11/K12 a T36b-Q UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -708,7 +708,7 @@ work_in_progress:
   scope: dokumentacni_priprava
   protocol: docs/rust/protokoly/T36b.md
   reference: docs/rust/reference/sestaveni.md
-  remaining: zdrojova_inventura_zbyvajicich_sedmi_a_ciste_sestaveni
+  remaining: ciste_sestaveni_a_dolozeni_vystupu
 candidate:
   source_block: T36b
   code_sha: null
