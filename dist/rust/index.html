@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./ui/drywall/drywall.css">
   <link rel="stylesheet" href="./ui/layers/layers.css">
   <link rel="stylesheet" href="./webgl/building/building.css">
+  <link rel="stylesheet" href="./ui/printing/section/section.css">
   <link rel="stylesheet" href="./ui/electrical/electrical.css">
   <link rel="stylesheet" href="./ui/plumbing/plumbing.css">
   <link rel="stylesheet" href="./ui/gas/gas.css">
@@ -114,6 +115,18 @@
           </div>
           <p>Levým tlačítkem otáčet, pravým posouvat, kolečkem přiblížit.</p>
           <p id="building-3d-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="section-drawing" class="section-drawing" aria-labelledby="section-drawing-title">
+          <h2 id="section-drawing-title">Samostatný řez A–A</h2>
+          <div class="section-drawing-controls">
+            <label>Směr řezu <select id="section-axis"><option value="y">Podél Y</option><option value="x">Podél X</option></select></label>
+            <label>Poloha (%) <input id="section-position" type="number" min="0" max="100" step="0.1" value="50"></label>
+            <label>Měřítko 1 : <input id="section-scale" type="number" min="1" max="10000" step="1" value="50"></label>
+          </div>
+          <p id="section-caption"></p>
+          <svg id="section-geometry" role="img" aria-label="Samostatný řez A–A"></svg>
+          <ul id="section-labels" aria-label="Popisky řezu"></ul>
+          <p id="section-status" role="status" aria-live="polite"></p>
         </section>
         <section id="underlay" aria-labelledby="underlay-title">
           <h2 id="underlay-title">Podklad podlaží</h2>
