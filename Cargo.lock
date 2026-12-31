@@ -149,7 +149,12 @@ version = "0.1.0"
 name = "printing"
 version = "0.1.0"
 dependencies = [
+ "architecture",
  "primitives",
+ "reports",
+ "serde",
+ "serialization",
+ "views",
 ]
 
 [[package]]

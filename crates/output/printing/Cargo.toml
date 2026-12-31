@@ -10,3 +10,8 @@ workspace = true
 
 [dependencies]
 primitives = { path = "../../project/primitives" }
+architecture = { path = "../../building/architecture" }
+serialization = { path = "../../project/serialization" }
+views = { path = "../views" }
+reports = { path = "../reports" }
+serde = { version = "1", features = ["derive"] }
