@@ -6,15 +6,39 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T34
-card: docs/rust/bloky/T34.yaml
+next_block: T35
+card: docs/rust/bloky/T35.yaml
 next_step: prepare
-next_task: T34-A
-next_action: T33-A a T33 jsou zdrojově implementovány na a2e009ecdb84e404cf16073e39754665e6096a3c; K2/K12 a všechny vlastní scénáře UNVERIFIED. Připravit T34-A, v tomto běhu jej nezačínat.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33]
+next_task: T35-A
+next_action: T34-A a T34 jsou zdrojově implementovány na 981a0a7ad2fca54abf330e564eeb6552e8894be5; K11 a všechny vlastní scénáře UNVERIFIED. Připravit T35-A, v tomto běhu jej nezačínat.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
+  - block: T34
+    task: T34-A
+    status: open
+    checkpoint_sha: 981a0a7ad2fca54abf330e564eeb6552e8894be5
+    protocol: docs/rust/protokoly/T34.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t34-final"
+    implemented_tasks: [T34-A]
+    accepted_tasks: []
+    code_sha: b849b0276ca031f3f116443f31b1acedf38690b1
+    wasm_sha256: bbdc6dd2071b6ec44f12c6b77ba60c2a81b5d514567ebc1b72c88e042bbcb4c7
+    checks: {K11: UNVERIFIED}
+    evidence: Jediná potvrzená scéna T31b pro WebGL i Canvas, sdílená kamera, pohledy a přepnutí při nedostupném nebo ztraceném WebGL. Syntaxe JS a jeden release build jsou pouze technické; funkčnost neověřena.
+    remaining:
+      T34-PAN-RIGHT: Skutečný držený pravý tah posune model bez změny patra, varianty, dat a historie; není to důkaz T15 2D.
+      T34-ORBIT: Levý tah otočí model v obou plátnech, pravý tah jej neotočí.
+      T34-ZOOM-VIEWS: Kolečko a čtyři pohledy fungují a zachovají vybrané patro i obsah scény.
+      T34-CAPTURE: Pointerup, pointercancel a lostpointercapture ukončí jen vlastní gesto; přepnutí patra, varianty nebo plátna nenechá starý tah aktivní.
+      T34-FALLBACK: Nespustitelné WebGL i ztráta kontextu zobrazí použitelný Canvas; obnovení kontextu vrátí WebGL bez ztráty výběru.
+      T34-SAME-SCENE: WebGL a Canvas zobrazí stejné stavby, trasy, prostupy, zařízení a smyčky z potvrzené revize T31b.
+      T34-FILTER-CUT: Po posunu a zoomu zůstává rozsah pater, šest fází, vrstvy, stropy, sítě a samostatný řez T33 shodný s volbami.
+      K11: Úplné 3D a kamerové kritérium na neměnném kandidátu včetně řezu a náhradního pohledu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T34 scénáře a úplné K11 v T39; bez důkazů T34 nepřijímat.
+    required_before: [T40, COMPLETE, release]
   - block: T33
     task: T33-A
     status: open

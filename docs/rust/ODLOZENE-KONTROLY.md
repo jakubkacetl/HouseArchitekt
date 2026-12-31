@@ -6,6 +6,10 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T34-final
+
+**Implementováno · T34-A, K11 a vlastní scénáře UNVERIFIED.** Zdroj `b849b0276ca031f3f116443f31b1acedf38690b1`, integrovaný `dist/rust` `981a0a7ad2fca54abf330e564eeb6552e8894be5`, [protokol T34](protokoly/T34.md). Jediné release sestavení a syntaxe JS jsou technické doklady. Na neměnném kandidátu T36b doložit `T34-PAN-RIGHT`, `T34-ORBIT`, `T34-ZOOM-VIEWS`, `T34-CAPTURE`, `T34-FALLBACK`, `T34-SAME-SCENE`, `T34-FILTER-CUT` a celé K11 v T39. Historický 3D pravý pan nesplňuje odlišný T15-PAN-RIGHT v 2D. Bez skutečných dokladů T34 nepřidávat do `accepted_blocks`, neuzavřít T40 ani nevydat. Žádné nasazení.
+
 ## T33-FINAL
 
 **Implementováno, nepřijato:** T33-A, zdroj `7684f96671d372fe2ba6294c498c3d9ea78fe74c`, artefakt `a2e009ecdb84e404cf16073e39754665e6096a3c`, [protokol T33](protokoly/T33.md). Řez A–A je samostatné čtecí rozhraní nad stavební scénou stejného aktivního Editoru jako T31b, s volbou roviny, polohy, fází/vrstev, popisků a měřítka. Kompilace a build jsou pouze technické doklady; karta nepředepisuje nezávislé review.
