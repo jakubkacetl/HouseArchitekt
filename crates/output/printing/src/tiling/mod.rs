@@ -97,7 +97,12 @@ pub fn a2_on_a4(source_id: &str, source_revision: &str) -> Result<Plan, &'static
                     row + 1,
                     column + 1
                 ),
-                source_mm: RectMm { x, y, width, height },
+                source_mm: RectMm {
+                    x,
+                    y,
+                    width,
+                    height,
+                },
                 content_mm: RectMm {
                     x: MARGIN_MM,
                     y: MARGIN_MM,
@@ -110,7 +115,12 @@ pub fn a2_on_a4(source_id: &str, source_revision: &str) -> Result<Plan, &'static
     Ok(Plan {
         source_id: source_id.into(),
         source_revision: source_revision.into(),
-        source_mm: RectMm { x: 0.0, y: 0.0, width: A2_WIDTH_MM, height: A2_HEIGHT_MM },
+        source_mm: RectMm {
+            x: 0.0,
+            y: 0.0,
+            width: A2_WIDTH_MM,
+            height: A2_HEIGHT_MM,
+        },
         page_width_mm,
         page_height_mm,
         margin_mm: MARGIN_MM,
