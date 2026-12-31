@@ -1,6 +1,6 @@
 # T36b-A · příprava čistého sestavení
 
-Původní příprava vyšla z revize `6ec855b5021ad5fc434d3718dfe367244ddbb925`. T36a má uložený build commit `3baf5d809ebd9b6c55baea43512c7f3e7651dc55` a WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b` podle [protokolu](../protokoly/T36a.md). T36b nyní má pouze technický clean build popsaný níže; spuštění a ověření kompletního balíčku neproběhlo.
+Původní příprava vyšla z revize `6ec855b5021ad5fc434d3718dfe367244ddbb925`. T36a má uložený build commit `3baf5d809ebd9b6c55baea43512c7f3e7651dc55` a WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b` podle [protokolu](../protokoly/T36a.md). T36b má technicky doložený clean build a uložený balíček popsaný níže; UI a funkční ověření neproběhlo.
 
 ## T36b · jediné čisté sestavení
 
@@ -16,7 +16,22 @@ Zdrojový commit `7b324a6633cefbefc68b1380f96a6ad1adc3718d` byl před sestavení
 | Commit výstupu | `70721fa1fd571046e90c3c914034fdc1400da8dd` |
 | WASM SHA-256 | `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` (`dist/rust/wasm/browser_bg.wasm`) |
 
-Po buildu se proti zdrojovému commitu změnil jen `dist/rust/wasm/browser_bg.wasm` (3 471 813 → 3 471 941 B); tento soubor byl uložen samostatným commitem výstupu. Úplný výčet, hash celého balíčku včetně PDF.js, archiv, dostupnost z nové kopie a shoda po novém načtení jsou stále **UNVERIFIED**. Odlišný otisk WASM oproti T36a není důkazem funkční změny ani její absence.
+Po buildu se proti zdrojovému commitu změnil jen `dist/rust/wasm/browser_bg.wasm` (3 471 813 → 3 471 941 B); tento soubor byl uložen samostatným commitem výstupu. Odlišný otisk WASM oproti T36a není důkazem funkční změny ani její absence.
+
+## Neměnný balíček a obnova
+
+Balíčkem je přesný Git obsah `dist/rust/` v build commitu `70721fa1fd571046e90c3c914034fdc1400da8dd`. [Úplný deterministicky řazený soupis SHA-256](t36b-files.sha256) obsahuje **271 souborů**, včetně **198 souborů `vendor/pdf/`** (modul, worker, mapy znaků, fonty a WASM PDF.js). SHA-256 soupisu je `9715c00226e33b645ad7e53a07abc796ef400355677147364b8a897950a34ba2`. Git strom `dist/rust` v pozdějším dokumentačním commitu `63604d62ca17e151311606d28c19bfad2feb6dff` je shodný se stromem build commitu: `3ff653b51efdf6662770f17dc885f96050eb1b3d`.
+
+Kanoničnost archivu určuje příkaz s **commit SHA**, formátem tar a cestou `dist/rust`; archiv není duplikován v Gitu. Výsledný proud má 8 929 280 B a SHA-256 **`ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6`**. Z kořene čisté Git kopie jej obnovíš přesně takto:
+
+```sh
+git archive --format=tar 70721fa1fd571046e90c3c914034fdc1400da8dd dist/rust | tar -xf -
+sha256sum --status -c docs/rust/reference/t36b-files.sha256
+```
+
+Pro ověření tar otisku bez uložení velké kopie: `git archive --format=tar 70721fa1fd571046e90c3c914034fdc1400da8dd dist/rust | sha256sum`. Soupis je dostupný z následujícího dokumentačního commitu, ne ze staršího build commitu. Při extrakci do samostatného prázdného adresáře zadej `tar -xf - -C CIL`; pak ověř soupis z kořene `CIL`.
+
+Technická obnova byla skutečně provedena: nový vzdálený Git klon se čistě přepnul na `70721fa1fd571046e90c3c914034fdc1400da8dd`; tar otisk byl znovu `ed0af507…d6` a `sha256sum --status -c` uspěl pro všech 271 souborů. Samostatné rozbalení archivu dalo rovněž 271 shodných souborů. Jde o dostupnost a bajtovou shodu artefaktu, nikoli o spuštění `/rust/`, funkční shodu, tisk či review.
 
 ## Inventura čtrnácti původních skriptů
 
@@ -100,7 +115,7 @@ Pro místní spuštění v kořeni této kopie použij `python3 -m http.server 8
 
 ## Otevřené podmínky
 
-- Čistý build na zdrojovém commitu `7b324a6` a verze nástrojů jsou technicky doloženy. Úplný seznam souborů, hash celého balíčku, PDF.js součásti, archiv a dostupnost po obnovení: **UNVERIFIED**.
+- Čistý build na zdrojovém commitu `7b324a6`, verze nástrojů, úplný soupis, PDF.js součásti, tar SHA-256 a shoda po technické obnově z nové kopie jsou doloženy výše. Chování po otevření v prohlížeči: **UNVERIFIED**.
 - Úplnost převodu všech 14 skriptů na úrovni jednotlivých funkcí, funkční spuštění `/rust/`, návrat k původnímu JS, obousměrný přenos v1 a nezměněnost jeho dat: **UNVERIFIED**.
 - K2, K11, K12 včetně řezu po úpravě, tisku a náhradního 3D, i nezávislé T36b-Q: **UNVERIFIED** podle `final_only`.
-- Kandidát T36b není zmrazen, T36b-A není plně implementována ani přijata a nasazení nezačalo.
+- T36b-A je technicky implementována; kandidát je zmrazen na build commitu `70721fa`. T36b jako celek není přijat a nasazení nezačalo.

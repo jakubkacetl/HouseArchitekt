@@ -6,6 +6,22 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T36b-final
+
+**T36b-A technicky implementováno, T36b nepřijato.** Zdroj `7b324a6633cefbefc68b1380f96a6ad1adc3718d`, build `70721fa1fd571046e90c3c914034fdc1400da8dd`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034`; [soupis 271 souborů](reference/t36b-files.sha256), [postup a otisk balíčku](reference/sestaveni.md), [protokol](protokoly/T36b.md). Kanonický `git archive --format=tar` výstupu má SHA-256 `ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6`. V nové čisté Git kopii i po rozbalení archivu se shodovaly otisky všech souborů včetně PDF.js. To potvrzuje uložený artefakt, ne chování aplikace. Na jediném zmrazeném kandidátu doložit:
+
+| ID | Otevřené očekávání |
+| --- | --- |
+| T36b-A-ACCEPT | Technická část doložena: zdrojový commit, uložený balíček, SHA-256, návod k sestavení i návratu jsou dostupné. Skutečné spuštění a návrat v UI **UNVERIFIED**, při závěrečné kontrole ověřit. |
+| T36b-Q · UNVERIFIED | Nový nezávislý read-only kontrolor ověří K2/K11/K12 včetně řezu po úpravě, společného popisu a náhradního 3D. |
+| T36b-Q-ACCEPT · UNVERIFIED | Fyzický tisk 100 %: délka 6 m při 1 : 50 skutečně 120 mm na papíře; samostatný řez a společný popis. |
+| K2 · UNVERIFIED | Úprava překladu, historie a odpovídající řez ze stejné revize. |
+| K11 · UNVERIFIED | Úplná 3D stavba a sítě, vrstvy, kamera, řez a náhradní Canvas. |
+| K12 · UNVERIFIED | PDF.js podklad, kompletní a dělené výkresy, samostatný řez a fyzické měřítko. |
+| T36b-BLOCK-ACCEPT · UNVERIFIED | Technický balíček je doložen, ale kontrolor musí doložit řez, tisk a náhradní 3D; bez toho T36b nepřijmout. Bez nasazení. |
+
+Závěrečnou kontrolu proveď podle T37–T40 a T36b-Q na stejném artefaktu; při změně kódu či balíčku obnov kandidáta podle [START](START.md#obnova-po-změně-kontrolovaného-sestavení). Před T40/COMPLETE/release nesmí zůstat otevřeno.
+
 ## T36a-final
 
 **T36a-A zdrojově implementováno; K12 a vlastní scénáře UNVERIFIED.** Zdroj `278c3bf65cfa30cb810d8e685b3aa031070a94c4`, build `3baf5d809ebd9b6c55baea43512c7f3e7651dc55`, WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b`, [protokol T36a](protokoly/T36a.md). Jediný technický release build není akceptace. Na neměnném kandidátu T36b v T39/T40 doložit:
