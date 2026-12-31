@@ -143,8 +143,28 @@ function draw(page, metadata) {
   return canvas;
 }
 
+// T36a kreslí jedinou hotovou T35 předlohu před vyříznutím celé sady.
+export { draw as renderPdfPage, pdf as encodePdf };
+
 export function startPdfExport(root, { getActive, getOptions }) {
   const form = root.querySelector("form"), status = root.querySelector("[role=status]");
+  const kind = form.elements.namedItem("kind"), tileField = form.querySelector("[data-tile-sheet]");
+  const tileSelect = form.elements.namedItem("tileSheet");
+  function refreshTileSheets() {
+    const tiled = kind.value === "tiles";
+    tileField.hidden = !tiled; tileSelect.disabled = !tiled;
+    if (!tiled) return;
+    const selected = tileSelect.value;
+    const active = getActive();
+    const floors = active ? JSON.parse(active.editor.to_json()).floors || [] : [];
+    const names = ["Půdorys", "Konstrukce", "Profese"];
+    tileSelect.replaceChildren(...floors.flatMap((floor, floorIndex) =>
+      names.map((name, kindIndex) => new Option(`${floor.name} · ${name}`, String(floorIndex * 3 + kindIndex)))));
+    if ([...tileSelect.options].some(option => option.value === selected)) tileSelect.value = selected;
+  }
+  kind.addEventListener("change", refreshTileSheets);
+  tileSelect.addEventListener("focus", refreshTileSheets);
+  refreshTileSheets();
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const active = getActive();
@@ -155,6 +175,28 @@ export function startPdfExport(root, { getActive, getOptions }) {
       const data = new FormData(form), denominator = Number(data.get("scale"));
       if (!Number.isSafeInteger(denominator) || denominator < 1) throw new Error("Měřítko musí být kladné celé číslo.");
       const snapshot = active.editor.to_json();
+      if (data.get("kind") === "tiles") {
+        const selectedSheet = data.get("tileSheet");
+        const sheetIndex = Number(selectedSheet);
+        const floors = JSON.parse(snapshot).floors || [];
+        if (selectedSheet === null || selectedSheet === "" || !Number.isSafeInteger(sheetIndex) ||
+            sheetIndex < 0 || sheetIndex >= floors.length * 3)
+          throw new Error("Vyberte jeden platný list k dělení.");
+        const metadata = { name: JSON.parse(snapshot).name || "Projekt", site: String(data.get("site")).trim(), author: String(data.get("author")).trim(), version: String(data.get("version")).trim(), note: String(data.get("note")).trim(), date: new Date().toLocaleDateString("cs-CZ") };
+        const tiled = JSON.parse(active.editor.pdf_tiled_sheet(JSON.stringify({ ...getOptions(), scaleDenominator: denominator }), sheetIndex));
+        if (getActive()?.editor !== active.editor || active.editor.to_json() !== snapshot)
+          throw new Error("Projekt se během exportu změnil.");
+        const { renderTiledPdf } = await import("../tiling/tiling.js");
+        const blob = await renderTiledPdf(tiled, metadata);
+        if (getActive()?.editor !== active.editor || active.editor.to_json() !== snapshot)
+          throw new Error("Projekt se během exportu změnil.");
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a"); link.href = url;
+        link.download = `${metadata.name.replace(/[^\p{L}\p{N}._-]+/gu, "-")}-dily-${sheetIndex + 1}.pdf`;
+        link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+        status.textContent = `PDF připraveno: ${tiled.pages.length} dílů A4 z jednoho listu. Tiskněte ve skutečné velikosti (100 %).`;
+        return;
+      }
       const section = data.get("kind") === "section" ? {
         ...getOptions(),
         axis: root.ownerDocument.querySelector("#section-axis").value,
