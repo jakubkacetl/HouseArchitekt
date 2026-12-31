@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="./ui/layers/layers.css">
   <link rel="stylesheet" href="./webgl/building/building.css">
   <link rel="stylesheet" href="./ui/printing/section/section.css">
+  <link rel="stylesheet" href="./ui/printing/export/export.css">
   <link rel="stylesheet" href="./ui/electrical/electrical.css">
   <link rel="stylesheet" href="./ui/plumbing/plumbing.css">
   <link rel="stylesheet" href="./ui/gas/gas.css">
@@ -128,6 +129,20 @@
           <svg id="section-geometry" role="img" aria-label="Samostatný řez A–A"></svg>
           <ul id="section-labels" aria-label="Popisky řezu"></ul>
           <p id="section-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="pdf-export" class="pdf-export" aria-labelledby="pdf-export-title">
+          <h2 id="pdf-export-title">Výkresy PDF</h2>
+          <form>
+            <label>Výstup <select name="kind"><option value="sheets">Listy všech podlaží</option><option value="section">Samostatný řez A–A</option></select></label>
+            <label>Měřítko 1 : <input name="scale" type="number" min="1" max="10000" step="1" value="50" required></label>
+            <label>Místo stavby <input name="site" maxlength="100"></label>
+            <label>Zpracoval <input name="author" maxlength="80"></label>
+            <label>Verze výkresu <input name="version" maxlength="40"></label>
+            <label class="wide">Poznámka <textarea name="note" maxlength="240" rows="2"></textarea></label>
+            <button type="submit">Stáhnout PDF</button>
+          </form>
+          <p>Listy mají skutečný rozměr A4–A0. Tiskněte ve skutečné velikosti (100 %). Dělení připraví T36a.</p>
+          <p role="status" aria-live="polite"></p>
         </section>
         <section id="underlay" aria-labelledby="underlay-title">
           <h2 id="underlay-title">Podklad podlaží</h2>
