@@ -6,15 +6,40 @@ instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T35
-card: docs/rust/bloky/T35.yaml
+next_block: T36a
+card: docs/rust/bloky/T36a.yaml
 next_step: prepare
-next_task: T35-A
-next_action: T34-A a T34 jsou zdrojově implementovány na 981a0a7ad2fca54abf330e564eeb6552e8894be5; K11 a všechny vlastní scénáře UNVERIFIED. Připravit T35-A, v tomto běhu jej nezačínat.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34]
+next_task: T36a-A
+next_action: T35-A a T35 jsou zdrojově implementovány na 0aff5e838be1728452e9b2bcc5ce0a84297088fa, sestavení 280af65bb86e2fc0d68673cb4bf981f0a0ce2c0a; K12 a vlastní scénáře UNVERIFIED. Připravit T36a-A, v tomto běhu jej nezačínat.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
+  - block: T35
+    task: T35-A
+    status: open
+    checkpoint_sha: 280af65bb86e2fc0d68673cb4bf981f0a0ce2c0a
+    protocol: docs/rust/protokoly/T35.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t35-final"
+    implemented_tasks: [T35-A]
+    accepted_tasks: []
+    code_shas: [fb9fbff6363e4132dabd430437a225f4f0505831, 0aff5e838be1728452e9b2bcc5ce0a84297088fa]
+    code_sha: 0aff5e838be1728452e9b2bcc5ce0a84297088fa
+    wasm_sha256: a6cff6d970ed74281e75bff7a455ea492798d09d13d3c82722a9dd70421b21c3
+    checks: {K12: UNVERIFIED}
+    evidence: PDF jednotlivých listů a samostatného řezu, měřítko přes scale.rs, fyzický rozměr stránky, legenda T30 a popisové pole jsou integrovány. Hostitelská a WASM kompilace, syntaxe JS a release build jsou pouze technické; funkčnost neověřena.
+    remaining:
+      T35-NINE: Devět základních listů T32 ze tří pater ve správném pořadí, bez samostatného řezu v sadě.
+      T35-SECTION: Řez X/Y a poloha 0–100 % vychází z téhož potvrzeného projektu, vrstev a fází.
+      T35-SCALE: PDF MediaBox A4–A0 a 6000 mm při 1 ku 50 fyzicky 120 mm při tisku 100 %, změřit až ve finále.
+      T35-METADATA: Poznámka, verze, místo, autor, datum a dolní pravé popisové pole na listech i řezu.
+      T35-LEGEND-LABEL: E/V/K/P/T, legenda všech pater a okruhů, jejich barvy, původní labelPosition a čitelné nekolidující popisky.
+      T35-SNAPSHOT: Jeden potvrzený Editor, změna projektu během exportu nevytvoří směs revizí.
+      T35-NO-TILES: Jednotlivý list před T36a bez dělení a simulovaného měření.
+      K12: Úplné kritérium řezu, PDF podkladu a tisku na neměnném kandidátu včetně fyzického měření.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T35 scénáře a úplné K12 v T39/T40; bez důkazů T35 nepřijímat.
+    required_before: [T40, COMPLETE, release]
   - block: T34
     task: T34-A
     status: open

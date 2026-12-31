@@ -6,6 +6,23 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T35-final
+
+**T35-A zdrojově implementováno; K12 a vlastní scénáře UNVERIFIED.** Zdroj `0aff5e838be1728452e9b2bcc5ce0a84297088fa`, sestavení `280af65bb86e2fc0d68673cb4bf981f0a0ce2c0a`, WASM SHA-256 `a6cff6d970ed74281e75bff7a455ea492798d09d13d3c82722a9dd70421b21c3`, [protokol T35](protokoly/T35.md). PDF jednotlivých listů T32 a samostatného řezu T33 používá převod `scale.rs`, fyzický rozměr stránky, legendu T30, pozici popisků a popisové pole. Technická kompilace a sestavení nejsou akceptace. Na neměnném kandidátu T36b v T39/T40 doložit:
+
+| ID | Povinný scénář |
+| --- | --- |
+| T35-NINE | Devět základních listů ze tří pater v pořadí T32. |
+| T35-SECTION | Samostatný řez X/Y, poloha, fáze a vrstvy z potvrzeného projektu. |
+| T35-SCALE | PDF rozměr A4–A0 a 6 000 mm při 1 : 50 fyzicky 120 mm při tisku 100 %. |
+| T35-METADATA | Poznámka, verze a čitelné dolní pravé popisové pole na listech i řezu. |
+| T35-LEGEND-LABEL | Legenda E/V/K/P/T, všechny patra a okruhy, jejich barvy, původní `labelPosition` a nekolidující popisky. |
+| T35-SNAPSHOT | Jeden potvrzený Editor a odmítnutí změny projektu během exportu. |
+| T35-NO-TILES | Jednotlivý list před T36a, bez dělení a simulovaného měření. |
+| K12 | Všechna kritéria řezu, podkladu a tisku včetně fyzického měření na jediném kandidátu. |
+
+Bez důkazů T35 nepřidávat do `accepted_blocks`, neuzavřít T40 ani nevydat. T36a řeší až dělení s překryvem 10 mm.
+
 ## T34-final
 
 **Implementováno · T34-A, K11 a vlastní scénáře UNVERIFIED.** Zdroj `b849b0276ca031f3f116443f31b1acedf38690b1`, integrovaný `dist/rust` `981a0a7ad2fca54abf330e564eeb6552e8894be5`, [protokol T34](protokoly/T34.md). Jediné release sestavení a syntaxe JS jsou technické doklady. Na neměnném kandidátu T36b doložit `T34-PAN-RIGHT`, `T34-ORBIT`, `T34-ZOOM-VIEWS`, `T34-CAPTURE`, `T34-FALLBACK`, `T34-SAME-SCENE`, `T34-FILTER-CUT` a celé K11 v T39. Historický 3D pravý pan nesplňuje odlišný T15-PAN-RIGHT v 2D. Bez skutečných dokladů T34 nepřidávat do `accepted_blocks`, neuzavřít T40 ani nevydat. Žádné nasazení.
