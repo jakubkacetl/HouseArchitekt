@@ -38,6 +38,8 @@ Pro stěny, otvory, místnosti, kóty, schody a podlaží používej shodné ná
 
 Stavební 3D scénu T31a odvozuje `crates/output/views/src/scene/building/` z jediného `WorkingProject`; vektorové trojúhelníky předává `crates/browser/src/webgl/building/` potvrzenému `VariantProject`. `webgl/building/building.js` vykresluje stejná tělesa přes WebGL nebo náhradní Canvas 2D. Volba patra, šesti fází, stavebních vrstev a stropů zůstává čtecí a mimo v1 projekt.
 
+T31b skládá v `crates/output/views/src/scene/networks/` osy tras a prostupy z `systems/routes`, zařízení z existujících profesních pohledů a smyčky T27. `crates/browser/src/webgl/networks/` převádí tento čtecí výstup na zobrazovací úsečky a značky pro tutéž WebGL/Canvas scénu T31a. Délky a vazby zůstávají vlastnictvím T23/T27; filtr sítí je mimo v1 projekt.
+
 ## Pravidla změn
 
 - Moduly nástrojů vlastní příkazy a jejich validaci. `editor` potvrzuje změny společně, eviduje revize a historii. Náhled při tažení pracuje s návrhem změny, potvrzené gesto vytváří jediný záznam. Zrušení zahodí návrh. [Potvrzení tažení](https://github.com/jakubkacetl/HouseArchitekt/blob/7d51580902f8415e259e5449b5a6b9addac84a23/dist/app.js#L1985-L1998)

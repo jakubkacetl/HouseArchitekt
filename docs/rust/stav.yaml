@@ -3,15 +3,15 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: PAUSED
+status: READY
 verification_mode: final_only
 phase: implementation
-next_block: T31b
-card: docs/rust/bloky/T31b.yaml
-next_step: work
-next_task: T31b-A
-next_action: T31b-A partial na 7cf1611. Čtecí 3D osy tras, explicitních prostupů a odvozená E/V/K/P zařízení jsou v scene/networks; pokračovat T zařízeními, smyčkami a integrací WebGL/UI. K8/K11 a scénáře zůstávají UNVERIFIED. T32 nezačínat.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a]
+next_block: T32
+card: docs/rust/bloky/T32.yaml
+next_step: prepare
+next_task: T32-A
+next_action: T31b-A a T31b jsou implementovány na zdroji 0386354 a buildu c36bdd2; K8/K11 a všechny scénáře UNVERIFIED. Připravit T32-A, v tomto běhu jej nezačínat.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -516,6 +516,36 @@ deferred_blocks:
     exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
     resume: Na neměnném kandidátu T36b doložit K11 a všechny scénáře v T39; bez důkazů T31a nepřijímat.
     required_before: [T40, COMPLETE, release]
+  - block: T31b
+    task: T31b-A
+    status: open
+    checkpoint_sha: c36bdd282e0867009cff00591d612227ba4d7e3c
+    protocol: docs/rust/protokoly/T31b.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t31b-final"
+    implemented_tasks: [T31b-A]
+    accepted_tasks: []
+    code_shas: [707a37cd88cef37fb1c113e0135b5f8f27d80396, 8f325103ba2ac5ff16ddd8a332ea0a65a17c0bd5, 2003fb77f524022801b2d67db78ce75adfad3d7f, 7cf161130f570d0a39a5cd2fb96f8d9014c52ccd, 090a2472b89699764e971ee1852f19f80cebdb0c, dbf9a4deb3267677f000541e5b385d122fb47be4, 0386354da2c9fc301dc35256333c39fec10955f3]
+    code_sha: 0386354da2c9fc301dc35256333c39fec10955f3
+    wasm_sha256: fb38ae16a7aaa272a24edcc3757672c575d90b961d259af0fdfb7d9d562aeb12
+    checks: {K8: UNVERIFIED, K11: UNVERIFIED}
+    evidence: Trasy, explicitní prostupy, zařízení E/V/K/P/T a odvozené topné smyčky jsou ve společné 3D scéně WebGL/Canvas z potvrzeného Editoru. Cargo check, syntaxe a jediné release sestavení jsou pouze technické; funkční scénáře neprovedeny.
+    remaining:
+      T31b-E1-9600: E1 má z T23 místních 2000 a 4700 mm a výslovný prostup 2600 + 300 mm; v 3D je jeden spoj a součet 9600 mm před/po K8 posunu.
+      T31b-E1-BAD-ID: Vadný cíl vrací jen místních 6700 mm a warning missingTarget, bez vymyšleného segmentu.
+      T31b-E1-HIDDEN-PHASE: Skrytý existující cíl má targetOutsidePhase, nikoli missingTarget.
+      T31b-Z1-ABSZ: Pouze explicitní Z1 má +2800 mm svislici v absolutní Z.
+      T31b-ENDPOINT-2170: Historický koncový bod má očekávanou výšku 2170 mm.
+      T31b-NO-XY-LINK: Shodné XY bez odkazu nevytvoří mezi patry prostup.
+      T31b-FLOORS: Zvolené každé patro a všechna patra zobrazí odpovídající trasy, zařízení a jediný prostup; změna varianty obnoví stejný potvrzený snímek.
+      T31b-LAYERS: Šest fází, přepínač stropů, vrstva tras a E/P/T vrstvy mění viditelnost v WebGL i Canvas bez zásahu do v1 a historie.
+      T31b-DEVICES: E/V/K/P/T včetně plotových zařízení, radiátorů a rozdělovačů mají správné absolutní body, rozměry a správné podlaží.
+      T31b-LOOPS: Ruční a místnostní smyčky T27 mají řady, oblouky, výluky a přívody; délky v ploše i celkové zůstávají z T27 bez přepočtu nebo dvojího započtení.
+      T31b-RENDER: WebGL a náhradní Canvas zobrazí tytéž prvky; změna projektu, patra, fáze nebo filtru sítí obnoví scénu.
+      K8: Na neměnném kandidátu doložit geometrii a délku kabelu mezi podlažími včetně undo.
+      K11: Na neměnném kandidátu doložit 3D sítě, stropy, kameru, náhradní Canvas a pozdější řez.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K8/K11 a scénáře v T38/T39; bez důkazů T31b nepřijímat.
+    required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
 blocker: null
@@ -552,13 +582,7 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  block: T31b
-  task: T31b-A
-  status: partial
-  code_sha: 7cf161130f570d0a39a5cd2fb96f8d9014c52ccd
-  protocol: docs/rust/protokoly/T31b.md
-  remaining: [heating_devices, underfloor_loops, webgl_ui_integration, release_build, final_verification]
+work_in_progress: null
 candidate:
   source_block: T36b
   code_sha: null
