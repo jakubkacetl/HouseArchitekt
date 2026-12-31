@@ -10,7 +10,7 @@ next_block: T36a
 card: docs/rust/bloky/T36a.yaml
 next_step: work
 next_task: T36a-A
-next_action: T36a-A má rozvrh, PDF adaptér, VariantProject::pdf_tiled_sheet i webový renderer A4 PDF z jediné celé T35 předlohy na 867ae15167a01ca51bb6c2d041a21bf8e044187a; node --check PASS. Zbývá aktivovat volbu UI, zahrnout nový modul do dist/rust sestavení a integračně sestavit. K12 a vlastní scénáře UNVERIFIED; T36b nezačínat.
+next_action: T36a-A má zdrojově připojenou volbu A2→A4 a výběr listu na 278c3bf65cfa30cb810d8e685b3aa031070a94c4, ochranu revize a kopii modulu v build skriptu; node --check a bash -n PASS. Zbývá nezbytné integrační sestavení dist/rust, kontrola úplnosti zápisu odložených K12/vlastních scénářů a teprve pak rozhodnutí o implementačním stavu T36a. Funkční scénáře UNVERIFIED; T36b nezačínat.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -659,7 +659,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: Omezená týdenní kapacita; bezpečný PDF renderer checkpoint T36a-A bez aktivace UI.
+  pause_reason: Omezená týdenní kapacita; bezpečný UI checkpoint T36a-A před integračním buildem.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -680,9 +680,9 @@ work_in_progress:
   block: T36a
   task: T36a-A
   status: partial
-  code_sha: 867ae15167a01ca51bb6c2d041a21bf8e044187a
+  code_sha: 278c3bf65cfa30cb810d8e685b3aa031070a94c4
   protocol: docs/rust/protokoly/T36a.md
-  remaining: Aktivace volby UI, kopie modulu do dist/rust a integrační sestavení, závěrečné K12 a vlastní scénáře
+  remaining: Integrační sestavení dist/rust, úplný registr odložených K12 a vlastních scénářů, závěrečné ověření
 candidate:
   source_block: T36b
   code_sha: null
