@@ -6,6 +6,24 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
+## T36a-final
+
+**T36a-A zdrojově implementováno; K12 a vlastní scénáře UNVERIFIED.** Zdroj `278c3bf65cfa30cb810d8e685b3aa031070a94c4`, build `3baf5d809ebd9b6c55baea43512c7f3e7651dc55`, WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b`, [protokol T36a](protokoly/T36a.md). Jediný technický release build není akceptace. Na neměnném kandidátu T36b v T39/T40 doložit:
+
+| ID | Povinný scénář, zatím UNVERIFIED |
+| --- | --- |
+| T36a-A2-A4 | A2 594 × 420 mm s čarami přes budoucí spoje se rozdělí na všechny A4 díly v témže měřítku. |
+| T36a-OVERLAP | Vodorovní i svislí sousedé mají skutečný překryv 10 mm, značky se kryjí. |
+| T36a-COVERAGE | 8mm tiskový okraj, krajní výřezy a po složení žádná chybějící kresba ani změna rozměru. |
+| T36a-CONTENT | Texty, legenda E/V/K/P/T, uložené popisky, poznámka, verze a dolní pravé popisové pole přežijí dělení jediné T35 předlohy. |
+| T36a-IDENTITY | Pořadí dílů, řádek/sloupec, ID zdrojového listu a revize jsou jednoznačné a patří jediné sadě. |
+| T36a-REVISION | Změna projektu nebo varianty během exportu odmítne stažení; nevznikne směs dvou revizí. |
+| T36a-SECTION | Řez se exportuje samostatně; běžné jednotlivé listy z T35 zůstávají použitelné. |
+| T36a-PDF | Jedno stažené PDF s A4 MediaBoxy; při 100% tisku změřit skutečné měřítko i 10mm překryv. |
+| K12 | Úplné kritérium řezu, kalibrovaného PDF podkladu, výkresů a fyzického tisku na jediném kandidátu. |
+
+Bez skutečných důkazů T36a nepřidávat do `accepted_blocks`, neuzavřít T40 ani nevydat. T36b pouze připravit v dalším běhu.
+
 ## T35-final
 
 **T35-A zdrojově implementováno; K12 a vlastní scénáře UNVERIFIED.** Zdroj `0aff5e838be1728452e9b2bcc5ce0a84297088fa`, sestavení `280af65bb86e2fc0d68673cb4bf981f0a0ce2c0a`, WASM SHA-256 `a6cff6d970ed74281e75bff7a455ea492798d09d13d3c82722a9dd70421b21c3`, [protokol T35](protokoly/T35.md). PDF jednotlivých listů T32 a samostatného řezu T33 používá převod `scale.rs`, fyzický rozměr stránky, legendu T30, pozici popisků a popisové pole. Technická kompilace a sestavení nejsou akceptace. Na neměnném kandidátu T36b v T39/T40 doložit:
