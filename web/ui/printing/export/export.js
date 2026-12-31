@@ -143,6 +143,9 @@ function draw(page, metadata) {
   return canvas;
 }
 
+// T36a kreslí jedinou hotovou T35 předlohu před vyříznutím celé sady.
+export { draw as renderPdfPage, pdf as encodePdf };
+
 export function startPdfExport(root, { getActive, getOptions }) {
   const form = root.querySelector("form"), status = root.querySelector("[role=status]");
   form.addEventListener("submit", async event => {
