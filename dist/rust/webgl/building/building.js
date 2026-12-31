@@ -1,5 +1,8 @@
 // Trojúhelníky a sítě vznikají nad stejnou potvrzenou revizí.
 import { networkPrimitives } from "../networks/networks.js";
+import { createCamera } from "../../camera/camera.js";
+import { drawCanvas } from "../../canvas/canvas.js";
+import { createFallback } from "../../fallback/fallback.js";
 const colors = {
   wall: [0.72, 0.75, 0.78], floor_slab: [0.49, 0.55, 0.59], ceiling_slab: [0.58, 0.64, 0.67],
   stair: [0.67, 0.47, 0.29], beam: [0.56, 0.42, 0.31], lintel: [0.45, 0.48, 0.55],
@@ -47,16 +50,22 @@ export function startBuilding3d(root, { getActive, getOptions }) {
   const status = root.querySelector("#building-3d-status");
   const floor = root.querySelector("#building-3d-floor");
   const ceilings = root.querySelector("#building-3d-ceilings");
-  let renderer;
-  try { renderer = webgl(canvas); } catch (error) { renderer = null; console.warn("3D WebGL", error); }
-  if (!renderer) { canvas.hidden = true; fallback.hidden = false; }
-  const camera = { yaw: -.75, pitch: .52, zoom: 1, panX: 0, panY: 0 };
-  let scene = null, pointer = null;
+  const views = root.querySelector("#building-3d-view");
+  const cameraControl = createCamera(draw);
+  const camera = cameraControl.state;
+  let scene = null;
+  const mode = createFallback(canvas, fallback, cameraControl, () => { updateStatus(); draw(); });
+
+  function updateStatus() {
+    if (!scene) return;
+    status.textContent = `${scene.floorIds.length} podlaží · ${scene.meshes.length} těles · ${scene.networks.routes.length} tras · ${scene.networks.passages.length} prostupů · ${scene.networks.devices.length} zařízení${mode.active ? " · náhradní Canvas 2D" : ""}`;
+  }
 
   function draw() {
-    const display = renderer ? canvas : fallback;
-    const width = Math.max(1, Math.round(display.clientWidth * devicePixelRatio));
-    const height = Math.max(1, Math.round(display.clientHeight * devicePixelRatio));
+    const display = mode.display;
+    const ratio = window.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(display.clientWidth * ratio));
+    const height = Math.max(1, Math.round(display.clientHeight * ratio));
     if (display.width !== width || display.height !== height) { display.width = width; display.height = height; }
     const triangles = scene?.meshes.flatMap(mesh => mesh.triangles.map(vertices => ({ vertices, color: colors[mesh.kind] ?? colors.wall }))) ?? [];
     const networks = networkPrimitives(scene?.networks);
@@ -77,8 +86,8 @@ export function startBuilding3d(root, { getActive, getOptions }) {
       return [width / 2 + camera.panX + side * scale, height / 2 + camera.panY + (back * sp - dz * cp) * scale,
         back * cp + dz * sp];
     };
-    if (renderer) {
-      const { gl, buffer } = renderer;
+    if (mode.renderer) {
+      const { gl, buffer } = mode.renderer;
       const data = [];
       for (const item of triangles) {
         const color = item.color.map(channel => Math.max(0, Math.min(1, channel * normal(item.vertices))));
@@ -87,82 +96,52 @@ export function startBuilding3d(root, { getActive, getOptions }) {
           data.push(x / width * 2 - 1, 1 - y / height * 2, -depth / (span * 2), ...color);
         }
       }
-      gl.viewport(0, 0, width, height);
-      gl.clearColor(.91, .94, .96, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
-      gl.disable(gl.DEPTH_TEST);
-      const drawNetwork = (vertices, mode) => {
-        const data = [];
-        for (const { point, color } of vertices) {
-          const [x, y, depth] = project(point);
-          data.push(x / width * 2 - 1, 1 - y / height * 2, -depth / (span * 2), ...color);
-        }
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-        gl.drawArrays(mode, 0, vertices.length);
-      };
-      drawNetwork(networks.lines.flatMap(({ a, b, color }) => [
-        { point: a, color }, { point: b, color },
-      ]), gl.LINES);
-      drawNetwork(networks.markers.map(({ at, color }) => ({ point: at, color })), gl.POINTS);
-      gl.enable(gl.DEPTH_TEST);
+      try {
+        gl.viewport(0, 0, width, height);
+        gl.clearColor(.91, .94, .96, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+        gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
+        gl.disable(gl.DEPTH_TEST);
+        const drawNetwork = (vertices, mode) => {
+          const data = [];
+          for (const { point, color } of vertices) {
+            const [x, y, depth] = project(point);
+            data.push(x / width * 2 - 1, 1 - y / height * 2, -depth / (span * 2), ...color);
+          }
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+          gl.drawArrays(mode, 0, vertices.length);
+        };
+        drawNetwork(networks.lines.flatMap(({ a, b, color }) => [
+          { point: a, color }, { point: b, color },
+        ]), gl.LINES);
+        drawNetwork(networks.markers.map(({ at, color }) => ({ point: at, color })), gl.POINTS);
+        gl.enable(gl.DEPTH_TEST);
+      } catch (error) { mode.fail(error); }
     } else {
-      const ctx = fallback.getContext("2d");
-      ctx.fillStyle = "#e8eff4"; ctx.fillRect(0, 0, width, height);
-      const sorted = triangles.map(item => ({ ...item, projected: item.vertices.map(project) }))
-        .sort((a, b) => a.projected.reduce((sum, p) => sum + p[2], 0) - b.projected.reduce((sum, p) => sum + p[2], 0));
-      for (const item of sorted) {
-        const light = normal(item.vertices);
-        ctx.fillStyle = `rgb(${item.color.map(c => Math.round(Math.max(0, Math.min(1, c * light)) * 255)).join(",")})`;
-        ctx.beginPath(); ctx.moveTo(item.projected[0][0], item.projected[0][1]);
-        for (const p of item.projected.slice(1)) ctx.lineTo(p[0], p[1]);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.lineWidth = Math.max(1, devicePixelRatio * 1.5);
-      for (const { a, b, color } of networks.lines) {
-        ctx.strokeStyle = `rgb(${color.map(c => Math.round(c * 255)).join(",")})`;
-        const start = project(a), end = project(b);
-        ctx.beginPath(); ctx.moveTo(start[0], start[1]); ctx.lineTo(end[0], end[1]); ctx.stroke();
-      }
-      for (const { at, color } of networks.markers) {
-        ctx.fillStyle = `rgb(${color.map(c => Math.round(c * 255)).join(",")})`;
-        const point = project(at);
-        ctx.beginPath(); ctx.arc(point[0], point[1], Math.max(3, devicePixelRatio * 3), 0, Math.PI * 2); ctx.fill();
-      }
+      drawCanvas(fallback, triangles, networks, project, normal);
     }
   }
   function render() {
+    cameraControl.cancel();
     const active = getActive(); root.hidden = !active;
-    if (!active) { scene = null; status.textContent = ""; return; }
+    if (!active) { scene = null; cameraControl.cancel(); status.textContent = ""; return; }
     try {
       const project = JSON.parse(active.json);
       const selected = project.active ?? project.floors[0]?.id;
       const options = { ...getOptions(), floorId: floor.value === "all" ? null : selected, showCeilings: ceilings.checked };
       scene = JSON.parse(active.editor.building_scene(JSON.stringify(options)));
-      status.textContent = `${scene.floorIds.length} podlaží · ${scene.meshes.length} těles · ${scene.networks.routes.length} tras · ${scene.networks.passages.length} prostupů · ${scene.networks.devices.length} zařízení`;
+      updateStatus();
       draw();
     } catch (error) {
       scene = null; status.textContent = `3D scénu nelze odvodit: ${error.message ?? error}`; draw();
     }
   }
-  floor.addEventListener("change", render); ceilings.addEventListener("change", render);
-  const display = renderer ? canvas : fallback;
-  display.addEventListener("contextmenu", event => event.preventDefault());
-  display.addEventListener("pointerdown", event => {
-    if (event.button !== 0 && event.button !== 2) return;
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, button: event.button };
-    display.setPointerCapture(event.pointerId);
-  });
-  display.addEventListener("pointermove", event => {
-    if (pointer?.id !== event.pointerId) return;
-    const dx = (event.clientX - pointer.x) * devicePixelRatio, dy = (event.clientY - pointer.y) * devicePixelRatio;
-    pointer.x = event.clientX; pointer.y = event.clientY;
-    if (pointer.button === 2) { camera.panX += dx; camera.panY += dy; }
-    else { camera.yaw += dx / 180; camera.pitch = Math.max(-1.35, Math.min(1.35, camera.pitch + dy / 180)); }
-    draw();
-  });
-  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) display.addEventListener(name, () => { pointer = null; });
-  display.addEventListener("wheel", event => { event.preventDefault(); camera.zoom = Math.max(.25, Math.min(8, camera.zoom * Math.exp(-event.deltaY * .001))); draw(); }, { passive: false });
+  floor.addEventListener("change", () => { cameraControl.cancel(); render(); });
+  ceilings.addEventListener("change", () => { cameraControl.cancel(); render(); });
+  views.addEventListener("change", () => cameraControl.view(views.value));
+  cameraControl.attach(canvas); cameraControl.attach(fallback);
+  mode.initialize(webgl);
+  canvas.addEventListener("webglcontextrestored", () => { mode.restore(webgl); render(); });
   new ResizeObserver(draw).observe(root.querySelector(".building-3d-stage"));
   return { render };
 }
