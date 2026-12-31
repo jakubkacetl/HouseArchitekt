@@ -18,10 +18,12 @@ wasm-bindgen --target web --no-typescript --out-dir "$build_dir/wasm" \
 
 mkdir -p dist/rust/{wasm,pilot,storage,ui/projects,ui/openings,ui/walls,ui/dimensions,ui/levels,ui/rooms,ui/stairs,ui/structure,ui/lintels,ui/exterior,ui/routes,ui/reports,ui/network_overview,downloads/csv,ui/drywall,ui/layers,ui/electrical,ui/plumbing,ui/gas,ui/heating/radiators,ui/heating/underfloor,ui/underlay,ui/route_records}
 mkdir -p dist/rust/webgl/building
+mkdir -p dist/rust/webgl/networks
 mkdir -p dist/rust/vendor
 cp -a -- dist/vendor/pdf dist/rust/vendor/
 cp -- web/index.html web/bootstrap.js dist/rust/
 cp -- crates/browser/src/webgl/building/building.js crates/browser/src/webgl/building/building.css dist/rust/webgl/building/
+cp -- crates/browser/src/webgl/networks/networks.js dist/rust/webgl/networks/
 cp -- web/pilot/lintels.js web/pilot/lintels.css dist/rust/pilot/
 cp -- crates/browser/src/storage/indexed_db/variants.js dist/rust/storage/
 cp -- crates/browser/src/storage/recovery/variants.js dist/rust/storage/recovery.js

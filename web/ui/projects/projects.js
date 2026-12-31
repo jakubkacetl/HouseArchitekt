@@ -308,7 +308,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
   });
   const building3d = startBuilding3d(root.querySelector("#building-3d"), {
     getActive: editorContext.getActive,
-    getOptions: () => layers.request(),
+    getOptions: () => ({ ...layers.request(), networkSystems: [...layers.networkSystems()] }),
   });
   const electrical = startElectrical(root.querySelector("#electrical"), {
     ...editorContext,

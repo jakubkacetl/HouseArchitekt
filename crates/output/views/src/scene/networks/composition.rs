@@ -86,7 +86,18 @@ pub fn compose(
             .map(|route| (route.floor_id.as_str(), route.id.as_str()))
             .collect();
         paths.passages.retain(|passage| {
-            visible.contains(&(passage.source_floor_id.as_str(), passage.source_id.as_str()))
+            enabled(systems, &passage.system)
+                && match passage.system.as_str() {
+                    "electricity" => visibility.electrical,
+                    "gas" => visibility.gas,
+                    "radiator" => visibility.radiators,
+                    "underfloor" => visibility.underfloor,
+                    _ => true,
+                }
+                && (visible
+                    .contains(&(passage.source_floor_id.as_str(), passage.source_id.as_str()))
+                    || visible
+                        .contains(&(passage.target_floor_id.as_str(), passage.target_id.as_str())))
         });
         paths.warnings.retain(|warning| {
             visible.contains(&(warning.floor_id.as_str(), warning.route_id.as_str()))

@@ -1,4 +1,5 @@
-// Trojúhelníky vznikají v Rustu z potvrzené revize. Kamera a přepínače jsou čtecí stav.
+// Trojúhelníky a sítě vznikají nad stejnou potvrzenou revizí.
+import { networkPrimitives } from "../networks/networks.js";
 const colors = {
   wall: [0.72, 0.75, 0.78], floor_slab: [0.49, 0.55, 0.59], ceiling_slab: [0.58, 0.64, 0.67],
   stair: [0.67, 0.47, 0.29], beam: [0.56, 0.42, 0.31], lintel: [0.45, 0.48, 0.55],
@@ -18,7 +19,7 @@ function webgl(canvas) {
   if (!gl) return null;
   const program = gl.createProgram();
   gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, `attribute vec3 position;
-    attribute vec3 color; varying vec3 ink; void main() { gl_Position=vec4(position,1.0); ink=color; }`));
+    attribute vec3 color; varying vec3 ink; void main() { gl_Position=vec4(position,1.0); gl_PointSize=6.0; ink=color; }`));
   gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, `precision mediump float;
     varying vec3 ink; void main() { gl_FragColor=vec4(ink,1.0); }`));
   gl.linkProgram(program);
@@ -58,7 +59,9 @@ export function startBuilding3d(root, { getActive, getOptions }) {
     const height = Math.max(1, Math.round(display.clientHeight * devicePixelRatio));
     if (display.width !== width || display.height !== height) { display.width = width; display.height = height; }
     const triangles = scene?.meshes.flatMap(mesh => mesh.triangles.map(vertices => ({ vertices, color: colors[mesh.kind] ?? colors.wall }))) ?? [];
-    const points = triangles.flatMap(item => item.vertices);
+    const networks = networkPrimitives(scene?.networks);
+    const points = [...triangles.flatMap(item => item.vertices),
+      ...networks.lines.flatMap(item => [item.a, item.b]), ...networks.markers.map(item => item.at)];
     const bounds = [[Infinity, -Infinity], [Infinity, -Infinity], [Infinity, -Infinity]];
     for (const point of points) for (let axis = 0; axis < 3; axis++) {
       bounds[axis][0] = Math.min(bounds[axis][0], point[axis]);
@@ -88,6 +91,19 @@ export function startBuilding3d(root, { getActive, getOptions }) {
       gl.clearColor(.91, .94, .96, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
+      const drawNetwork = (vertices, mode) => {
+        const data = [];
+        for (const { point, color } of vertices) {
+          const [x, y, depth] = project(point);
+          data.push(x / width * 2 - 1, 1 - y / height * 2, -depth / (span * 2), ...color);
+        }
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+        gl.drawArrays(mode, 0, vertices.length);
+      };
+      drawNetwork(networks.lines.flatMap(({ a, b, color }) => [
+        { point: a, color }, { point: b, color },
+      ]), gl.LINES);
+      drawNetwork(networks.markers.map(({ at, color }) => ({ point: at, color })), gl.POINTS);
     } else {
       const ctx = fallback.getContext("2d");
       ctx.fillStyle = "#e8eff4"; ctx.fillRect(0, 0, width, height);
@@ -100,6 +116,17 @@ export function startBuilding3d(root, { getActive, getOptions }) {
         for (const p of item.projected.slice(1)) ctx.lineTo(p[0], p[1]);
         ctx.closePath(); ctx.fill();
       }
+      ctx.lineWidth = Math.max(1, devicePixelRatio * 1.5);
+      for (const { a, b, color } of networks.lines) {
+        ctx.strokeStyle = `rgb(${color.map(c => Math.round(c * 255)).join(",")})`;
+        const start = project(a), end = project(b);
+        ctx.beginPath(); ctx.moveTo(start[0], start[1]); ctx.lineTo(end[0], end[1]); ctx.stroke();
+      }
+      for (const { at, color } of networks.markers) {
+        ctx.fillStyle = `rgb(${color.map(c => Math.round(c * 255)).join(",")})`;
+        const point = project(at);
+        ctx.beginPath(); ctx.arc(point[0], point[1], Math.max(3, devicePixelRatio * 3), 0, Math.PI * 2); ctx.fill();
+      }
     }
   }
   function render() {
@@ -110,7 +137,7 @@ export function startBuilding3d(root, { getActive, getOptions }) {
       const selected = project.active ?? project.floors[0]?.id;
       const options = { ...getOptions(), floorId: floor.value === "all" ? null : selected, showCeilings: ceilings.checked };
       scene = JSON.parse(active.editor.building_scene(JSON.stringify(options)));
-      status.textContent = `${scene.floorIds.length} podlaží · ${scene.meshes.length} těles`;
+      status.textContent = `${scene.floorIds.length} podlaží · ${scene.meshes.length} těles · ${scene.networks.routes.length} tras · ${scene.networks.passages.length} prostupů · ${scene.networks.devices.length} zařízení`;
       draw();
     } catch (error) {
       scene = null; status.textContent = `3D scénu nelze odvodit: ${error.message ?? error}`; draw();

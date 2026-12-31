@@ -3,7 +3,7 @@ use architecture::rooms::Phase;
 use serde::{Deserialize, Serialize};
 use serialization::v1::{decode::WorkingProject, schema::Field};
 
-use crate::{drywall, exterior, layers, openings, stairs, structure};
+use crate::{drywall, exterior, layers, openings, scene::networks, stairs, structure};
 
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Vertex(pub f64, pub f64, pub f64);
@@ -21,6 +21,8 @@ pub struct Request {
     pub floor_id: Option<String>,
     #[serde(default)]
     pub show_ceilings: bool,
+    #[serde(rename = "networkSystems")]
+    pub network_systems: Option<Vec<String>>,
     #[serde(flatten)]
     pub layers: layers::Request,
 }
@@ -32,6 +34,7 @@ pub struct Scene {
     pub geometry_basis: &'static str,
     pub visibility: layers::Visibility,
     pub meshes: Vec<Mesh>,
+    pub networks: networks::FullScene,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -968,11 +971,19 @@ pub fn scene(project: &WorkingProject, request: &Request) -> Result<Scene, Strin
         drywall_meshes(project, floor, view, &visibility, &mut meshes)?;
         exterior_meshes(project, floor, &visibility, &mut meshes)?;
     }
+    let networks = networks::compose(
+        project,
+        request.floor_id.as_deref(),
+        view,
+        &visibility,
+        request.network_systems.as_deref(),
+    )?;
     Ok(Scene {
         floor_ids: floors.iter().map(|floor| floor.id.clone()).collect(),
         phase_view: request.layers.phase_view,
         geometry_basis: view.room_basis().as_str(),
         visibility,
         meshes,
+        networks,
     })
 }

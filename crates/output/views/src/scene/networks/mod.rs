@@ -50,6 +50,7 @@ pub struct Passage {
     pub source_id: String,
     pub target_floor_id: String,
     pub target_id: String,
+    pub system: String,
     /// T23 poskytuje tři body: zdroj, svislý výstup a vodorovný doběh.
     pub points: Vec<Point>,
     pub length_mm: f64,
@@ -225,7 +226,9 @@ pub fn scene(project: &WorkingProject, floor_id: Option<&str>, phase: Phase) -> 
     let mut seen = BTreeSet::new();
     for link in &resolved.links {
         if !visible.contains(&(link.source_floor_id.as_str(), link.source_id.as_str()))
-            || floor_id.is_some_and(|id| id != link.source_floor_id)
+            || floor_id.is_some_and(|id| {
+                id != link.source_floor_id && link.target_floor_id.as_deref() != Some(id)
+            })
         {
             continue;
         }
@@ -259,6 +262,17 @@ pub fn scene(project: &WorkingProject, floor_id: Option<&str>, phase: Phase) -> 
                     source_id: link.source_id.clone(),
                     target_floor_id: target_floor_id.clone(),
                     target_id: link.target_id.clone(),
+                    system: source
+                        .floors
+                        .iter()
+                        .find(|floor| floor.id == link.source_floor_id)
+                        .and_then(|floor| match &floor.installations {
+                            Field::Value(items) => {
+                                items.iter().find(|item| item.id == link.source_id)
+                            }
+                            _ => None,
+                        })
+                        .map_or_else(String::new, |item| item.system.clone()),
                     points: path.iter().map(Point::from).collect(),
                     length_mm,
                 });
