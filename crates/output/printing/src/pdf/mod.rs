@@ -90,6 +90,17 @@ impl Geometry {
             0.0
         };
         let sidebar = if legend.is_some() { 100.0 } else { 0.0 };
+        let legend_height = legend.as_ref().map_or(0.0, |legend| {
+            22.0 + legend
+                .network
+                .floors
+                .iter()
+                .filter(|floor| !floor.routes.is_empty())
+                .map(|floor| 5.0 + floor.routes.len() as f64 * 4.0)
+                .sum::<f64>()
+                + legend.network.circuits.len() as f64 * 4.0
+                + legend.symbols.len() as f64 * 4.0
+        });
         let formats = [
             ("A4", 297.0, 210.0),
             ("A3", 420.0, 297.0),
@@ -103,6 +114,7 @@ impl Geometry {
             .find(|(_, w, h)| {
                 length(span_x).is_ok_and(|x| x + sidebar + 40.0 <= *w)
                     && length(span_y).is_ok_and(|y| y + 76.0 <= *h)
+                    && legend_height + 64.0 <= *h
             })
             .ok_or("Výkres se ve zvoleném měřítku nevejde na A0; dělení řeší T36a.")?;
         let min = self.min;
