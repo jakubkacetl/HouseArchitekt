@@ -3,14 +3,14 @@ repository: jakubkacetl/HouseArchitekt
 target_branch: feauture/HouseArchitekt-Rust
 planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
-status: READY
+status: PAUSED
 verification_mode: final_only
 phase: implementation
 next_block: T36a
 card: docs/rust/bloky/T36a.yaml
-next_step: prepare
+next_step: work
 next_task: T36a-A
-next_action: T35-A a T35 jsou zdrojově implementovány na 0aff5e838be1728452e9b2bcc5ce0a84297088fa, sestavení 280af65bb86e2fc0d68673cb4bf981f0a0ce2c0a; K12 a vlastní scénáře UNVERIFIED. Připravit T36a-A, v tomto běhu jej nezačínat.
+next_action: T36a-A má pouze čistý A2→A4 rozvrh v papírových mm na d768c1e50aa5d43f50f3446605a098dcb177d0d6. Další krok je napojení na jediný T35 list a revizi, PDF/UI a nezbytná technická kompilace. K12 a vlastní scénáře UNVERIFIED; T36b nezačínat.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -659,7 +659,7 @@ window:
   ends_at: null
   minutes_remaining: null
   capacity_percent_remaining: null
-  pause_reason: null
+  pause_reason: Omezená kapacita; bezpečný doménový checkpoint T36a-A bez PDF integrace. Na stroji chybí cargo a rustfmt.
 baseline:
   block: T01
   source: archived_js_measurements
@@ -676,7 +676,13 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  block: T36a
+  task: T36a-A
+  status: partial
+  code_sha: d768c1e50aa5d43f50f3446605a098dcb177d0d6
+  protocol: docs/rust/protokoly/T36a.md
+  remaining: PDF a UI integrace, technická kompilace, závěrečné K12 a vlastní scénáře
 candidate:
   source_block: T36b
   code_sha: null
