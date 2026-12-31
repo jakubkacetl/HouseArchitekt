@@ -350,7 +350,7 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
     getLayerVisible: () => layers.routeVisible(), getVisibleSystems: () => layers.visibleNetworkSystems(),
     onFilterChange: () => {
       layers.setNetworkSystems(networkOverview.systems());
-      routes.refreshLegend(); materialReport.render();
+      routes.refreshLegend(); materialReport.render(); building3d.render();
     },
   });
   const materialReport = startMaterialReport(root.querySelector("#material-report"), {

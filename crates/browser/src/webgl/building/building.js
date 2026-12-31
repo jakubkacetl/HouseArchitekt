@@ -91,6 +91,7 @@ export function startBuilding3d(root, { getActive, getOptions }) {
       gl.clearColor(.91, .94, .96, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
+      gl.disable(gl.DEPTH_TEST);
       const drawNetwork = (vertices, mode) => {
         const data = [];
         for (const { point, color } of vertices) {
@@ -104,6 +105,7 @@ export function startBuilding3d(root, { getActive, getOptions }) {
         { point: a, color }, { point: b, color },
       ]), gl.LINES);
       drawNetwork(networks.markers.map(({ at, color }) => ({ point: at, color })), gl.POINTS);
+      gl.enable(gl.DEPTH_TEST);
     } else {
       const ctx = fallback.getContext("2d");
       ctx.fillStyle = "#e8eff4"; ctx.fillRect(0, 0, width, height);
