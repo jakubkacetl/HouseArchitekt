@@ -156,6 +156,21 @@ impl VariantProject {
         printing::export::pages_json(self.editor.project(), options_json)
     }
 
+    /// Celá sada A4 dílů vybraného listu vzniká v jediném potvrzeném snímku.
+    pub fn pdf_tiled_sheet(
+        &self,
+        options_json: &str,
+        sheet_index: usize,
+    ) -> Result<String, String> {
+        let revision = self.editor.revision().clone();
+        let result =
+            printing::tiling::pages_json(self.editor.project(), options_json, sheet_index)?;
+        if &revision != self.editor.revision() {
+            return Err("Revize projektu se při dělení změnila.".into());
+        }
+        Ok(result)
+    }
+
     /// Čte vlastníka právě platného náhledu bez založení dalšího Editoru.
     pub fn preview_layers_scene(
         &self,
