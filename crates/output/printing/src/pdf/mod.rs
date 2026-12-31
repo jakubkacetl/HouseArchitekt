@@ -1,8 +1,10 @@
-//! Jednotlivé listy v reálných milimetrech papíru; dělení náleží T36a.
+//! Listy v reálných milimetrech papíru.
+mod tiling;
 use crate::{paper_length, section, sheets};
 use primitives::Mm;
 use serde::Serialize;
 use std::num::NonZeroU32;
+pub use tiling::{compose_a2_on_a4, TilePage, TiledSet};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

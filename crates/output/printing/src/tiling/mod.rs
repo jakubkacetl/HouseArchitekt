@@ -2,6 +2,7 @@
 //!
 //! Souřadnice pocházejí z jediného listu T35. Volající pouze přenese jeho kresbu
 //! do `source_mm` a ořízne ji na `content_mm`; měřítko ani v1 data zde nevznikají.
+use serde::Serialize;
 
 const A2_WIDTH_MM: f64 = 594.0;
 const A2_HEIGHT_MM: f64 = 420.0;
@@ -10,7 +11,8 @@ const A4_SHORT_MM: f64 = 210.0;
 const MARGIN_MM: f64 = 8.0;
 const OVERLAP_MM: f64 = 10.0;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RectMm {
     pub x: f64,
     pub y: f64,
@@ -18,7 +20,8 @@ pub struct RectMm {
     pub height: f64,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Tile {
     /// Pořadí v sadě, od jedné; nejprve řádky shora, potom sloupce zleva.
     pub number: usize,
@@ -31,7 +34,8 @@ pub struct Tile {
     pub content_mm: RectMm,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Plan {
     pub source_id: String,
     pub source_revision: String,
