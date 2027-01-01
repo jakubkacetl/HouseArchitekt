@@ -10,7 +10,7 @@ next_block: T37
 card: docs/rust/bloky/T37.yaml
 next_step: verify
 next_task: T37-A
-next_action: T37 na neměnném kandidátu e28b8c8d44d1db11c1276a8a62c02a04918a2895 čeká na povolenou a technicky použitelnou cloudovou cestu pro skutečný export JSON K1/K5b, K4 import a K3 držené gesto. Po výslovné odpovědi na dotaz k nativnímu prohlížeči v cloud VM ověřit nově povolenou cestu; bezpečnostní zamítnutí neobcházet ani neopakovat beze změny podmínek. Dílčí důkazy jsou v T37, celé K1-K13 UNVERIFIED.
+next_action: T37 na neměnném kandidátu e28b8c8d44d1db11c1276a8a62c02a04918a2895 čeká na stabilní nativní cloudové UI a souborový dialog pro skutečný export/import JSON K1/K4/K5b a podporu drženého K3 gesta. Jakub nativní prohlížeč výhradně v cloud VM výslovně povolil 2. 1. 00:30 CET; dosavadní pokusy nepřinesly soubor ani průkazný import. Znovu ověřovat pouze při změně technické dostupnosti, bez obcházení omezení. Celé K1-K13 UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a, T36b]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -692,7 +692,7 @@ deferred_blocks:
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
-blocker: T37-A/B nemohou dokončit K1, K3, K4 a K5b v dosavadním cloudovém prohlížeči; export nevytvořil JSON soubor, K4 otevření blokuje Browser Use could not read requirements a nativní CUA listWindows bylo zamítnuto bezpečnostní kontrolou. Čeká se na výslovnou odpověď k nativnímu prohlížeči výhradně v cloud VM a technicky dostupný profil pro skutečný download/import a držené gesto. Bez obcházení politik.
+blocker: T37-A/B nemohou dokončit K1, K3, K4 a K5b kvůli nestabilnímu nativnímu cloudovému UI a souborovému dialogu. Souhlas k nativnímu Chromium výhradně v cloud VM je udělen; A nedostal okno, B otevřel Open File, ale výběr souboru zůstal No file chosen a reset ovládání okno zavřel. Skutečný JSON download/import ani držené gesto nejsou doloženy. Bez dalšího stejného pokusu nebo obcházení politik.
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
   worker: {model: gpt-6-sol, reasoning_effort: medium}
