@@ -8,6 +8,8 @@ Jakub výslovně schválil odložení všech zbývajících kontrol až po dokon
 
 ## T36b-final
 
+**Archiv T37 starého kandidáta:** [protokol T37](protokoly/T37.md) zachycuje build `70721fa1fd571046e90c3c914034fdc1400da8dd`, zdroj `7b324a6633cefbefc68b1380f96a6ad1adc3718d`, WASM `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` a dist tar `ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6`. T37-A má dílčí Rust K2/K3 PASS, K1 a původní UI UNVERIFIED. T37-B má K4 UNVERIFIED a **K5 FAIL**: jediný záznam bez `json` zablokoval i zdravé varianty (`hydrate`, řádek 34). T12-K5a dílčí PASS, T12-K5b UNVERIFIED. Archivní důkazy jsou Library `libfile_89868b5c1f00819180d173be28869db2` a `libfile_9fc712d5268881919b6bd5c8f2211b1a`; otisky a reprodukce jsou v protokolu. Po opravě je nutné nové zmrazení T36b a nové nezávislé ověření K1–K13.
+
 **T36b-A technicky implementováno, T36b nepřijato.** Zdroj `7b324a6633cefbefc68b1380f96a6ad1adc3718d`, build `70721fa1fd571046e90c3c914034fdc1400da8dd`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034`; [soupis 271 souborů](reference/t36b-files.sha256), [postup a otisk balíčku](reference/sestaveni.md), [protokol](protokoly/T36b.md). Kanonický `git archive --format=tar` výstupu má SHA-256 `ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6`. V nové čisté Git kopii i po rozbalení archivu se shodovaly otisky všech souborů včetně PDF.js. To potvrzuje uložený artefakt, ne chování aplikace. Na jediném zmrazeném kandidátu doložit:
 
 | ID | Otevřené očekávání |
