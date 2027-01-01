@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/browser",
+    "crates/building/architecture",
+    "crates/building/drywall",
+    "crates/building/exterior",
+    "crates/building/lintels",
+    "crates/building/structure",
+    "crates/output/views",
+    "crates/output/reports",
+    "crates/output/printing",
+    "crates/project/editor",
+    "crates/project/primitives",
+    "crates/project/serialization",
+    "crates/systems/routes",
+    "crates/systems/electrical",
+    "crates/systems/plumbing",
+    "crates/systems/gas",
+    "crates/systems/heating",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

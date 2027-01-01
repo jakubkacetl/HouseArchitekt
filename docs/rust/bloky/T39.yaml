@@ -1,0 +1,37 @@
+plan_version: 4
+block: T39
+title: Kontrola 3D a výkresů
+needs:
+- T38
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Použít přesný výstup T36b a stejné nastavení vrstev a podlaží jako u původní verze.
+scope: Celý uvedený scénář nebo skupina scénářů.
+parallel_if_isolated: true
+tasks:
+- id: T39-A
+  role: reviewer
+  goal: Přepínat patra, ovládat kameru a ověřit výpadek WebGL.
+  writes: []
+  accept: K11 je doložen na stejném sestavení včetně náhradního zobrazení.
+  checks:
+  - K11
+  fresh_instance: true
+- id: T39-B
+  role: reviewer
+  goal: Ověřit PDF podklad, export, měřítko, popis a dělení listů.
+  writes: []
+  accept: K12 je doložen výkresem a kontrolou skutečné velikosti při 100% tisku.
+  checks:
+  - K12
+  fresh_instance: true
+checks:
+- K11
+- K12
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: K11 a K12 prošly pro 3D, řez, měřítko a dělený tisk.
+next_if_accepted: T40
+next_if_paused: T39
+fixed_candidate_from: T36b

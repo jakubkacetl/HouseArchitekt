@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zkušební varianty · HouseArchitekt</title>
+  <link rel="stylesheet" href="./pilot/lintels.css">
+  <link rel="stylesheet" href="./ui/projects/projects.css">
+  <link rel="stylesheet" href="./ui/openings/openings.css">
+  <link rel="stylesheet" href="./ui/walls/walls.css">
+  <link rel="stylesheet" href="./ui/levels/levels.css">
+  <link rel="stylesheet" href="./ui/rooms/rooms.css">
+  <link rel="stylesheet" href="./ui/stairs/stairs.css">
+  <link rel="stylesheet" href="./ui/structure/structure.css">
+  <link rel="stylesheet" href="./ui/lintels/coupling.css">
+  <link rel="stylesheet" href="./ui/exterior/exterior.css">
+  <link rel="stylesheet" href="./ui/routes/routes.css">
+  <link rel="stylesheet" href="./ui/reports/material.css">
+  <link rel="stylesheet" href="./ui/network_overview/network_overview.css">
+  <link rel="stylesheet" href="./ui/drywall/drywall.css">
+  <link rel="stylesheet" href="./ui/layers/layers.css">
+  <link rel="stylesheet" href="./webgl/building/building.css">
+  <link rel="stylesheet" href="./ui/printing/section/section.css">
+  <link rel="stylesheet" href="./ui/printing/export/export.css">
+  <link rel="stylesheet" href="./ui/electrical/electrical.css">
+  <link rel="stylesheet" href="./ui/plumbing/plumbing.css">
+  <link rel="stylesheet" href="./ui/gas/gas.css">
+  <link rel="stylesheet" href="./ui/heating/radiators/radiators.css">
+  <link rel="stylesheet" href="./ui/underlay/underlay.css">
+  <script type="module" src="./bootstrap.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Náhled překladů</h1>
+    <p>Dveře <code>door-1</code> v přízemí referenčního domu.</p>
+    <p id="startup-status" role="status">Načítám výpočet…</p>
+    <p id="editor-fallback" hidden><a href="../">Otevřít původní editor</a></p>
+    <noscript><p>Výpočet vyžaduje JavaScript. <a href="../">Otevřít původní editor</a></p></noscript>
+    <section id="lintels-pilot" aria-label="Výpočet překladů" hidden>
+      <form novalidate>
+        <label for="opening-width">Šířka dveří (mm)</label>
+        <input id="opening-width" type="number" step="any" required>
+        <label for="second-width">Šířka druhého překladu (mm)</label>
+        <input id="second-width" type="number" step="any" required>
+        <button type="submit">Přepočítat</button>
+      </form>
+      <p id="calculation-error" role="alert"></p>
+      <table aria-label="Poslední platný výsledek" aria-live="polite">
+        <thead>
+          <tr><th scope="col">Překlad</th><th scope="col">Rozsah (mm)</th><th scope="col">Délka (mm)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">lintel-1</th><td id="first-span"></td><td id="first-length"></td></tr>
+          <tr><th scope="row">lintel-2</th><td id="second-span"></td><td id="second-length"></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section id="projects" aria-labelledby="projects-title" hidden>
+      <h2 id="projects-title">Zkušební varianty</h2>
+      <p>Nová varianta vychází z referenčního domu.</p>
+      <p id="variant-status" role="status">Načítám varianty…</p>
+      <fieldset id="variant-controls" disabled>
+        <legend>Výběr a založení varianty</legend>
+        <label for="saved-variant">Uložené varianty</label>
+        <div class="variant-actions">
+          <select id="saved-variant"></select>
+          <button type="button" id="open-variant" disabled>Otevřít</button>
+        </div>
+        <form id="create-variant">
+          <label for="new-variant-name">Název nové varianty</label>
+          <input id="new-variant-name" required>
+          <button type="submit">Založit</button>
+        </form>
+        <p><label for="import-variant">Otevřít JSON jako kopii</label>
+          <input type="file" id="import-variant" accept=".json,application/json"></p>
+        <div id="recovery-list" hidden>
+          <label for="saved-recovery">Lokální zálohy</label>
+          <div class="variant-actions">
+            <select id="saved-recovery"></select>
+            <button type="button" id="open-recovery" disabled>Obnovit jako kopii</button>
+          </div>
+        </div>
+        <p id="variant-recovery-status" role="status"></p>
+      </fieldset>
+      <fieldset id="active-variant" hidden>
+        <legend>Otevřená varianta</legend>
+        <form id="rename-variant">
+          <label for="variant-name">Název otevřené varianty</label>
+          <input id="variant-name" required>
+          <button type="submit">Přejmenovat</button>
+        </form>
+        <div class="variant-actions">
+          <label for="variant-floor">Podlaží</label>
+          <select id="variant-floor"></select>
+          <button type="button" id="duplicate-variant">Duplikovat</button>
+          <button type="button" id="download-variant">Stáhnout JSON</button>
+          <button type="button" id="remove-variant">Odstranit</button>
+        </div>
+        <p id="variant-save-status" role="status"></p>
+        <section id="layers" aria-labelledby="layers-title">
+          <h2 id="layers-title">Společný půdorys vrstev</h2>
+          <label>Fáze <select id="layers-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
+          <div id="layers-switches" class="layers-switches" aria-label="Viditelnost vrstev a popisků"></div>
+          <svg id="layers-plan" role="img" tabindex="0" aria-label="Společný půdorys vrstev"></svg>
+          <p id="layers-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="building-3d" class="building-3d" aria-labelledby="building-3d-title">
+          <h2 id="building-3d-title">3D stavba</h2>
+          <div class="building-3d-controls">
+            <label>Rozsah <select id="building-3d-floor"><option value="selected">Zvolené patro</option><option value="all">Všechna patra</option></select></label>
+            <label><input id="building-3d-ceilings" type="checkbox"> Zobrazit stropy</label>
+            <label>Pohled <select id="building-3d-view"><option value="isometric">Prostorový</option><option value="top">Shora</option><option value="front">Zepředu</option><option value="side">Z boku</option></select></label>
+          </div>
+          <div class="building-3d-stage">
+            <canvas id="building-3d-canvas" aria-label="3D pohled stavby"></canvas>
+            <canvas id="building-3d-fallback" aria-label="Náhradní 3D pohled stavby" hidden></canvas>
+          </div>
+          <p>Levým tlačítkem otáčet, pravým posouvat, kolečkem přiblížit.</p>
+          <p id="building-3d-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="section-drawing" class="section-drawing" aria-labelledby="section-drawing-title">
+          <h2 id="section-drawing-title">Samostatný řez A–A</h2>
+          <div class="section-drawing-controls">
+            <label>Směr řezu <select id="section-axis"><option value="y">Podél Y</option><option value="x">Podél X</option></select></label>
+            <label>Poloha (%) <input id="section-position" type="number" min="0" max="100" step="0.1" value="50"></label>
+            <label>Měřítko 1 : <input id="section-scale" type="number" min="1" max="10000" step="1" value="50"></label>
+          </div>
+          <p id="section-caption"></p>
+          <svg id="section-geometry" role="img" aria-label="Samostatný řez A–A"></svg>
+          <ul id="section-labels" aria-label="Popisky řezu"></ul>
+          <p id="section-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="pdf-export" class="pdf-export" aria-labelledby="pdf-export-title">
+          <h2 id="pdf-export-title">Výkresy PDF</h2>
+          <form>
+            <label>Výstup <select name="kind"><option value="sheets">Listy všech podlaží</option><option value="section">Samostatný řez A–A</option><option value="tiles">Dělený list A2 → A4</option></select></label>
+            <label data-tile-sheet hidden>List k dělení <select name="tileSheet" disabled></select></label>
+            <label>Měřítko 1 : <input name="scale" type="number" min="1" max="10000" step="1" value="50" required></label>
+            <label>Místo stavby <input name="site" maxlength="100"></label>
+            <label>Zpracoval <input name="author" maxlength="80"></label>
+            <label>Verze výkresu <input name="version" maxlength="40"></label>
+            <label class="wide">Poznámka <textarea name="note" maxlength="240" rows="2"></textarea></label>
+            <button type="submit">Stáhnout PDF</button>
+          </form>
+          <p>Listy mají skutečný rozměr A4–A0. Dělení A2 na A4 má překryv 10 mm. Tiskněte ve skutečné velikosti (100 %).</p>
+          <p role="status" aria-live="polite"></p>
+        </section>
+        <section id="underlay" aria-labelledby="underlay-title">
+          <h2 id="underlay-title">Podklad podlaží</h2>
+          <form>
+            <label>Obrázek nebo PDF <input name="image" type="file" accept="image/png,image/jpeg,image/webp,.pdf,application/pdf"></label>
+            <label>Strana PDF <input name="page" type="number" min="1" step="1" value="1"></label>
+            <label>Počátek X (m) <input name="originX" type="number" step="any" value="0"></label>
+            <label>Počátek Y (m) <input name="originY" type="number" step="any" value="0"></label>
+            <label>Měřítko (m/px) <input name="ratio" type="number" min="0.000001" max="100" step="any" value="0.025"></label>
+            <label>Krytí (%) <input name="opacity" type="number" min="5" max="100" step="1" value="45"></label>
+            <label><input name="visible" type="checkbox" checked> Zobrazit</label>
+            <label><input name="locked" type="checkbox"> Zamknout</label>
+            <button type="submit">Uložit podklad</button>
+            <button id="underlay-remove" type="button">Odebrat podklad</button>
+            <fieldset><legend>Kalibrace podle dvou bodů v metrech</legend>
+              <label>A X <input name="pointAx" type="number" step="any" value="0"></label>
+              <label>A Y <input name="pointAy" type="number" step="any" value="0"></label>
+              <label>B X <input name="pointBx" type="number" step="any" value="1"></label>
+              <label>B Y <input name="pointBy" type="number" step="any" value="0"></label>
+              <label>Skutečná délka (m) <input name="realDistance" type="number" min="0.001" max="2000" step="any" value="1"></label>
+              <button id="underlay-calibrate" type="button">Kalibrovat</button>
+            </fieldset>
+          </form>
+          <img alt="Uložený podklad" hidden>
+          <p role="status" aria-live="polite"></p>
+        </section>
+        <section id="route-records" aria-labelledby="route-records-title">
+          <h2 id="route-records-title">Skutečné provedení trasy</h2>
+          <form>
+            <label>Trasa <select name="route"></select></label>
+            <label>Poznámka <textarea name="note" maxlength="1000"></textarea></label>
+            <label>Od rohu (m) <input name="cornerDistance" type="number" min="0" max="2000" step="any"></label>
+            <label>Výška od podlahy (m) <input name="floorHeight" type="number" min="-500" max="500" step="any"></label>
+            <label>Fotografie <input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <label><input name="removePhoto" type="checkbox"> Odebrat fotografii</label>
+            <button type="submit">Uložit záznam</button>
+          </form>
+          <img alt="Fotografie skutečného provedení" hidden>
+          <p role="status" aria-live="polite"></p>
+        </section>
+        <section id="electrical" aria-labelledby="electrical-title" hidden>
+          <h2 id="electrical-title">Elektrozařízení</h2>
+          <p>Zařízení vybraného podlaží se zobrazují ve společném půdorysu. Trasy a jejich vazby zůstávají ve společné legendě tras.</p>
+          <p>V režimu přidání klikněte do půdorysu. V režimu úpravy táhněte prvek nebo zvolte otočení a táhněte jej kolem středu. R otočí vybraný prvek o 90°. Shift přichytí úhel, Ctrl/⌘ jej uvolní. Alt, pravé a prostřední tažení posouvá pohled.</p>
+          <label>Gesto ve společném plánu <select id="electrical-gesture"><option value="move">Umístit nebo posunout</option><option value="rotate">Otočit</option></select></label>
+          <p id="electrical-floor-name"></p>
+          <form id="electrical-device-form">
+            <div class="electrical-fields">
+              <label>Operace <select id="electrical-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Zařízení <select id="electrical-select"></select></label>
+              <label>Typ <select id="electrical-type"></select></label>
+              <label>Název <input id="electrical-name" maxlength="80"></label>
+              <label>Fáze <select id="electrical-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>X (mm) <input id="electrical-x" type="number" step="any" required></label>
+              <label>Y (mm) <input id="electrical-y" type="number" step="any" required></label>
+              <label>Natočení (°) <input id="electrical-angle" type="number" step="any" value="0" required></label>
+              <label>Montážní výška (mm) <input id="electrical-height" type="number" min="0" max="20000" step="any"></label>
+              <label>Montáž <select id="electrical-mount"><option value="">Bez určení</option><option value="surface">Na zdi</option><option value="recessed">Ve zdi</option></select></label>
+              <label id="electrical-count-field">Počet zásuvek <input id="electrical-count" type="number" min="2" max="5" step="1" value="2"></label>
+              <label>Okruh <input id="electrical-circuit" maxlength="40" list="electrical-circuit-names"></label>
+              <datalist id="electrical-circuit-names"></datalist>
+              <label id="electrical-fence-field">Plot <select id="electrical-fence"></select></label>
+            </div>
+            <p id="electrical-fence-hint" hidden>Pro montáž na plot zadejte polohu bodu na jeho ose; Rust ověří brány i uchycení.</p>
+            <button id="electrical-submit" type="submit">Náhled zařízení</button>
+            <button id="electrical-remove" type="button">Náhled odstranění</button>
+          </form>
+          <form id="electrical-circuit-form" class="electrical-fields">
+            <label>Barva okruhu <input id="electrical-color-name" maxlength="40" placeholder="Název okruhu" required></label>
+            <label>Barva <select id="electrical-color"></select></label>
+            <button type="submit">Náhled barvy okruhu</button>
+          </form>
+          <div class="variant-actions">
+            <button id="electrical-confirm" type="button" disabled>Potvrdit</button>
+            <button id="electrical-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="electrical-undo" type="button">Zpět</button>
+            <button id="electrical-redo" type="button">Znovu</button>
+          </div>
+          <p id="electrical-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="plumbing" aria-labelledby="plumbing-title" hidden>
+          <h2 id="plumbing-title">Voda a odpady</h2>
+          <p id="plumbing-floor"></p>
+          <p>Koncové prvky a údaje existující trasy upravujte číselně. Půdorys a společná legenda tras respektují zvolenou fázi a vrstvy.</p>
+          <form id="plumbing-device-form">
+            <div class="plumbing-fields">
+              <label>Operace <select id="plumbing-mode"><option value="edit">Upravit prvek</option><option value="add">Přidat prvek</option></select></label>
+              <label>Prvek <select id="plumbing-device"></select></label>
+              <label>Profese <select id="plumbing-system"><option value="water">Voda</option><option value="drain">Odpad</option></select></label>
+              <label>Typ <select id="plumbing-type"></select></label>
+              <label>Název <input id="plumbing-name" maxlength="80"></label>
+              <label>Fáze <select id="plumbing-device-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>X (mm) <input id="plumbing-x" type="number" step="any" required></label>
+              <label>Y (mm) <input id="plumbing-y" type="number" step="any" required></label>
+              <label>Montážní výška (mm) <input id="plumbing-device-height" type="number" step="any"></label>
+            </div>
+            <button id="plumbing-device-submit" type="submit">Náhled prvku</button>
+            <button id="plumbing-device-remove" type="button">Náhled odstranění</button>
+          </form>
+          <form id="plumbing-route-form">
+            <h3>Údaje trasy</h3>
+            <div class="plumbing-fields">
+              <label>Trasa <select id="plumbing-route"></select></label>
+              <label>Název <input id="plumbing-route-name" maxlength="80"></label>
+              <label>Fáze <select id="plumbing-route-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label id="plumbing-route-height-field">Výška osy (mm) <input id="plumbing-route-height" type="number" step="any"></label>
+              <label>Průměr (mm) <input id="plumbing-size" type="number" min="1" max="2000" step="1"></label>
+              <label id="plumbing-slope-field">Spád (%) <input id="plumbing-slope" type="number" min="0" max="100" step="any"></label>
+              <label id="plumbing-invert-field">Dno (mm) <input id="plumbing-invert" type="number" step="any"></label>
+            </div>
+            <div id="plumbing-point-heights" class="plumbing-fields"></div>
+            <p id="plumbing-route-detail"></p>
+            <button id="plumbing-route-submit" type="submit">Náhled údajů trasy</button>
+          </form>
+          <div class="variant-actions">
+            <button id="plumbing-confirm" type="button" disabled>Potvrdit</button>
+            <button id="plumbing-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="plumbing-undo" type="button">Zpět</button>
+            <button id="plumbing-redo" type="button">Znovu</button>
+          </div>
+          <p id="plumbing-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="gas" aria-labelledby="gas-title" hidden>
+          <h2 id="gas-title">Plyn</h2>
+          <p id="gas-floor"></p>
+          <p>Plynoměr a uzávěry lze uchytit na plot. HDS a elektroměrový rozvaděč patří do elektro.</p>
+          <form id="gas-device-form">
+            <div class="gas-fields">
+              <label>Operace <select id="gas-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Zařízení <select id="gas-device"></select></label>
+              <label>Typ <select id="gas-type"><option value="mainValve">Hlavní uzávěr</option><option value="meter">Plynoměr</option><option value="valve">Uzávěr</option><option value="appliance">Spotřebič</option><option value="riser">Stoupačka</option></select></label>
+              <label>Název <input id="gas-name" maxlength="80"></label>
+              <label>Fáze <select id="gas-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>X (mm) <input id="gas-x" type="number" step="any" required></label>
+              <label>Y (mm) <input id="gas-y" type="number" step="any" required></label>
+              <label>Montážní výška (mm) <input id="gas-height" type="number" step="any"></label>
+              <label>Plot <select id="gas-fence"></select></label>
+            </div>
+            <button id="gas-device-submit" type="submit">Náhled zařízení</button>
+            <button id="gas-device-remove" type="button">Náhled odstranění</button>
+          </form>
+          <form id="gas-route-form">
+            <h3>Údaje plynové trasy</h3>
+            <div class="gas-fields">
+              <label>Trasa <select id="gas-route"></select></label>
+              <label>Název <input id="gas-route-name" maxlength="80"></label>
+              <label>Fáze <select id="gas-route-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>Průměr (mm) <input id="gas-route-size" type="number" min="1" max="2000" step="1"></label>
+            </div>
+            <div id="gas-point-heights" class="gas-fields"></div>
+            <p id="gas-route-detail"></p>
+            <button id="gas-route-submit" type="submit">Náhled údajů trasy</button>
+          </form>
+          <div class="variant-actions">
+            <button id="gas-confirm" type="button" disabled>Potvrdit</button>
+            <button id="gas-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="gas-undo" type="button">Zpět</button>
+            <button id="gas-redo" type="button">Znovu</button>
+          </div>
+          <p id="gas-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="heating" aria-labelledby="heating-title" hidden>
+          <h2 id="heating-title">Sítě → Topení</h2>
+          <label>Kategorie <select id="heating-category"><option value="radiator">Radiátory</option><option value="underfloor" disabled>Podlahové topení</option></select></label>
+          <label>Přichycení <select id="heating-snap"><option value="">Běžné</option></select></label>
+          <label id="heating-gesture-field">Gesto v půdorysu <select id="heating-gesture"><option value="">Vypnuto</option><option value="place">Umístit</option><option value="move">Přesunout</option><option value="rotate">Otočit</option></select></label>
+          <p id="heating-gesture-help">Při aktivním gestu uchopte radiátor v půdorysu. R připraví otočení o 90°, Shift přichytí úhel, Ctrl/⌘ dovolí volný úhel.</p>
+          <p id="heating-floor"></p>
+          <form id="heating-device-form">
+            <div class="heating-fields">
+              <label>Operace <select id="heating-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Zařízení <select id="heating-device"></select></label>
+              <label>Typ <select id="heating-type"><option value="radiator">Radiátor</option><option value="manifold">Rozdělovač radiátorů</option></select></label>
+              <label>Název <input id="heating-name" maxlength="80"></label>
+              <label>Fáze <select id="heating-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>X (mm) <input id="heating-x" type="number" step="any" required></label>
+              <label>Y (mm) <input id="heating-y" type="number" step="any" required></label>
+              <label>Úhel (°) <input id="heating-angle" type="number" step="any" value="0" required></label>
+              <label>Výška osy nad podlahou (mm) <input id="heating-height" type="number" step="any"></label>
+            </div>
+            <div id="heating-measurements" class="heating-fields">
+              <label>Délka (mm) <input id="heating-length" type="number" min="50" max="20000" step="any" value="1000"></label>
+              <label>Hloubka (mm) <input id="heating-depth" type="number" min="30" max="5000" step="any" value="150"></label>
+              <label>Zadaný výkon (W) <input id="heating-watts" type="number" min="1" max="100000" step="1"></label>
+            </div>
+            <p id="heating-device-detail"></p>
+            <button id="heating-device-submit" type="submit">Náhled zařízení</button>
+            <button id="heating-device-remove" type="button">Náhled odstranění</button>
+          </form>
+          <form id="heating-route-form">
+            <h3>Radiátorový rozvod</h3>
+            <div class="heating-fields">
+              <label>Trasa <select id="heating-route"></select></label>
+              <label>Typ <select id="heating-route-type"><option value="supply">Přívod</option><option value="return">Zpátečka</option></select></label>
+              <label>Název <input id="heating-route-name" maxlength="80"></label>
+              <label>Fáze <select id="heating-route-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+              <label>Průměr (mm) <input id="heating-route-size" type="number" min="1" max="2000" step="1"></label>
+            </div>
+            <div id="heating-point-heights" class="heating-fields"></div>
+            <p id="heating-route-detail"></p>
+            <button id="heating-route-submit" type="submit">Náhled údajů trasy</button>
+          </form>
+          <section id="heating-underfloor" aria-labelledby="heating-underfloor-title" hidden>
+            <h3 id="heating-underfloor-title">Podlahová topná plocha</h3>
+            <form id="heating-underfloor-form">
+              <fieldset disabled>
+                <div class="heating-fields">
+                  <label>Operace <select id="heating-underfloor-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+                  <label>Plocha <select id="heating-underfloor-zone"></select></label>
+                  <label>Název <input id="heating-underfloor-name" maxlength="80"></label>
+                  <label>Geometrie <select id="heating-underfloor-geometry"><option value="manual">Ruční obdélník</option><option value="room">Podle místnosti</option></select></label>
+                  <label id="heating-underfloor-room-field" hidden>Místnost <select id="heating-underfloor-room"></select></label>
+                  <label id="heating-underfloor-manifold-field" hidden>Rozdělovač <select id="heating-underfloor-manifold"><option value="">Bez rozdělovače</option></select></label>
+                  <label id="heating-underfloor-height-field" hidden>Výška plochy Z (mm) <input id="heating-underfloor-height" type="number" step="any" placeholder="-30"></label>
+                  <label>Fáze <select id="heating-underfloor-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+                  <label>Roh A · X (mm) <input id="heating-underfloor-ax" type="number" step="any" required></label>
+                  <label>Roh A · Y (mm) <input id="heating-underfloor-ay" type="number" step="any" required></label>
+                  <label>Roh B · X (mm) <input id="heating-underfloor-bx" type="number" step="any" required></label>
+                  <label>Roh B · Y (mm) <input id="heating-underfloor-by" type="number" step="any" required></label>
+                  <label>Rozteč (mm) <input id="heating-underfloor-spacing" type="number" min="50" max="500" step="1" value="150" required></label>
+                  <label>Limit smyčky (m) <input id="heating-underfloor-limit" type="number" min="1" max="1000" step="any" value="80" required></label>
+                  <label>Pevné přívody (m) <input id="heating-underfloor-leads" type="number" min="0" max="1000" step="any" value="4" required></label>
+                  <label>Směr řad <select id="heating-underfloor-direction"><option value="x">X</option><option value="y">Y</option></select></label>
+                </div>
+                <div id="heating-underfloor-exclusion-field" hidden>
+                  <p>Výluky · protilehlé rohy v mm</p>
+                  <div class="heating-fields">
+                    <label>X1 <input id="heating-underfloor-exclusion-ax" type="number" step="any"></label>
+                    <label>Y1 <input id="heating-underfloor-exclusion-ay" type="number" step="any"></label>
+                    <label>X2 <input id="heating-underfloor-exclusion-bx" type="number" step="any"></label>
+                    <label>Y2 <input id="heating-underfloor-exclusion-by" type="number" step="any"></label>
+                  </div>
+                  <button id="heating-underfloor-exclusion-add" type="button">Přidat výluku</button>
+                  <button id="heating-underfloor-exclusion-remove" type="button">Odebrat poslední výluku</button>
+                  <span id="heating-underfloor-exclusion-count"></span>
+                </div>
+                <output id="heating-underfloor-result" aria-live="polite"></output>
+                <button id="heating-underfloor-submit" type="submit">Náhled plochy</button>
+                <button id="heating-underfloor-remove" type="button">Náhled odstranění</button>
+              </fieldset>
+            </form>
+            <form id="heating-underfloor-manifold-form">
+              <h3>Podlahový rozdělovač</h3>
+              <div class="heating-fields">
+                <label>Operace <select id="heating-underfloor-manifold-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+                <label>Rozdělovač <select id="heating-underfloor-manifold-item"></select></label>
+                <label>Název <input id="heating-underfloor-manifold-name" maxlength="80"></label>
+                <label>Fáze <select id="heating-underfloor-manifold-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+                <label>X (mm) <input id="heating-underfloor-manifold-x" type="number" step="any" required></label>
+                <label>Y (mm) <input id="heating-underfloor-manifold-y" type="number" step="any" required></label>
+                <label>Výška Z (mm) <input id="heating-underfloor-manifold-z" type="number" step="any" placeholder="500"></label>
+              </div>
+              <button id="heating-underfloor-manifold-submit" type="submit">Náhled rozdělovače</button>
+              <button id="heating-underfloor-manifold-remove" type="button">Náhled odstranění</button>
+            </form>
+          </section>
+          <div class="variant-actions">
+            <button id="heating-confirm" type="button" disabled>Potvrdit</button>
+            <button id="heating-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="heating-undo" type="button">Zpět</button>
+            <button id="heating-redo" type="button">Znovu</button>
+          </div>
+          <p id="heating-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="routes" aria-labelledby="routes-title" hidden>
+          <h2 id="routes-title">Trasy instalací</h2>
+          <p>Podlaží <select id="routes-floor" aria-label="Podlaží trasy"></select></p>
+          <div class="routes-fields">
+            <label>Trasa <select id="routes-select"></select></label>
+            <label>Systém a typ <select id="routes-kind">
+              <option value="electricity:cable">Elektro · kabel</option><option value="electricity:dataCable">Elektro · datový kabel</option><option value="electricity:ledStrip">Elektro · LED pásek</option>
+              <option value="water:cold">Voda · studená</option><option value="water:hot">Voda · teplá</option><option value="water:circulation">Voda · cirkulace</option>
+              <option value="drain:sewer">Odpadní potrubí</option><option value="gas:gasPipe">Plynové potrubí</option>
+              <option value="radiator:supply">Radiátor · přívod</option><option value="radiator:return">Radiátor · zpátečka</option>
+              <option value="underfloor:feed">Podlahové topení · přívod</option><option value="underfloor:return">Podlahové topení · zpátečka</option>
+            </select></label>
+            <label>Fáze nové trasy <select id="routes-phase"><option value="existing">Stávající</option><option value="new">Nová</option><option value="removed">K odstranění</option></select></label>
+          </div>
+          <p>Levý klik začne trasu a přidává body. Shift uvolní osové vedení. Pravý klik ji dokončí na posledním bodě.</p>
+          <svg id="routes-plan" role="img" aria-label="Půdorys tras; kliknutím kreslete"></svg>
+          <div id="routes-legend" aria-label="Legenda tras všech podlaží"></div>
+          <div class="routes-fields">
+            <label>Úsek vybrané trasy <select id="routes-segment"></select></label>
+            <label>Nový bod X (mm) <input id="routes-insert-x" type="number" step="any"></label>
+            <label>Nový bod Y (mm) <input id="routes-insert-y" type="number" step="any"></label>
+            <button id="routes-insert" type="button" disabled>Náhled vložení bodu</button>
+          </div>
+          <div class="routes-fields">
+            <label>Posun úseku ΔX (mm) <input id="routes-shift-x" type="number" step="any" value="200"></label>
+            <label>Posun úseku ΔY (mm) <input id="routes-shift-y" type="number" step="any" value="0"></label>
+            <button id="routes-shift" type="button" disabled>Náhled posunu vnitřního úseku</button>
+          </div>
+          <div class="routes-fields">
+            <label>Vnitřní uzel <select id="routes-node"></select></label>
+            <label>Nové X (mm) <input id="routes-move-x" type="number" step="any"></label>
+            <label>Nové Y (mm) <input id="routes-move-y" type="number" step="any"></label>
+            <button id="routes-move" type="button" disabled>Náhled posunu uzlu</button>
+          </div>
+          <div class="variant-actions">
+            <button id="routes-finish" type="button" disabled>Dokončit návrh</button>
+            <button id="routes-draft-cancel" type="button" disabled>Zrušit kreslení</button>
+            <button id="routes-confirm" type="button" disabled>Potvrdit</button>
+            <button id="routes-cancel" type="button" disabled>Zrušit návrh</button>
+            <button id="routes-undo" type="button">Zpět</button>
+            <button id="routes-redo" type="button">Znovu</button>
+          </div>
+          <p id="routes-detail"></p><p id="routes-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="network-overview" aria-labelledby="network-overview-title">
+          <h2 id="network-overview-title">Značky, okruhy a legenda sítí</h2>
+          <p>Profese a fáze filtrují společnou legendu, výkaz i CSV. Čísla značek se počítají před filtrem.</p>
+          <div id="network-overview-filters" aria-label="Filtr profesí"></div>
+          <p id="network-overview-status" role="status" aria-live="polite"></p>
+          <div id="network-overview-content" aria-label="Legenda všech podlaží"></div>
+        </section>
+        <section id="material-report" aria-labelledby="material-report-title">
+          <h2 id="material-report-title">Kontrola sítí a soupis materiálu</h2>
+          <p>Výkaz čte potvrzenou variantu a společný filtr fáze. Neplatný cíl propojení označí soupis jako neúplný.</p>
+          <div class="variant-actions">
+            <button id="material-show" type="button">Zobrazit výkaz</button>
+            <button id="material-download" type="button">Stáhnout CSV</button>
+          </div>
+          <p id="material-status" role="status" aria-live="polite"></p>
+          <div id="material-content"></div>
+        </section>
+        <section id="drywall" aria-labelledby="drywall-title" hidden>
+          <h2 id="drywall-title">Sádrokartonové rastry</h2>
+          <div class="variant-actions" aria-label="Vrstvy sádrokartonu">
+            <label>Fáze zdí <select id="drywall-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
+            <label><input id="drywall-show-partitions" type="checkbox" checked> Příčky</label>
+            <label><input id="drywall-show-ceilings" type="checkbox" checked> Podhledy</label>
+          </div>
+          <svg id="drywall-plan" role="img" aria-label="Půdorys rastrů příček a podhledů"></svg>
+          <h3>Rastr příčky</h3>
+          <form id="drywall-partition-form" class="drywall-fields">
+            <label>Zeď <select id="drywall-wall-select"></select></label>
+            <label>Rozteč CW (mm) <input id="drywall-spacing" type="number" min="100" max="625" step="1" required></label>
+            <label>Ostění <select id="drywall-jambs"><option value="cw">CW</option><option value="ua">UA</option></select></label>
+            <button type="submit">Náhled rastru příčky</button>
+            <button type="button" id="drywall-partition-remove">Náhled odebrání</button>
+          </form>
+          <table aria-label="SDK příčky"><thead><tr><th>Zeď</th><th>Stojiny CW/UA</th><th>Profily CW/UA/UW</th><th>Stav</th></tr></thead><tbody id="drywall-partition-rows"></tbody></table>
+          <h3>Rastr podhledu</h3>
+          <form id="drywall-ceiling-form">
+            <div class="drywall-fields">
+              <label>Operace <select id="drywall-ceiling-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Podhled <select id="drywall-ceiling-select"></select></label>
+              <label>Místnost <select id="drywall-room-select"></select></label>
+              <label>Směr nosného CD <select id="drywall-direction"><option value="x">Osa X</option><option value="y">Osa Y</option></select></label>
+              <label>Systém <select id="drywall-system"><option value="d112">D112 CD/CD</option><option value="manual">Starší ruční rastr</option></select></label>
+            </div>
+            <div id="drywall-manual-fields" class="drywall-fields" hidden>
+              <label>Montážní CD (mm) <input id="drywall-mount" type="number" min="100" max="500" step="1"></label>
+              <label>Nosný CD (mm) <input id="drywall-main" type="number" min="100" max="1000" step="1"></label>
+              <label>Závěsy (mm) <input id="drywall-hanger" type="number" min="100" max="900" step="1"></label>
+            </div>
+            <div id="drywall-d112-fields" class="drywall-fields">
+              <label>Deska 12,5 mm <select id="drywall-board"><option value="white">WHITE</option><option value="red">RED PIANO</option><option value="blue">BLUE AKUSTIK</option><option value="legacy">Starší ruční hmotnost</option></select></label>
+              <label>Vrstvy <select id="drywall-layers"><option value="1">1</option><option value="2">2</option></select></label>
+              <label id="drywall-extra-wrap">Další zatížení (kg/m²) <input id="drywall-extra-mass" type="number" min="0" max="50" step="0.1"></label>
+              <label id="drywall-mass-wrap" hidden>Starší celková hmotnost (kg/m²) <input id="drywall-mass" type="number" min="0" max="50" step="0.1"></label>
+              <label>Snížení (mm) <input id="drywall-drop" type="number" min="70" max="30000" step="1"></label>
+              <label>Rezerva desek (%) <input id="drywall-reserve" type="number" min="0" max="30" step="1"></label>
+              <label>Podklad závěsů <select id="drywall-substrate"><option value="other">Jiný / neověřený</option><option value="concrete">Ověřený beton</option></select></label>
+            </div>
+            <button type="submit" id="drywall-ceiling-submit">Náhled podhledu</button>
+            <button type="button" id="drywall-ceiling-remove">Náhled odstranění</button>
+          </form>
+          <table aria-label="SDK podhledy a výkaz"><thead><tr><th>Podhled</th><th>Plocha</th><th>CD / UD / závěsy</th><th>Desky a hmotnost</th><th>Stav</th></tr></thead><tbody id="drywall-ceiling-rows"></tbody></table>
+          <p id="drywall-ceiling-summary" aria-live="polite"></p>
+          <div class="variant-actions"><button type="button" id="drywall-confirm" disabled>Potvrdit</button><button type="button" id="drywall-cancel" disabled>Zrušit</button><button type="button" id="drywall-undo">Zpět</button><button type="button" id="drywall-redo">Znovu</button></div>
+          <p id="drywall-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="exterior" aria-labelledby="exterior-title" hidden>
+          <h2 id="exterior-title">Plot, brány a venkovní plochy</h2>
+          <p>Souřadnice a rozměry zadávejte v milimetrech. Připojené konce tras se do převodu sítí nepřesouvají.</p>
+          <div class="variant-actions" aria-label="Vrstvy exteriéru">
+            <label><input id="exterior-show-fences" type="checkbox" checked> Ploty</label>
+            <label><input id="exterior-show-gates" type="checkbox" checked> Brány</label>
+            <label><input id="exterior-show-devices" type="checkbox" checked> Uchycená zařízení</label>
+            <label><input id="exterior-show-surfaces" type="checkbox" checked> Venkovní plochy</label>
+            <label>Fáze zařízení <select id="exterior-phase"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
+          </div>
+          <svg id="exterior-plan" role="img" aria-label="Půdorys plotů, bran, zařízení a venkovních ploch"></svg>
+          <table aria-label="Prvky exteriéru"><thead><tr><th>ID</th><th>Typ nebo počet</th><th>Rozměr nebo body</th></tr></thead><tbody id="exterior-rows"></tbody></table>
+          <h3>Úsek plotu</h3>
+          <form id="exterior-fence-form">
+            <div class="exterior-fields">
+              <label>Operace <select id="exterior-fence-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Plot <select id="exterior-fence-select"></select></label>
+              <label>A X (mm) <input id="exterior-fence-ax" type="number" step="any" required></label>
+              <label>A Y (mm) <input id="exterior-fence-ay" type="number" step="any" required></label>
+              <label>B X (mm) <input id="exterior-fence-bx" type="number" step="any" required></label>
+              <label>B Y (mm) <input id="exterior-fence-by" type="number" step="any" required></label>
+              <label>Tloušťka (mm) <input id="exterior-fence-thickness" type="number" min="30" max="2000" step="any" required></label>
+              <label>Výška (mm) <input id="exterior-fence-height" type="number" min="100" max="10000" step="any" required></label>
+              <button id="exterior-fence-submit" type="submit">Náhled plotu</button>
+            </div>
+          </form>
+          <button id="exterior-fence-remove" type="button">Náhled odstranění plotu</button>
+          <h3>Brána nebo branka</h3>
+          <form id="exterior-gate-form">
+            <div class="exterior-fields">
+              <label>Operace <select id="exterior-gate-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Úsek plotu <select id="exterior-gate-fence"></select></label>
+              <label>Brána <select id="exterior-gate-select"></select></label>
+              <label>Typ <select id="exterior-gate-kind"><option value="gate">Brána</option><option value="wicket">Branka</option></select></label>
+              <label>Střed od A (mm) <input id="exterior-gate-offset" type="number" step="any" required></label>
+              <label>Šířka (mm) <input id="exterior-gate-width" type="number" min="300" max="30000" step="any" required></label>
+              <label>Výška (mm) <input id="exterior-gate-height" type="number" min="100" step="any" required></label>
+              <label><input id="exterior-gate-outward" type="checkbox"> Obrátit směr otevírání</label>
+              <button id="exterior-gate-submit" type="submit">Náhled brány</button>
+            </div>
+          </form>
+          <button id="exterior-gate-remove" type="button">Náhled odstranění brány</button>
+          <h3>Venkovní plocha</h3>
+          <form id="exterior-surface-form">
+            <div class="exterior-fields">
+              <label>Operace <select id="exterior-surface-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+              <label>Plocha <select id="exterior-surface-select"></select></label>
+              <label>Typ <select id="exterior-surface-kind"><option value="driveway">Cesta · zrno 800 mm</option><option value="sidewalk">Chodník · desky 1200 mm</option><option value="lawn">Trávník</option></select></label>
+              <label>Šířka (mm) <input id="exterior-surface-width" type="number" min="100" max="50000" step="any" required></label>
+              <label>Body X Y (mm), po řádcích <textarea id="exterior-surface-points" required></textarea></label>
+              <button id="exterior-surface-submit" type="submit">Náhled plochy</button>
+            </div>
+          </form>
+          <button id="exterior-surface-remove" type="button">Náhled odstranění plochy</button>
+          <div class="variant-actions">
+            <button id="exterior-confirm" type="button" disabled>Potvrdit</button>
+            <button id="exterior-cancel" type="button" disabled>Zrušit</button>
+            <button id="exterior-undo" type="button">Zpět</button>
+            <button id="exterior-redo" type="button">Znovu</button>
+          </div>
+          <p id="exterior-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="coupling" aria-labelledby="coupling-title" hidden>
+          <h2 id="coupling-title">Skupiny překladů a spřažení</h2>
+          <p id="coupling-empty" hidden>V aktivním podlaží nejsou otvory s překlady.</p>
+          <label>Otvor <select id="coupling-opening"></select></label>
+          <table aria-label="Díly překladů"><thead><tr><th>ID</th><th>Podélný rozsah</th><th>Odsazení / šířka</th><th>Skupina</th></tr></thead><tbody id="coupling-rows"></tbody></table>
+          <svg id="coupling-section" role="img" aria-label="Příčný řez překlady ve zdi"></svg>
+          <table aria-label="Spřažené skupiny"><thead><tr><th>Skupina</th><th>Díly</th><th>Společný rozsah</th><th>Tyče</th><th>Poznámka</th></tr></thead><tbody id="coupling-group-rows"></tbody></table>
+          <p id="coupling-summary"></p>
+          <form id="coupling-form">
+            <div id="coupling-part-fields"></div>
+            <div id="coupling-group-fields"></div>
+            <button type="submit" id="coupling-submit">Náhled spřažení</button>
+          </form>
+          <div class="variant-actions"><button type="button" id="coupling-confirm" disabled>Potvrdit</button><button type="button" id="coupling-cancel" disabled>Zrušit</button><button type="button" id="coupling-undo">Zpět</button><button type="button" id="coupling-redo">Znovu</button></div>
+          <p id="coupling-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="structure" aria-labelledby="structure-title" hidden>
+          <h2 id="structure-title">Trámy a komíny</h2>
+          <label>Stav zdí pro místnostní trámy <select id="structure-phase-view"><option value="all">Všechny</option><option value="before">Před úpravou</option><option value="after">Po úpravě</option><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
+          <h3>Trámy aktivního podlaží</h3>
+          <table aria-label="Odvozené trámy"><thead><tr><th>ID</th><th>Úseky</th><th>Průřez</th><th>Spodní / horní líc</th><th>Reference</th></tr></thead><tbody id="structure-beam-rows"></tbody></table>
+          <svg id="structure-beam-plan" role="img" aria-label="Trámy z aktuálního obrysu místnosti"></svg>
+          <form id="structure-beam-form">
+            <label>Operace <select id="structure-beam-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+            <label>Trám <select id="structure-beam-select"></select></label>
+            <label>Umístění <select id="structure-beam-placement"><option value="direct">Přímý</option><option value="room">V místnosti</option></select></label>
+            <label>A X (mm) <input id="structure-beam-ax" type="number" step="any"></label>
+            <label>A Y (mm) <input id="structure-beam-ay" type="number" step="any"></label>
+            <label>B X (mm) <input id="structure-beam-bx" type="number" step="any"></label>
+            <label>B Y (mm) <input id="structure-beam-by" type="number" step="any"></label>
+            <label>Kotva X (mm) <input id="structure-beam-anchorx" type="number" step="any"></label>
+            <label>Kotva Y (mm) <input id="structure-beam-anchory" type="number" step="any"></label>
+            <label>Směr (°) <input id="structure-beam-angle" type="number" min="0" max="180" step="any"></label>
+            <label>Rozteč (mm) <input id="structure-beam-spacing" type="number" min="10" max="20000" step="any"></label>
+            <label>Šířka (mm) <input id="structure-beam-width" type="number" min="10" max="5000" step="any" required></label>
+            <label>Výška (mm) <input id="structure-beam-height" type="number" min="10" max="5000" step="any" required></label>
+            <label>Odsazení (mm) <input id="structure-beam-level" type="number" min="-10000" max="10000" step="any" required></label>
+            <label>Výšková reference <select id="structure-beam-reference"><option value="upperFloor">Podlaha nad místností, horní líc</option><option value="ceiling">Spodní líc stropu, spodní líc</option></select></label>
+            <label>Fáze <select id="structure-beam-phase"><option value="existing">Stávající</option><option value="removed">K odstranění</option><option value="new">Nové</option></select></label>
+            <button type="submit" id="structure-beam-submit">Náhled trámu</button>
+          </form>
+          <button type="button" id="structure-beam-remove">Náhled odstranění trámu</button>
+          <h3>Komíny aktivního podlaží</h3>
+          <table aria-label="Odvozené komíny"><thead><tr><th>ID</th><th>Průduchy</th><th>Spodní / horní líc</th></tr></thead><tbody id="structure-chimney-rows"></tbody></table>
+          <svg id="structure-chimney-plan" role="img" aria-label="Komíny a prostupy stropem"></svg>
+          <p id="structure-chimney-cut-summary"></p>
+          <form id="structure-chimney-form">
+            <label>Operace <select id="structure-chimney-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+            <label>Komín <select id="structure-chimney-select"></select></label>
+            <label>A X (mm) <input id="structure-chimney-ax" type="number" step="any" required></label>
+            <label>A Y (mm) <input id="structure-chimney-ay" type="number" step="any" required></label>
+            <label>B X (mm) <input id="structure-chimney-bx" type="number" step="any" required></label>
+            <label>B Y (mm) <input id="structure-chimney-by" type="number" step="any" required></label>
+            <label>Průduchy <input id="structure-chimney-flues" type="number" min="1" max="4" step="1" required></label>
+            <label>Výška (mm, prázdné dle podlaží) <input id="structure-chimney-height" type="number" min="100" max="50000" step="any"></label>
+            <button type="submit" id="structure-chimney-submit">Náhled komína</button>
+          </form>
+          <button type="button" id="structure-chimney-remove">Náhled odstranění komína</button>
+          <div class="variant-actions"><button type="button" id="structure-confirm" disabled>Potvrdit</button><button type="button" id="structure-cancel" disabled>Zrušit</button><button type="button" id="structure-undo">Zpět</button><button type="button" id="structure-redo">Znovu</button></div>
+          <p id="structure-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="stairs" aria-labelledby="stairs-title" hidden>
+          <h2 id="stairs-title">Schodiště a otvory ve stropě</h2>
+          <p id="stair-empty" hidden>V tomto podlaží není schodiště ani příchozí otvor.</p>
+          <table aria-label="Schodiště aktivního podlaží"><thead><tr><th>ID</th><th>Cílové podlaží</th><th>Převýšení</th><th>Stupně</th><th>Výška stupně</th><th>Nášlap</th></tr></thead><tbody id="stair-rows"></tbody></table>
+          <svg id="stair-plan" role="img" aria-label="Ramena a otvory podlaží"></svg>
+          <form id="stair-form">
+            <label>Operace <select id="stair-mode"><option value="edit">Upravit</option><option value="add">Přidat</option></select></label>
+            <label>Schodiště <select id="stair-select"></select></label>
+            <label>A X (mm) <input id="stair-ax" type="number" step="any" required></label>
+            <label>A Y (mm) <input id="stair-ay" type="number" step="any" required></label>
+            <label>B X (mm) <input id="stair-bx" type="number" step="any" required></label>
+            <label>B Y (mm) <input id="stair-by" type="number" step="any" required></label>
+            <label>Šířka (mm) <input id="stair-width" type="number" min="100" max="20000" step="any" required></label>
+            <label>Stupně <input id="stair-rises" type="number" min="2" max="200" step="1" required></label>
+            <span id="stair-target"></span>
+            <button type="submit" id="stair-submit">Náhled schodiště</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="stair-remove">Náhled odstranění</button>
+            <button type="button" id="stair-confirm" disabled>Potvrdit</button>
+            <button type="button" id="stair-cancel" disabled>Zrušit</button>
+            <button type="button" id="stair-undo">Zpět</button>
+            <button type="button" id="stair-redo">Znovu</button>
+          </div>
+          <p id="stair-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="rooms" aria-labelledby="rooms-title" hidden>
+          <h2 id="rooms-title">Místnosti aktivního podlaží</h2>
+          <label>Stav zdí <select id="room-phase"><option value="after">Po úpravě</option><option value="before">Před úpravou</option></select></label>
+          <p id="room-empty" hidden>Uzavřená místnost zatím nebyla odvozena.</p>
+          <table aria-label="Odvozené místnosti"><thead><tr><th>Název</th><th>Čistá plocha</th></tr></thead><tbody id="room-rows"></tbody></table>
+          <svg id="room-plan" role="img" aria-label="Obrysy místností mezi líci zdí"></svg>
+          <form id="room-form">
+            <label>Místnost <select id="room-select"></select></label>
+            <label>Název <input id="room-name" maxlength="80" required></label>
+            <button id="room-submit" type="submit">Náhled názvu</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="room-confirm" disabled>Potvrdit</button>
+            <button type="button" id="room-cancel" disabled>Zrušit</button>
+            <button type="button" id="room-undo">Zpět</button>
+            <button type="button" id="room-redo">Znovu</button>
+          </div>
+          <p id="room-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="levels" aria-labelledby="levels-title" hidden>
+          <h2 id="levels-title">Výšky a skladby podlaží</h2>
+          <form id="level-floor-form">
+            <label>Operace <select id="level-mode"><option value="edit">Upravit aktivní podlaží</option><option value="add">Přidat podlaží</option></select></label>
+            <label>Název <input id="level-name" required maxlength="80"></label>
+            <label>Hotová podlaha (mm) <input id="level-z" type="number" min="-500000" max="500000" step="any" required></label>
+            <label>Světlá výška (mm) <input id="level-height" type="number" min="200" max="30000" step="any" required></label>
+            <button type="submit">Náhled podlaží</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="level-recalculate">Přepočítat od aktivního podlaží</button>
+            <button type="button" id="level-remove">Náhled odstranění podlaží</button>
+            <button type="button" id="level-confirm" disabled>Potvrdit náhled</button>
+            <button type="button" id="level-cancel" disabled>Zrušit náhled</button>
+            <button type="button" id="level-undo">Zpět</button>
+            <button type="button" id="level-redo">Znovu</button>
+          </div>
+          <p id="level-status" role="status" aria-live="polite"></p>
+          <div class="level-table-wrap"><table aria-label="Uložené a navržené úrovně podlaží">
+            <thead><tr><th>Podlaží</th><th>Uložená hotová podlaha</th><th>Návrh</th><th>Světlá výška</th><th>Strop nad</th></tr></thead>
+            <tbody id="level-rows"></tbody>
+          </table></div>
+          <h3>Skladba aktivního podlaží</h3>
+          <p id="level-assembly-summary"></p>
+          <form id="level-layer-form">
+            <label>Skladba <select id="level-assembly-kind"><option value="ceiling">Strop nad podlažím</option><option value="floorBase">Nejnižší podlaha</option></select></label>
+            <label>Operace <select id="level-layer-action"><option value="add">Přidat vrstvu</option><option value="rename">Přejmenovat</option><option value="thickness">Změnit tloušťku</option><option value="remove">Odebrat vrstvu</option></select></label>
+            <label>Vrstva <select id="level-layer-index"></select></label>
+            <label>Název <input id="level-layer-name" maxlength="80"></label>
+            <label>Tloušťka (mm) <input id="level-layer-mm" type="number" min="1" max="2000" step="1"></label>
+            <button type="submit">Náhled skladby</button>
+          </form>
+          <h3>Základy</h3>
+          <p id="level-foundation-summary"></p>
+          <form id="level-foundation-form">
+            <label>Spodní hrana (mm) <input id="level-foundation-bottom" type="number" min="-500000" max="500000" step="any" required></label>
+            <label>Horní hrana (mm) <input id="level-foundation-top" type="number" min="-500000" max="500000" step="any" required></label>
+            <button type="submit">Náhled základů</button>
+            <button type="button" id="level-foundation-remove">Náhled odstranění základů</button>
+          </form>
+        </section>
+        <section id="walls" aria-labelledby="walls-title" hidden>
+          <h2 id="walls-title">Zdi podlaží</h2>
+          <p id="wall-empty" hidden>V tomto podlaží nejsou zdi.</p>
+          <form id="wall-form">
+            <label>Zeď<select id="wall-select"></select></label>
+            <label>Materiál<select id="wall-material">
+              <option value="">Bez určení</option>
+              <option value="brick">Cihla</option>
+              <option value="aac">Ytong (pórobeton)</option>
+              <option value="drywall">Sádrokarton</option>
+            </select></label>
+            <label>Délka (mm)<input id="wall-length" type="number" min="50" max="2829000" step="any" required></label>
+            <label>Tloušťka (mm)<input id="wall-thickness" type="number" min="30" max="5000" step="any" required></label>
+            <div class="variant-actions">
+              <button type="submit">Náhled zdi</button>
+              <button type="button" id="wall-confirm" disabled>Potvrdit</button>
+              <button type="button" id="wall-cancel" disabled>Zrušit</button>
+            </div>
+          </form>
+          <form id="wall-split-form">
+            <label>Rozdělit ve vzdálenosti od A (mm)
+              <input id="wall-split-offset" type="number" step="any" required>
+            </label>
+            <button type="submit">Náhled dělení</button>
+          </form>
+          <figure>
+            <button type="button" id="wall-dimension" aria-pressed="false">Kóta</button>
+            <svg id="wall-plan" role="img" aria-label="Vybraná zeď, sousedé a kóty podlaží"></svg>
+            <figcaption id="wall-details"></figcaption>
+          </figure>
+          <p id="wall-status" role="status"></p>
+          <div class="variant-actions" role="group" aria-label="Historie otevřené varianty">
+            <button type="button" id="wall-undo">Zpět</button>
+            <button type="button" id="wall-redo">Znovu</button>
+          </div>
+        </section>
+        <section id="openings" aria-labelledby="openings-title" hidden>
+          <h2 id="openings-title">Dveře a překlady otevřené varianty</h2>
+          <p id="opening-empty" hidden>V tomto podlaží nejsou dveře.</p>
+          <form id="opening-form">
+            <label for="opening-select">Dveře</label>
+            <select id="opening-select"></select>
+            <label for="opening-field">Údaj</label>
+            <select id="opening-field">
+              <option value="opening-width">Šířka dveří</option>
+              <option value="lintel-height">Výška překladu</option>
+              <option value="lintel-width">Šířka překladu</option>
+            </select>
+            <label for="opening-part">Díl překladu</label>
+            <select id="opening-part"></select>
+            <label for="opening-value">Rozměr (mm)</label>
+            <input id="opening-value" type="number" step="any" required>
+            <button type="submit">Zobrazit náhled</button>
+            <button type="button" id="opening-confirm" disabled>Potvrdit</button>
+            <button type="button" id="opening-cancel" disabled>Zrušit</button>
+          </form>
+          <div class="variant-actions">
+            <button type="button" id="opening-undo">Zpět</button>
+            <button type="button" id="opening-redo">Znovu</button>
+          </div>
+          <p id="opening-status" role="status" aria-live="polite"></p>
+          <table aria-label="Díly vybraných dveří">
+            <thead><tr><th>Díl</th><th>Rozsah (mm)</th><th>Délka (mm)</th><th>Výška (mm)</th><th>Šířka (mm)</th><th>Odsazení (mm)</th></tr></thead>
+            <tbody id="opening-parts"></tbody>
+          </table>
+          <p id="opening-label"></p>
+          <figure>
+            <svg id="opening-plan" role="img" aria-label="Půdorys vybraných dveří"></svg>
+            <figcaption id="opening-plan-note">Půdorys otevřené varianty. Táhněte modrý bod u pravého okraje dveří; změnu potvrďte, zrušte nebo stiskněte Esc.</figcaption>
+          </figure>
+          <figure>
+            <svg id="opening-local-preview" class="opening-local" role="img" aria-label="Místní 3D náhled překladů"></svg>
+            <figcaption>Místní 3D náhled vybraných překladů.</figcaption>
+          </figure>
+          <figure>
+            <svg id="opening-section" class="opening-local" role="img" aria-label="Řez středem vybraných dveří"></svg>
+            <figcaption>Řez středem dveří s horními hranami překladů.</figcaption>
+          </figure>
+        </section>
+        <button type="button" id="retry-variant" hidden>Zopakovat uložení</button>
+        <p id="variant-export-status" role="status"></p>
+        <button type="button" id="download-variant-fallback" hidden>Použít stažení v prohlížeči</button>
+        <details id="variant-json-preview">
+          <summary>Zobrazit JSON ke zkopírování</summary>
+          <textarea id="variant-json-text" aria-label="JSON otevřené varianty" rows="8" readonly></textarea>
+        </details>
+      </fieldset>
+    </section>
+  </main>
+</body>
+</html>

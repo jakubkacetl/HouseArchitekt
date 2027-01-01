@@ -1,0 +1,43 @@
+plan_version: 4
+block: T37
+title: Kontrola dat a historie
+needs:
+- T36b
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Ověřit původ a otisk sestavení T36b. Vyhradit dvěma novým kontrolorům vlastní čisté profily a kopie vstupů.
+scope: Celý uvedený scénář nebo skupina scénářů.
+parallel_if_isolated: true
+tasks:
+- id: T37-A
+  role: reviewer
+  goal: Ověřit přenos JSON, úpravu dveří a kolize.
+  writes: []
+  accept: Doložit K1 až K3 v obou verzích, dvě Zpět a dvě Znovu.
+  checks:
+  - K1
+  - K2
+  - K3
+  fresh_instance: true
+- id: T37-B
+  role: reviewer
+  goal: Ověřit vadné vstupy, úložiště, zálohy a souběh karet.
+  writes: []
+  accept: Doložit K4 a K5 včetně neporušeného originálu.
+  checks:
+  - K4
+  - K5
+  fresh_instance: true
+checks:
+- K1
+- K2
+- K3
+- K4
+- K5
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: K1 až K5 prošly včetně obnovy, starších dat a konfliktu dvou karet.
+next_if_accepted: T38
+next_if_paused: T37
+fixed_candidate_from: T36b

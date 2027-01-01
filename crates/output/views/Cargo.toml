@@ -1,0 +1,22 @@
+[package]
+name = "views"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+architecture = { path = "../../building/architecture" }
+drywall = { path = "../../building/drywall" }
+electrical = { path = "../../systems/electrical" }
+plumbing = { path = "../../systems/plumbing" }
+gas = { path = "../../systems/gas" }
+heating = { path = "../../systems/heating" }
+exterior = { path = "../../building/exterior" }
+serialization = { path = "../../project/serialization" }
+structure = { path = "../../building/structure" }
+lintels = { path = "../../building/lintels" }
+routes = { path = "../../systems/routes" }
+serde = { version = "1", features = ["derive"] }

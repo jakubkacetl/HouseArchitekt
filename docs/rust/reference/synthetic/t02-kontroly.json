@@ -1,0 +1,881 @@
+{
+  "K1": {
+    "active": "ground",
+    "levels_mm": [
+      -2600.0,
+      0,
+      3000
+    ],
+    "ceiling_mm": [
+      160,
+      40
+    ],
+    "window_offset": 3.00025,
+    "saved_names": [
+      "T02 A – měřicí varianta",
+      "Dům pro porovnání",
+      "Rodinný dům"
+    ],
+    "variant_and_backup_equal": true
+  },
+  "K2": [
+    [
+      "výchozí",
+      {
+        "id": "door-1",
+        "width": 1000,
+        "entries": [
+          {
+            "id": "lintel-1",
+            "length": 1299.9999999999998,
+            "height": 160,
+            "top": 2210,
+            "transverse": -80,
+            "coupling": 1
+          },
+          {
+            "id": "lintel-2",
+            "length": 1299.9999999999998,
+            "height": 160,
+            "top": 2210,
+            "transverse": 80,
+            "coupling": 1
+          }
+        ],
+        "notes": {
+          "1": "Ukázka S1"
+        },
+        "rods": {
+          "1": 3
+        }
+      }
+    ],
+    [
+      "druhý překlad",
+      {
+        "id": "door-1",
+        "width": 1000,
+        "entries": [
+          {
+            "id": "lintel-1",
+            "length": 1299.9999999999998,
+            "height": 160,
+            "top": 2210,
+            "transverse": -80,
+            "coupling": 1
+          },
+          {
+            "id": "lintel-2",
+            "length": 1299.9999999999998,
+            "height": 180,
+            "top": 2230,
+            "transverse": 80,
+            "coupling": 1
+          }
+        ],
+        "notes": {
+          "1": "Ukázka S1"
+        },
+        "rods": {
+          "1": 3
+        }
+      }
+    ],
+    [
+      "dveře",
+      {
+        "id": "door-1",
+        "width": 1100,
+        "entries": [
+          {
+            "id": "lintel-1",
+            "length": 1400,
+            "height": 160,
+            "top": 2210,
+            "transverse": -80,
+            "coupling": 1
+          },
+          {
+            "id": "lintel-2",
+            "length": 1400,
+            "height": 180,
+            "top": 2230,
+            "transverse": 80,
+            "coupling": 1
+          }
+        ],
+        "notes": {
+          "1": "Ukázka S1"
+        },
+        "rods": {
+          "1": 3
+        }
+      }
+    ],
+    [
+      "zpět 1",
+      {
+        "id": "door-1",
+        "width": 1000,
+        "entries": [
+          {
+            "id": "lintel-1",
+            "length": 1299.9999999999998,
+            "height": 160,
+            "top": 2210,
+            "transverse": -80,
+            "coupling": 1
+          },
+          {
+            "id": "lintel-2",
+            "length": 1299.9999999999998,
+            "height": 180,
+            "top": 2230,
+            "transverse": 80,
+            "coupling": 1
+          }
+        ],
+        "notes": {
+          "1": "Ukázka S1"
+        },
+        "rods": {
+          "1": 3
+        }
+      }
+    ],
+    [
+      "zpět 2",
+      {
+        "id": "door-1",
+        "width": 1000,
+        "entries": [
+          {
+            "id": "lintel-1",
+            "length": 1299.9999999999998,
+            "height": 160,
+            "top": 2210,
+            "transverse": -80,
+            "coupling": 1
+          },
+          {
+            "id": "lintel-2",
+            "length": 1299.9999999999998,
+            "height": 160,
+            "top": 2210,
+            "transverse": 80,
+            "coupling": 1
+          }
+        ],
+        "notes": {
+          "1": "Ukázka S1"
+        },
+        "rods": {
+          "1": 3
+        }
+      }
+    ],
+    [
+      "znovu 1",
+      {
+        "id": "door-1",
+        "width": 1000,
+        "entries": [
+          {
+            "id": "lintel-1",
+            "length": 1299.9999999999998,
+            "height": 160,
+            "top": 2210,
+            "transverse": -80,
+            "coupling": 1
+          },
+          {
+            "id": "lintel-2",
+            "length": 1299.9999999999998,
+            "height": 180,
+            "top": 2230,
+            "transverse": 80,
+            "coupling": 1
+          }
+        ],
+        "notes": {
+          "1": "Ukázka S1"
+        },
+        "rods": {
+          "1": 3
+        }
+      }
+    ],
+    [
+      "znovu 2",
+      {
+        "id": "door-1",
+        "width": 1100,
+        "entries": [
+          {
+            "id": "lintel-1",
+            "length": 1400,
+            "height": 160,
+            "top": 2210,
+            "transverse": -80,
+            "coupling": 1
+          },
+          {
+            "id": "lintel-2",
+            "length": 1400,
+            "height": 180,
+            "top": 2230,
+            "transverse": 80,
+            "coupling": 1
+          }
+        ],
+        "notes": {
+          "1": "Ukázka S1"
+        },
+        "rods": {
+          "1": 3
+        }
+      }
+    ]
+  ],
+  "K8": {
+    "before": {
+      "points": [
+        {
+          "x": 2.3,
+          "y": 1
+        },
+        {
+          "x": 3.3,
+          "y": 1
+        },
+        {
+          "x": 3.3,
+          "y": 2
+        },
+        {
+          "x": 6,
+          "y": 2
+        }
+      ],
+      "link": {
+        "id": "cable-g",
+        "end": "start"
+      },
+      "link_mm": 2900,
+      "whole_mm": 9600
+    },
+    "after_drag": {
+      "points": [
+        {
+          "x": 2.3,
+          "y": 1
+        },
+        {
+          "x": 3.5,
+          "y": 1
+        },
+        {
+          "x": 3.5,
+          "y": 2
+        },
+        {
+          "x": 6,
+          "y": 2
+        }
+      ],
+      "link": {
+        "id": "cable-g",
+        "end": "start"
+      },
+      "link_mm": 2900,
+      "whole_mm": 9600
+    },
+    "after_right_click": {
+      "points": [
+        {
+          "x": 2.3,
+          "y": 1
+        },
+        {
+          "x": 3.5,
+          "y": 1
+        },
+        {
+          "x": 3.5,
+          "y": 1.5000000000000002
+        },
+        {
+          "x": 3.5,
+          "y": 2
+        },
+        {
+          "x": 6,
+          "y": 2
+        }
+      ],
+      "link": {
+        "id": "cable-g",
+        "end": "start"
+      },
+      "link_mm": 2900,
+      "whole_mm": 9600
+    },
+    "after_undo": {
+      "points": [
+        {
+          "x": 2.3,
+          "y": 1
+        },
+        {
+          "x": 3.5,
+          "y": 1
+        },
+        {
+          "x": 3.5,
+          "y": 2
+        },
+        {
+          "x": 6,
+          "y": 2
+        }
+      ],
+      "link": {
+        "id": "cable-g",
+        "end": "start"
+      },
+      "link_mm": 2900,
+      "whole_mm": 9600
+    },
+    "start_css": [
+      731,
+      471.25
+    ],
+    "end_css": [
+      751,
+      471.25
+    ]
+  },
+  "K11": {
+    "Sklep": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "basement"
+      ],
+      "faces": 56,
+      "networkFaces": 26,
+      "installations": [
+        "panel-1",
+        "cable-b"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.225,
+        "minZ": -2.74,
+        "maxZ": 0
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": null,
+      "showHiddenNetworks": false
+    },
+    "Přízemí": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "ground"
+      ],
+      "faces": 241,
+      "networkFaces": 52,
+      "installations": [
+        "cable-g",
+        "socket-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -0.14,
+        "maxZ": 3
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": null,
+      "showHiddenNetworks": false
+    },
+    "1. patro": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "upper"
+      ],
+      "faces": 116,
+      "networkFaces": 738,
+      "installations": [
+        "heat-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.225,
+        "minZ": 2.86,
+        "maxZ": 5.739999999999999
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": null,
+      "showHiddenNetworks": false
+    },
+    "všechna podlaží": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "basement",
+        "ground",
+        "upper"
+      ],
+      "faces": 387,
+      "networkFaces": 806,
+      "installations": [
+        "panel-1",
+        "cable-b",
+        "cable-g",
+        "socket-1",
+        "heat-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -2.74,
+        "maxZ": 5.739999999999999
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": null,
+      "showHiddenNetworks": false
+    },
+    "bez stropů": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "basement",
+        "ground",
+        "upper"
+      ],
+      "faces": 365,
+      "networkFaces": 806,
+      "installations": [
+        "panel-1",
+        "cable-b",
+        "cable-g",
+        "socket-1",
+        "heat-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -2.74,
+        "maxZ": 5.6
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": null,
+      "showHiddenNetworks": false
+    },
+    "skrz konstrukce": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "basement",
+        "ground",
+        "upper"
+      ],
+      "faces": 365,
+      "networkFaces": 806,
+      "installations": [
+        "panel-1",
+        "cable-b",
+        "cable-g",
+        "socket-1",
+        "heat-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -2.74,
+        "maxZ": 5.6
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": null,
+      "showHiddenNetworks": true
+    },
+    "řez Y 50 %": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "basement",
+        "ground",
+        "upper"
+      ],
+      "faces": 272,
+      "networkFaces": 541,
+      "installations": [
+        "panel-1",
+        "cable-b",
+        "cable-g",
+        "socket-1",
+        "heat-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -2.74,
+        "maxZ": 5.6
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": {
+        "axis": 1,
+        "limit": 2.2375
+      },
+      "showHiddenNetworks": true
+    },
+    "otáčení": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "basement",
+        "ground",
+        "upper"
+      ],
+      "faces": 272,
+      "networkFaces": 541,
+      "installations": [
+        "panel-1",
+        "cable-b",
+        "cable-g",
+        "socket-1",
+        "heat-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -2.74,
+        "maxZ": 5.6
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": 0.15999999999999975,
+        "pitch": 0.9449999999999997,
+        "x": 0,
+        "y": 0
+      },
+      "section": {
+        "axis": 1,
+        "limit": 2.2375
+      },
+      "showHiddenNetworks": true
+    },
+    "posun": {
+      "renderer": true,
+      "program": true,
+      "view": "3d",
+      "floors": [
+        "basement",
+        "ground",
+        "upper"
+      ],
+      "faces": 272,
+      "networkFaces": 541,
+      "installations": [
+        "panel-1",
+        "cable-b",
+        "cable-g",
+        "socket-1",
+        "heat-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -2.74,
+        "maxZ": 5.6
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": 0.15999999999999975,
+        "pitch": 0.9449999999999997,
+        "x": 90,
+        "y": 35
+      },
+      "section": {
+        "axis": 1,
+        "limit": 2.2375
+      },
+      "showHiddenNetworks": true
+    },
+    "změna po úpravě překladu": {
+      "geometrie_změněna": true
+    },
+    "bez WebGL": {
+      "renderer": false,
+      "program": false,
+      "view": "3d",
+      "floors": [
+        "ground"
+      ],
+      "faces": 241,
+      "networkFaces": 52,
+      "installations": [
+        "cable-g",
+        "socket-1"
+      ],
+      "bounds": {
+        "minX": -0.225,
+        "maxX": 6.225,
+        "minY": -0.225,
+        "maxY": 4.7,
+        "minZ": -0.14,
+        "maxZ": 3
+      },
+      "camera": {
+        "zoom": 1,
+        "yaw": -0.65,
+        "pitch": 0.63,
+        "x": 0,
+        "y": 0
+      },
+      "section": null,
+      "showHiddenNetworks": false
+    }
+  },
+  "K12": {
+    "raster": {
+      "width": 1800,
+      "height": 1273,
+      "ratio": 0.003583333333333333,
+      "origin": {
+        "x": -0.225,
+        "y": -0.225
+      }
+    },
+    "calibrated_mm_by_pdf_input_marks": 5999.999574173358,
+    "ratio": 0.008249999414488368,
+    "section": {
+      "preview": "Náhled · Přízemí · X = 3 000 mm. Kliknutím do půdorysu změníš polohu řezu.",
+      "geometry": {
+        "along": "y",
+        "position": 2.9999999999999996,
+        "options": {
+          "axis": "y",
+          "levels": true,
+          "rooms": true,
+          "foundation": true,
+          "layers": true,
+          "structure": true,
+          "details": true,
+          "locator": true
+        },
+        "lintels": [
+          {
+            "left": -0.13,
+            "right": -0.030000000000000054,
+            "bottom_mm": 2050,
+            "top_mm": 2210
+          },
+          {
+            "left": 0.03,
+            "right": 0.12999999999999987,
+            "bottom_mm": 2050,
+            "top_mm": 2230
+          }
+        ]
+      }
+    },
+    "lintels": {
+      "id": "door-1",
+      "width": 1000,
+      "entries": [
+        {
+          "id": "lintel-1",
+          "length": 1299.9999999999998,
+          "height": 160,
+          "top": 2210,
+          "transverse": -80,
+          "coupling": 1
+        },
+        {
+          "id": "lintel-2",
+          "length": 1299.9999999999998,
+          "height": 180,
+          "top": 2230,
+          "transverse": 80,
+          "coupling": 1
+        }
+      ],
+      "notes": {
+        "1": "Ukázka S1"
+      },
+      "rods": {
+        "1": 3
+      }
+    },
+    "pdf_observations": {
+      "raster_dpi": 254,
+      "paper_mm_per_pixel": 0.1,
+      "dimension": {
+        "page": 4,
+        "dimension_x_px": [
+          1500.1719323949346,
+          2700.828626037279
+        ],
+        "dimension_mm": 120.06566936423442
+      },
+      "section": {
+        "page": 1,
+        "ground_level_y_px": 1399.3577768082491,
+        "lintel_tops_y_px": [
+          957.0505051718104,
+          952.9347826086956
+        ],
+        "lintel_top_mm": [
+          2211.536358182194,
+          2232.1149709977676
+        ]
+      },
+      "tiles": {
+        "pages": [
+          26,
+          27
+        ],
+        "match_mean_absolute_gray_error": {
+          "1836": 3.791585922241211,
+          "1837": 3.892702102661133,
+          "1838": 3.205949544906616,
+          "1839": 2.4323484897613525,
+          "1840": 1.2519949674606323,
+          "1841": 0.3585353493690491,
+          "1842": 1.4401363134384155,
+          "1843": 2.5648131370544434,
+          "1844": 3.1415958404541016
+        },
+        "translation_px": 1841,
+        "correlation": 0.9941576702154155,
+        "crop_width_mm": 194,
+        "overlap_mm": 9.900000000000006,
+        "trim_guides_x_px": [
+          1970.3502490693302,
+          129.40759024713378
+        ],
+        "overlap_by_guides_mm": 9.905734117780355
+      },
+      "exports": {
+        "a-komplet-a2-na-a4.pdf": {
+          "bytes": 18138196,
+          "sha256": "67729363cbabfd6f438b8a5c5eb1cb952093656c1a7886a1d2f5d0e65af45548"
+        },
+        "a-komplet-a3-1-50.pdf": {
+          "bytes": 10648528,
+          "sha256": "224a32ef83d953cd8684cc2b238f4c97d922bb4f4ca5b0886bf5242f20732a19"
+        },
+        "a-rez-y-a3-1-50.pdf": {
+          "bytes": 1873350,
+          "sha256": "ceb25188666c64824d78fac7d7b2cab0c50da363f61ab6e6a5f70bf76df12ee6"
+        }
+      }
+    }
+  },
+  "C_snímek": {
+    "před": {
+      "width": 240,
+      "height": 160
+    },
+    "po": {
+      "width": 240,
+      "height": 160
+    },
+    "podklad": {
+      "width": 240,
+      "height": 160,
+      "visible": true
+    },
+    "lintels": [
+      {
+        "id": "lintel-1",
+        "length": 1299.9999999999998,
+        "height": 160,
+        "top": 2210,
+        "transverse": -80,
+        "coupling": 1
+      },
+      {
+        "id": "lintel-2",
+        "length": 1299.9999999999998,
+        "height": 160,
+        "top": 2210,
+        "transverse": 80,
+        "coupling": 1
+      }
+    ]
+  },
+  "page_errors": []
+}

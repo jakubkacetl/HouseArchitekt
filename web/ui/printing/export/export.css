@@ -1,0 +1,6 @@
+.pdf-export { margin: 1.5rem 0; padding: 1rem; border: 1px solid #c9d4db; }
+.pdf-export form { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; align-items: end; }
+.pdf-export label { display: flex; flex-direction: column; gap: .25rem; }
+.pdf-export label[hidden] { display: none; }
+.pdf-export label.wide { grid-column: 1 / -1; }
+.pdf-export textarea { max-width: 100%; }

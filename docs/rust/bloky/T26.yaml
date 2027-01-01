@@ -1,0 +1,40 @@
+plan_version: 4
+block: T26
+title: Plyn a radiátory
+needs:
+- T25
+instructions: docs/rust/START.md
+state: docs/rust/stav.yaml
+sample: docs/rust/reference/dum-v1.json
+prepare: Oddělit plyn v gas a radiátory v heating. Převzít veřejné rozhraní tras a ověřit zachování spádu
+  vody bez úprav plumbing.
+scope: Plyn, radiátory a vazby na plot.
+parallel_if_isolated: true
+tasks:
+- id: T26-A
+  role: worker
+  goal: Převést žluté značení plynu, plynoměr a uchycení na plot.
+  writes:
+  - crates/systems/gas/src/devices/
+  - crates/systems/gas/src/connections/
+  - crates/browser/src/tools/gas/
+  - web/ui/gas/
+  - crates/output/views/src/gas/
+  accept: Přesun, smazání i obnova plotu zachovají vazby zařízení včetně HDS.
+- id: T26-B
+  role: worker
+  goal: Převést radiátory, rozměry, výkony a napojení na rozvod.
+  writes:
+  - crates/systems/heating/src/radiators/
+  - crates/browser/src/tools/heating/radiators/
+  - web/ui/heating/radiators/
+  - crates/output/views/src/heating/radiators/
+  accept: Rozměry, výkon, poloha a připojení odpovídají údajům ve formuláři, uložené variantě i půdorysu.
+checks:
+- K7
+- K9
+criteria: docs/rust/KONTROLY.md
+independent_review: null
+accept: Zpět obnoví plot i napojený plynoměr. Radiátor drží rozměry.
+next_if_accepted: T27a
+next_if_paused: T26

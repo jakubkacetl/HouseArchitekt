@@ -1,0 +1,739 @@
+plan_version: 4
+repository: jakubkacetl/HouseArchitekt
+target_branch: feauture/HouseArchitekt-Rust
+planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
+instructions: docs/rust/START.md
+status: BLOCKED
+verification_mode: final_only
+phase: final_verification
+next_block: T37
+card: docs/rust/bloky/T37.yaml
+next_step: verify
+next_task: T37-A
+next_action: T37 na neměnném kandidátu e28b8c8d44d1db11c1276a8a62c02a04918a2895 čeká na stabilní nativní cloudové UI a souborový dialog pro skutečný export/import JSON K1/K4/K5b a podporu drženého K3 gesta. Jakub nativní prohlížeč výhradně v cloud VM výslovně povolil 2. 1. 00:30 CET; dosavadní pokusy nepřinesly soubor ani průkazný import. Znovu ověřovat pouze při změně technické dostupnosti, bez obcházení omezení. Celé K1-K13 UNVERIFIED.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a, T36b]
+implemented_tasks: []
+accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
+deferred_blocks:
+  - block: T36b
+    task: T36b-Q
+    status: open
+    checkpoint_sha: e28b8c8d44d1db11c1276a8a62c02a04918a2895
+    protocol: docs/rust/protokoly/T36b.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t36b-final"
+    implemented_tasks: [T36b-A]
+    accepted_tasks: []
+    code_sha: abad577975e1763362c940b198976d76fe83df44
+    build_sha: e28b8c8d44d1db11c1276a8a62c02a04918a2895
+    wasm_sha256: 22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034
+    package_sha256: fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b
+    checks: {K2: UNVERIFIED, K11: UNVERIFIED, K12: UNVERIFIED}
+    independent_review: {id: T36b-Q, status: UNVERIFIED}
+    evidence: Čistá regenerace balíčku z nezměněného Rust/WASM a opravených dvou JS zdrojů, úplný soupis 271 souborů včetně PDF.js, deterministický tar otisk a shoda po nové čisté Git kopii jsou technicky doloženy; UI ani akceptační scénáře neproběhly. Starý kandidát a K5 FAIL zůstávají v T37.
+    remaining:
+      T36b-CARD-ACCEPT: Nezávislý kontrolor ověří řez, tisk a náhradní 3D na stejném kandidátu; bez výsledku T36b nepřijmout.
+      T36b-Q: Fresh read-only K2/K11/K12, řez po úpravě, společný popis, náhradní vykreslení a tisk 6 m při 1:50 jako 120 mm na papíře.
+      K2: Úplná úprava překladů a řez z téže potvrzené revize.
+      K11: Úplné 3D, kamera, vrstvy, řez a náhradní vykreslení.
+      K12: Úplný PDF podklad, výkresy, měřítko a fyzický tisk.
+    exception: Jakub 29. 12. 2026 schválil final_only; 31. 12. 2026 schválil jednorázové dokončení T36b-A s rezervou 5 procent.
+    resume: Na zmrazeném kandidátu v závěrečné fázi doložit K2/K11/K12 a T36b-Q, pak teprve rozhodnout o přijetí T36b.
+    required_before: [T40, COMPLETE, release]
+  - block: T36a
+    task: T36a-A
+    status: open
+    checkpoint_sha: 3baf5d809ebd9b6c55baea43512c7f3e7651dc55
+    protocol: docs/rust/protokoly/T36a.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t36a-final"
+    implemented_tasks: [T36a-A]
+    accepted_tasks: []
+    code_shas: [d768c1e50aa5d43f50f3446605a098dcb177d0d6, d634c5bde66e25ac036c5f7a05fb077b2f3a8034, 19f3d6a08c5ec5f7d76fbae45c6ada5a82a4b2ce, ed0a2880480e943b4c251763e6d622f9f5325dec, 867ae15167a01ca51bb6c2d041a21bf8e044187a, 278c3bf65cfa30cb810d8e685b3aa031070a94c4]
+    code_sha: 278c3bf65cfa30cb810d8e685b3aa031070a94c4
+    wasm_sha256: 77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b
+    checks: {K12: UNVERIFIED}
+    evidence: A2/A4 rozvrh, doménový PDF adaptér, jediná potvrzená Editor revize, webový renderer, tiskové UI a dist/rust jsou integrovány. Cargo release build a WASM hash jsou pouze technické; funkční scénáře neověřeny.
+    remaining:
+      T36a-A2-A4: A2 594x420 mm s čarami přes spoje dá celou sadu A4 v nezměněném měřítku.
+      T36a-OVERLAP: Každý vodorovný i svislý soused má skutečný překryv 10 mm a správné spojovací značky.
+      T36a-COVERAGE: Okraje 8 mm, krajní výřezy a spojení bez chybějící kresby či změny rozměru.
+      T36a-CONTENT: Legenda, popisky, poznámka a popisové pole z jediné T35 předlohy se zachovají v sadě.
+      T36a-IDENTITY: Pořadí, čísla, řádky/sloupce, identita listu a revize na každém dílu odpovídají jedné sadě.
+      T36a-REVISION: Změna projektu či varianty během exportu odmítne výsledek bez smíšených revizí.
+      T36a-SECTION: Řez zůstává samostatný a běžný export listů není změněn.
+      T36a-PDF: Jedno stažené PDF má A4 MediaBoxy a tisk 100 procent zachová délku a překryv; fyzicky změřit až ve finále.
+      K12: Úplné kritérium výkresů, řezu, PDF podkladu a fyzického tisku na neměnném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T36a scénáře a K12 v T39/T40; bez důkazů T36a nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T35
+    task: T35-A
+    status: open
+    checkpoint_sha: 280af65bb86e2fc0d68673cb4bf981f0a0ce2c0a
+    protocol: docs/rust/protokoly/T35.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t35-final"
+    implemented_tasks: [T35-A]
+    accepted_tasks: []
+    code_shas: [fb9fbff6363e4132dabd430437a225f4f0505831, 0aff5e838be1728452e9b2bcc5ce0a84297088fa]
+    code_sha: 0aff5e838be1728452e9b2bcc5ce0a84297088fa
+    wasm_sha256: a6cff6d970ed74281e75bff7a455ea492798d09d13d3c82722a9dd70421b21c3
+    checks: {K12: UNVERIFIED}
+    evidence: PDF jednotlivých listů a samostatného řezu, měřítko přes scale.rs, fyzický rozměr stránky, legenda T30 a popisové pole jsou integrovány. Hostitelská a WASM kompilace, syntaxe JS a release build jsou pouze technické; funkčnost neověřena.
+    remaining:
+      T35-NINE: Devět základních listů T32 ze tří pater ve správném pořadí, bez samostatného řezu v sadě.
+      T35-SECTION: Řez X/Y a poloha 0–100 % vychází z téhož potvrzeného projektu, vrstev a fází.
+      T35-SCALE: PDF MediaBox A4–A0 a 6000 mm při 1 ku 50 fyzicky 120 mm při tisku 100 %, změřit až ve finále.
+      T35-METADATA: Poznámka, verze, místo, autor, datum a dolní pravé popisové pole na listech i řezu.
+      T35-LEGEND-LABEL: E/V/K/P/T, legenda všech pater a okruhů, jejich barvy, původní labelPosition a čitelné nekolidující popisky.
+      T35-SNAPSHOT: Jeden potvrzený Editor, změna projektu během exportu nevytvoří směs revizí.
+      T35-NO-TILES: Jednotlivý list před T36a bez dělení a simulovaného měření.
+      K12: Úplné kritérium řezu, PDF podkladu a tisku na neměnném kandidátu včetně fyzického měření.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T35 scénáře a úplné K12 v T39/T40; bez důkazů T35 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T34
+    task: T34-A
+    status: open
+    checkpoint_sha: 981a0a7ad2fca54abf330e564eeb6552e8894be5
+    protocol: docs/rust/protokoly/T34.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t34-final"
+    implemented_tasks: [T34-A]
+    accepted_tasks: []
+    code_sha: b849b0276ca031f3f116443f31b1acedf38690b1
+    wasm_sha256: bbdc6dd2071b6ec44f12c6b77ba60c2a81b5d514567ebc1b72c88e042bbcb4c7
+    checks: {K11: UNVERIFIED}
+    evidence: Jediná potvrzená scéna T31b pro WebGL i Canvas, sdílená kamera, pohledy a přepnutí při nedostupném nebo ztraceném WebGL. Syntaxe JS a jeden release build jsou pouze technické; funkčnost neověřena.
+    remaining:
+      T34-PAN-RIGHT: Skutečný držený pravý tah posune model bez změny patra, varianty, dat a historie; není to důkaz T15 2D.
+      T34-ORBIT: Levý tah otočí model v obou plátnech, pravý tah jej neotočí.
+      T34-ZOOM-VIEWS: Kolečko a čtyři pohledy fungují a zachovají vybrané patro i obsah scény.
+      T34-CAPTURE: Pointerup, pointercancel a lostpointercapture ukončí jen vlastní gesto; přepnutí patra, varianty nebo plátna nenechá starý tah aktivní.
+      T34-FALLBACK: Nespustitelné WebGL i ztráta kontextu zobrazí použitelný Canvas; obnovení kontextu vrátí WebGL bez ztráty výběru.
+      T34-SAME-SCENE: WebGL a Canvas zobrazí stejné stavby, trasy, prostupy, zařízení a smyčky z potvrzené revize T31b.
+      T34-FILTER-CUT: Po posunu a zoomu zůstává rozsah pater, šest fází, vrstvy, stropy, sítě a samostatný řez T33 shodný s volbami.
+      K11: Úplné 3D a kamerové kritérium na neměnném kandidátu včetně řezu a náhradního pohledu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T34 scénáře a úplné K11 v T39; bez důkazů T34 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T33
+    task: T33-A
+    status: open
+    checkpoint_sha: a2e009ecdb84e404cf16073e39754665e6096a3c
+    protocol: docs/rust/protokoly/T33.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t33-final"
+    implemented_tasks: [T33-A]
+    accepted_tasks: []
+    code_sha: 7684f96671d372fe2ba6294c498c3d9ea78fe74c
+    wasm_sha256: bbdc6dd2071b6ec44f12c6b77ba60c2a81b5d514567ebc1b72c88e042bbcb4c7
+    checks: {K2: UNVERIFIED, K12: UNVERIFIED}
+    evidence: Samostatný čtecí řez ze stavební 3D scény aktivního Editoru, filtry, směr/poloha a převod měřítka jsou integrovány; kompilace, syntaxe a release build pouze technicky. Funkční scénáře nebyly provedeny.
+    remaining:
+      T33-K2-LINTELS: Po K2 úpravě druhého překladu řez podél Y v 50 % ukáže obě různé horní hrany 2210 a 2230 mm ze stejné potvrzené revize jako 3D; bez duplicitního modelu.
+      T33-PLANE: Volba X/Y a polohy 0–100 %, rozsah podlaží a průsečnice konstrukcí odpovídají 3D geometrii.
+      T33-FILTER: Šest fází, vrstvy a změna potvrzeného projektu obnoví řez bez změny v1 nebo historie.
+      T33-LABEL: Popisky překladů a měřítko jsou čitelné, shodné s geometrií; jediný převod na papír je scale.rs.
+      T33-SEPARATE: Řez A–A je samostatný a nepřidává desátý základní list T32; žádné předčasné PDF či dělení.
+      K2: Úplné kritérium změny otvoru a obou překladů na neměnném kandidátu.
+      K12: Úplné kritérium řezu a tisku na neměnném kandidátu včetně fyzického měření.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T33 scénáře a úplné K2/K12 v T37/T39/T40; bez důkazů T33 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T32
+    task: T32-A
+    status: open
+    checkpoint_sha: 1ce7ab52d469bae83e178b5de05250841c9020d8
+    protocol: docs/rust/protokoly/T32.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t32-final"
+    implemented_tasks: [T32-A]
+    accepted_tasks: []
+    code_sha: 1ce7ab52d469bae83e178b5de05250841c9020d8
+    checks: {K12: UNVERIFIED}
+    evidence: Tři čtecí listy na podlaží z jednoho WorkingProject; cargo fmt/check prošly pouze technicky. Funkční sestava, výkres, tisk a PDF nebyly ověřeny.
+    remaining:
+      T32-NINE: Ze tří podlaží vznikne přesně devět základních listů před dělením, vždy půdorys/konstrukce/profese ve stejném pořadí.
+      T32-PARITY: Rozměry zdí, otvorů, kót a profesí v mm odpovídají témuž potvrzenému snímku jako T31b, bez duplicitního uloženého modelu.
+      T32-FILTER: Šest fází, společné vrstvy a kóty rozlišené podle profese ovlivní obsah listů bez změny v1 nebo historie.
+      T32-LEGEND: T30 legenda tras všech pater, uložené okruhy a značky E/V/K/P/T odpovídají skutečně viditelným profesím a podlaží.
+      T32-LABEL: labelPosition značky trasy se předá nezávisle na geometrii a společné popisky zůstanou čitelné.
+      T32-SCALE: scale.rs jako jediný převod; 6000 mm v 1 ku 50 znamená 120 mm na papíru až při skutečném tisku.
+      K12: Úplné kritérium řezu a tisku na neměnném kandidátu včetně fyzického měření, dělení, PDF podkladu, poznámky a verze.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit T32 scénáře a úplné K12 v T39/T40; bez důkazů T32 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T12
+    task: T12-Q
+    status: open
+    checkpoint_sha: 3ce4a1a4fbfca0a97851e5f1cffd7695daf0ba38
+    protocol: docs/rust/protokoly/T12.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t12-q"
+    accepted_tasks: [T12-A]
+    checks: {K1: UNVERIFIED, K2: PASS, K3: PASS, K5: UNVERIFIED}
+    evidence: Izolace a přejmenování variant, konflikt karet, poškozený záznam, výpadek databáze a plná záloha.
+    remaining:
+      K1: Skutečné stažení a potvrzené otevření JSON v obou směrech.
+      K5: Pozdní odpověď A po aktivaci B a stažení a import JSON při selhání zápisu a zálohy.
+    exception: Jakub 24. 12. 2026 v 11:27 povolil jen zahájení T13a bez přijetí T12 kvůli omezením cloudového prohlížeče.
+    resume: Samostatná nezávislá T12-Q v povoleném cloudu při dostupnosti. Uchovat doklady a zopakovat dotčené části po změně sestavení.
+    required_before: [T40, COMPLETE, release]
+  - block: T13b
+    task: T13b-A
+    status: open
+    checkpoint_sha: 2b3762ff6cdb5e672cbd74f27df618c982182c63
+    protocol: docs/rust/protokoly/T13b.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t13b-manual-input"
+    accepted_tasks: []
+    checks: {K6: UNVERIFIED}
+    base_sha: 0b5c9b94d3ccc2d6c20c88ae2e24d139fdfc0baf
+    contract_revision: T13b-gesture-v3-ui
+    artifacts:
+      - code_sha: 346d4dc9be302b8ee4674e9435655b97b07d9cbc
+        branch: feauture/HouseArchitekt-Rust
+        scope: Rust rozhraní tažení konce B a tloušťky.
+      - code_sha: e9fa62ae1096061edfdccb563b31e51bb64a7188
+        branch: feauture/HouseArchitekt-Rust
+        scope: Vlastník ukazatele v aktivní variantě a úchyt A s pevným B.
+      - code_sha: ae4df0f2123e3b31869776fdf7e419376d7a1233
+        branch: feauture/HouseArchitekt-Rust
+        scope: Webový plán, události a dist/rust.
+        wasm_sha256: 883af5edbb610252dc4e57455d41d7e976498cf9057b740a16bd7b4a67f725c8
+    checks_detail: [cargo_fmt_browser_PASS, cargo_check_locked_browser_PASS, cargo_check_locked_browser_wasm_PASS, node_check_web_and_dist_PASS, rust_build_PASS, rust_entry_http_PASS_static_only, manual_direct_wall_B_thickness_form_undo_PASS_partial, manual_shift_oblique_B_shared_corner_form_clipboard_undo_PASS_partial, manual_A_fixed_B_neighbor_offset_json_undo_PASS_partial, manual_invalid_final_proposal_rejected_PASS_partial]
+    proven: Překlad a sestavení prošly; ručně doložené přímé B a tloušťka proti formuláři, šikmé B se společným rohem a přenosem přesné délky schránkou, A s pevným B a offsetem dveří, jeden krok Zpět a odmítnutí neplatného posledního návrhu bez historie. Jde o dílčí důkazy, nikoli přijetí K6.
+    remaining:
+      T13b-PAN-ALT: Alt+levé tažení a nezměněná data i historie; UNVERIFIED.
+      T13b-PAN-RIGHT: Pravé tažení a nezměněná data i historie; UNVERIFIED.
+      T13b-PAN-MIDDLE: Prostřední tažení a nezměněná data i historie; UNVERIFIED.
+      T13b-ESCAPE-LIVE: Aktivní náhled a zrušení Escape bez historie; UNVERIFIED.
+      T13b-INVALID-LIVE: Platný mezikrok před neplatným posledním návrhem bez commitu; UNVERIFIED.
+      T13b-POINTERCANCEL: Aktivní gesto, pointercancel a žádný commit; UNVERIFIED.
+      T13b-LOSTCAPTURE: Aktivní gesto, ztráta capture před dokončením a žádný commit; UNVERIFIED.
+      T13b-SWITCH-LIVE: Přepnutí patra či varianty během aktivního zachycení bez starého commitu; UNVERIFIED.
+    exception: Jakub 24. 12. 2026 ve 21:53 CET výslovně schválil pokračování a odložení ověření T13b pouze pro zahájení T14 přes needs T13b; T13b-A ani blok nepřijaty.
+    resume: Před T36b ověřit povolené cloudové vstupy; bez změny schopností neopakovat stejné pokusy. Dokončit všech osm scénářů, po změně sestavení dotčené kontroly a K6 na jediném kandidátu v T38-A. Po přijetí Astrou uzavřít registr a přidat T13b do accepted_blocks.
+    required_before: [T40, COMPLETE, release]
+  - block: T15
+    task: T15-A
+    status: open
+    checkpoint_sha: e93f6a390e3f86bf9861fc4948800d78afd2d51b
+    protocol: docs/rust/protokoly/T15.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t15-pan-right"
+    accepted_tasks: []
+    checks: {K6: UNVERIFIED}
+    code_sha: 124bd5fb3168cb734dc17c786d026c1bb6d92c06
+    wasm_sha256: 5f36383cbdbcc3b8ecdeb5797228459fe97e4d3da4528a9c0eaa79756a75dea6
+    proven: Líce, Shift, běžný pravý klik, zrušení, historie, osm kót po přepnutí a ručním JSON přenosu, T-spoj 2625/300/2625 mm; dílčí důkazy bez přijetí K6.
+    remaining:
+      T15-PAN-RIGHT: Skutečný držený pravý tah alespoň 5 CSS px při rozpracované kótě; posun pohledu, zachovaný nástroj i návrh, nezměněná data a historie. Samostatný pravý klik ukončí nástroj.
+    exception: Jakub 28. 12. 2026 ve 22:14 CET výslovně schválil jen zahájení T16 přes needs T15; T15-A ani T15 nepřijaty.
+    resume: Před T36b preflight pouze nově podporovaných schopností. Dokončit K6 a znovu doložit v T38-A na jediném kandidátu; uzavřít po přijetí Astrou.
+    required_before: [T40, COMPLETE, release]
+  - block: T16
+    task: T16-A
+    status: open
+    checkpoint_sha: 6b31e4d70aa1a7f65c712245dab241e5b53fc03e
+    protocol: docs/rust/protokoly/T16.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t16-final"
+    implemented_tasks: [T16-A]
+    accepted_tasks: []
+    code_sha: 0e50b6dc6072ab534700a75deb398b87e9570a74
+    wasm_sha256: 3e471823cd1bed4eaad4a697c85ef1a0afd6d2bd9297425ee317e1ecfecfd4b6
+    checks: {K1: UNVERIFIED, K6: UNVERIFIED}
+    evidence: Integrovaná Rust doména a UI, kompilace a build PASS, HTTP 200 pouze statické dosažení. Žádné skutečné ruční UI ověření.
+    remaining:
+      K1: Skutečný obousměrný export a opětovné otevření JSON, zachování aktivního patra, výšek, skladeb a přesného offsetu.
+      K6: Všechny scénáře karty a protokolu včetně vrstev, přepočtu, základů, přepnutí, historie, hraničních výšek, odděleného mazání upper a ground, obnovy vazeb, srovnání původního UI a regresí.
+    exception: Jakub 29. 12. 2026 12:41 CET výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu.
+    resume: Závěrečná fáze na neměnném kandidátu T36b po dokončení implementací, K1/K6 a všechny vlastní scénáře.
+    required_before: [T40, COMPLETE, release]
+  - block: T17
+    task: T17-Q
+    status: open
+    checkpoint_sha: d6369b28bdf2c7183ab3230defa4fa6afb0c369e
+    protocol: docs/rust/protokoly/T17.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t17-final"
+    implemented_tasks: [T17-A, T17-B]
+    accepted_tasks: []
+    code_shas: [c0b9011e01cb84e4480670e1648ccbf8e3017613, d6369b28bdf2c7183ab3230defa4fa6afb0c369e]
+    code_sha: d6369b28bdf2c7183ab3230defa4fa6afb0c369e
+    wasm_sha256: 937e9468d1d2d0044b00d146439b61b578399a6054afc5423ef31edca9e8c64b
+    checks: {K1: UNVERIFIED, K2: UNVERIFIED, K3: UNVERIFIED, K6: UNVERIFIED}
+    independent_review: {id: T17-Q, status: UNVERIFIED}
+    evidence: T17-A/B cargo fmt/check, node syntax, Rust build a vzdálené zdrojové commity; bez funkčního měření UI či přejímky.
+    remaining:
+      T17-A: V původním a Rust UI doložit stejné obrysy mezi líci, názvy a plochy po změně zdi a fáze, tři referenční plochy 19.7025 m2, více místností a vazbu na konstrukce a topení.
+      K1: Skutečný obousměrný export/import v1 po změně názvu a Undo bez ztráty extra polí.
+      K2_K3: Stejný Editor a historie, náhled a odmítnutí neplatných dat bez zápisu.
+      K6: Přepnutí podlaží, fáze, varianty a nástrojů při náhledu názvu; přepočet po změně tloušťky či polohy zdi.
+      T17-Q: Nezávislá kontrola K1/K2/K3/K6, půdorysu, ovládání a předání odvozeného obrysu.
+      T17-B: V původním a Rust UI doložit referenční stairs-1 ground→upper, 3000 mm převýšení, 16 stupňů, obrys 900 x 2900 mm, otvor ve stropě ground a příchozí otvor v podlaze upper; nové schody míří na nejbližší vyšší patro, změna z/ramene přepočítá geometrii. Přidání, úprava, smazání, Cancel a Undo/Redo zachovají v1 extra pole a nepřidají duplicity.
+    exception: Jakub 29. 12. 2026 12:41 CET výslovně schválil závěrečné ověření po dokončení přepisu.
+    resume: Po dalších implementacích ověřit na neměnném kandidátu T36b v T37-A a T38-A i samostatné T17-Q; bez výsledků nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T18
+    task: T18-A
+    status: open
+    checkpoint_sha: b67042a5143a420d17b01c6853f0e13ca903ea6b
+    protocol: docs/rust/protokoly/T18.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t18-final"
+    implemented_tasks: [T18-A]
+    accepted_tasks: []
+    code_shas: [f84eac77421c37d2183415e0cbbb53a03303bbf4, d0625ccb5d06a3c0ebb238f319b2a2505f88de93, e06c9b1fe2dd067fb44a33583a63a40cf078e3bf, b67042a5143a420d17b01c6853f0e13ca903ea6b]
+    code_sha: b67042a5143a420d17b01c6853f0e13ca903ea6b
+    wasm_sha256: c281029df820bbf03f2005a347079a07fc6f410cc2497aef8684f9829b71ffc8
+    checks: {K2: UNVERIFIED, K7: UNVERIFIED}
+    independent_review: null
+    evidence: Doména, příkazy, odvozené pohledy a webové ovládání trámů, komínů a spřažení jsou integrovány; cargo fmt/check, node syntax a Rust build PASS pouze technicky. Funkční UI nebylo ověřeno.
+    remaining:
+      K2: Referenční změna lintel-2 160 na 180 mm a dveří na 1100 mm, společné délky a popis, dva Undo/Redo, zachování S1, poznámky, tří tyčí a odsazení.
+      K7: Referenční obrys, rozteče trámů, komínové prostupy, viditelnost trámů a zachování skrytých prvků v JSON; širší K7 s SDK a exteriérem dokončit po jejich implementaci.
+      T18-BEAM-HEIGHT: Horní/spodní líc +3100/+2860 mm při vyšší hotové podlaze +3100, spodním stropu +3000, trámu 240 mm a nulovém offsetu.
+      T18-BEAM-ROOM-PHASE: Místnostní obrys po změně zdi a fáze, rozteče, přímý trám, přepnutí reference upperFloor/ceiling a viditelnost.
+      T18-CHIMNEY-CUT: Rozměr, 1–4 průduchy, výška a průnik obou desek po změně patra či komína; skutečný 3D projev až v pozdějším 3D bloku.
+      T18-COUPLING-S1: Vazba S1 na otvor, poznámka, počet tyčí, společný rozsah, průřez a štítek po změně dveří.
+      T18-COUPLING-INVALID: Singleton, limity tyčí/poznámky, střet s lícem, neplatný návrh bez zápisu.
+      T18-HISTORY: Add/edit/remove trámu a komína, editace spřažení, preview/cancel/Undo/Redo jedním Editorem; přepnutí patra, varianty a nástroje zruší vlastní náhled.
+      T18-V1: Přenos referenčních i cizích polí v1, vazeb a skrytých prvků bez duplicit.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K2 v T37-A, K7 v T38-A a všechny vlastní scénáře; bez důkazů T18 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T19
+    task: T19-A
+    status: open
+    checkpoint_sha: 6608b6c8ddd5ea5c89845f6be5979c2a3982298a
+    protocol: docs/rust/protokoly/T19.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t19-final"
+    implemented_tasks: [T19-A]
+    accepted_tasks: []
+    code_shas: [195841e8b29072034c5ab710e21fd0cffbf4dad8, 88992ba8aa7a80f950cf8d313534e9a0c9764377, a9d017caea39ac53f0ce6e0a01eb1d13138131e2, 97cf5bf5587cae11be7db4af3d3c1a86986ccb2e, dc3d88c12be9af0bcd4b32cac4ac6c0e4c9d8f07, 4787d2581257817dd010ff04b7a9281cffd86850, bdbfd6c00101f28535fc201d258c221425d71f0d, 6608b6c8ddd5ea5c89845f6be5979c2a3982298a]
+    code_sha: 6608b6c8ddd5ea5c89845f6be5979c2a3982298a
+    wasm_sha256: 5248ddc0d86d69c3404ba3d410536f99196c02ead5188900621980afd376faba
+    checks: {K7: UNVERIFIED}
+    independent_review: null
+    evidence: Doména, příkazy, veřejný pohled a webové UI plotů, bran a ploch jsou integrovány; cargo fmt/check, node syntax a Rust build PASS pouze technicky. Funkční UI nebylo ověřeno.
+    remaining:
+      T19-ATTACH: Posun a otočení plotu přemístí uchycená zařízení se zachovaným offsetem, fenceId, polohou a orientací.
+      T19-ROUTE-T22: Samostatný posun připojeného konce zůstane zamčený; společný T22 návrh posune plot, zařízení a trasu jedním potvrzením, neplatný segment pod 20 mm odmítne vše včetně historie.
+      T19-GATES: Brána/branka, offset, outward, validace překryvu, přesahu a střetu se zařízením.
+      T19-SURFACES: Trávník, cesta a chodník, platné obrysy/šířky a skutečně odlišné vzory 800/1200 mm.
+      T19-LAYERS-PHASE: Samostatné vrstvy beze změny JSON, fáze uchycených zařízení a přepnutí varianty/podlaží při náhledu.
+      T19-HISTORY: Add/edit/remove, preview/cancel/Undo/Redo všech tří typů v jednom Editoru, odmítnutí bez historie.
+      T19-V1: ID a extra u plotu, brány, plochy a bodů, fenceId, odpojení po odstranění plotu a skutečný obousměrný přenos.
+      K7: Referenční exteriér s plotem, bránou, zařízením, cestou a chodníkem; širší SDK po T20 a návaznost tras po T22.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit všechny vlastní scénáře a K7 v T38-A, související přenos v T37-A; bez důkazů T19 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T20
+    task: T20-A
+    status: open
+    checkpoint_sha: d2f8fc6d54a9fc65b85d429c612b3b207c356a5f
+    protocol: docs/rust/protokoly/T20.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t20-final"
+    implemented_tasks: [T20-A]
+    accepted_tasks: []
+    code_shas: [cdf5025ffdba39a8d3d8b5be6102717701567b3c, f90d1518041c91a3ae790f92126bce589d7c59b8, 6f9f32440f766e6ae6e8027de99e4dc5e93639c8, 52d247af0ed4da01095483f9f8be135ecd0577a1, b0e1fda9bbaac46f103daf80f714acd8d2542a27, a3b9fa0f277e7324842895cbe92569a8aa6c1fcb, 7524411ac1e4e73f48120fd82f9b2d20902f933c, 439ec8ff23bda5a270a7b9b6410262c634cb40c9, d2f8fc6d54a9fc65b85d429c612b3b207c356a5f]
+    code_sha: d2f8fc6d54a9fc65b85d429c612b3b207c356a5f
+    wasm_sha256: d7ba7bd53f993bd3ea3f9d0deedb606236e1b2c01f289b7a6ad079a22e226247
+    checks: {K7: UNVERIFIED}
+    independent_review: null
+    evidence: Doména SDK, příkazy jediného Editoru, odvozený pohled, formuláře a dist/rust jsou integrovány; cargo fmt/check, node syntax a build PASS pouze technicky. Funkční UI nebylo ověřeno.
+    remaining:
+      T20-PARTITION-OPENINGS: Rozměry SDK zdi a otvorů, CW/UA a UW při fázi před/po, přidání/úprava/odebrání rastru v jediném Editoru.
+      T20-CEILING-OUTLINE: Uzavřená místnost, nika, směry x/y a změna lícového obrysu přepočtou CD/UD a plochu.
+      T20-CEILING-CUTS: Schodiště a komín odečtou plochu, vytvoří odkryté hrany a ponechají profily/závěsy mimo prostup.
+      T20-BOARDS-MASS: Bílé/červené/modré desky, vrstvy, rezerva, ruční rastr a D112, hmotnostní třídy, délky a materiálový výkaz dle původního JS.
+      T20-HISTORY-V1: Preview/commit/cancel/Undo/Redo, odmítnutý návrh bez historie, ID a v1 extra včetně vnořeného bodu po skutečném obousměrném přenosu.
+      T20-UI-LAYERS: Nezávislé skrytí rastru příček a podhledů bez změny JSON; přepnutí fáze, varianty, podlaží či nástroje správně ukončí náhled.
+      T20-INVALID: Duplicitní podhled v místnosti, neplatné pole, příliš velký rastr či nulová plocha po prostupu se atomicky odmítnou bez zápisu.
+      K7: V uzavřené místnosti porovnat trámy, SDK rastr, komín a související fáze/vrstvy se starým editorem; exteriér T19 a návaznost T22 doplnit na závěrečném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit vlastní scénáře a K7 v T38-A, přenos v T37-A; bez důkazů T20 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T21
+    task: T21-A
+    status: open
+    checkpoint_sha: c5baf5b5b3f98bd0d449e794094d332cc6d92ac2
+    protocol: docs/rust/protokoly/T21.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t21-final"
+    implemented_tasks: [T21-A]
+    accepted_tasks: []
+    code_shas: [9bf7368e83dc6a7c6376026ddfd9f80b468071e4, 726f956b2341425ff4cb15c576e1a828a3aabbe2, cf854a576c0f70c8565cbb2a0cdb7498eed62267, c5baf5b5b3f98bd0d449e794094d332cc6d92ac2]
+    code_sha: c5baf5b5b3f98bd0d449e794094d332cc6d92ac2
+    wasm_sha256: b24db48fcd3ea951e476d8a52902c7650f82f2cadcdce11caf473261a7ffdcd7
+    checks: {K7: UNVERIFIED}
+    independent_review: {id: T21-Q, status: UNVERIFIED, fresh_instance: true}
+    evidence: Společné Rust pohledy a šestifázové webové zobrazení v dist/rust jsou integrovány; syntaxe, cargo fmt/check a build prošly pouze technicky. Funkční UI, K7 a reviewer nebyly ověřeny.
+    remaining:
+      T21-LAYER-INDEPENDENCE: Samostatná viditelnost konstrukcí, SDK, exteriéru a popisků v potvrzeném i vlastněném náhledu, bez změny JSON/historie.
+      T21-PHASE-FILTER: Šest režimů přesně filtruje zdi, otvory, překlady, trámy, SDK a zařízení; plot a plocha nemají fázi.
+      T21-PHASE-FILTER-ROOM: Ground-w3 removed; před rekonstrukcí uzavřená místnost a zdrojově předpovězených 19,7025 m², po rekonstrukci otevřená; viditelné zdi ověřit zvlášť.
+      T21-LABELS: Oddělené popisky, přesné kotvy, text překladů a interaktivní skrytí poznámek bez změny v1.
+      T21-SHARED-SCENE: Potvrzený i vlastněný náhled po změně obrysu/stropu/komína sdílí místnosti, trámy, rastry a prostupy jedné revize.
+      T21-K7-SCOPE: Uzavřená a nekonvexní místnost, trámy, SDK, komín, plot, brána, zařízení, cesta a chodník s 800/1200 mm vzory; připojený konec a limit 20 mm až T22.
+      T21-UI-V1: Přepnutí fáze, varianty, patra, nástroje a vrstvy zachová editaci, ID, extra, JSON a historii.
+      T21-Q: Fresh nezávislá kontrola K7, fází, vrstev a reakce rastrů na obrys až ve final_verification.
+      K7: Porovnat společný půdorys a náhled s původním editorem, exteriér a SDK, bez napojené trasy do T22.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b provést T21-Q a scénáře K7 v T38-A, v1 přenos v T37-A; bez důkazů T21 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T22
+    task: T22-A
+    status: open
+    checkpoint_sha: 9a0107db111b15f704194361d3dddfdac506bb70
+    protocol: docs/rust/protokoly/T22.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t22-final"
+    implemented_tasks: [T22-A]
+    accepted_tasks: []
+    code_shas: [b72aa3b1ddce7c57e7ff1269be1416801c575aa3, d157b461edcf315e6beca50445598b4f232378b5, 08ded018d02cc4b6966064229717fe7e197c240e, a83670c4cce5ff518784a41524da2c6ec45cbd34, 9a0107db111b15f704194361d3dddfdac506bb70]
+    code_sha: 9a0107db111b15f704194361d3dddfdac506bb70
+    wasm_sha256: 90be71d28e1e2bde948311b01193561edbcd076724421409f5e514efaa66e3ac
+    checks: {K7: UNVERIFIED, K8: UNVERIFIED}
+    evidence: Doménové příkazy, jediný Editor, společný plot/zařízení/trasa, route scene a webová gesta jsou integrovány; syntaxe, cargo fmt/check a WASM build prošly jen technicky. Funkční UI nebylo ověřeno.
+    remaining:
+      T22-SEGMENT-200: Svislý vnitřní úsek +200 mm na X 3500 mm u obou bodů, nezměněné konce a počet bodů; jeden Undo/Redo.
+      T22-INSERT-FINISH: Vložit bod do úseku, ukončit návrh na cizím bodovém zařízení a po potvrzení dalším kliknutím zahájit novou trasu; Undo po každém commitu.
+      T22-MIN-SEGMENT: Návrh úseku pod 19,99 mm se odmítne bez změny dat a historie, také po platném mezikroku tažení.
+      T19-ROUTE-T22: Přesun plotu, zařízení a připojeného konce je jediný kandidát a Undo krok; neplatný segment odmítne vše bez částečného zápisu.
+      T22-LOCKS: Samostatný posun konce s odchozí/příchozí vazbou nebo připojeným zařízením se odmítne; terminální podélný tah drží krajní bod a explicitní odkazy.
+      T22-PREVIEW-CANCEL: Potvrzený i náhledový plán odpovídá jedné revizi; Escape, ztráta capture, přepnutí varianty/patra/nástroje a Cancel nezapíší rozpracovaný návrh.
+      T22-V1: ID, systém, fáze, body, pointHeights, odkazy a neznámá extra se zachovají; skutečný obousměrný JSON přenos při závěrečné kontrole.
+      K7: Na kandidátu ověřit celý exteriér T19 s připojenou trasou, zamčeným koncem, společným posunem a atomickým odmítnutím.
+      K8: Na kandidátu ověřit úpravu trasy, body, úseky, kreslení, délku a historii včetně T22-SEGMENT-200 a T22-MIN-SEGMENT.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b ověřit K7/K8 a všechny scénáře v T38-A, v1 přenos v T37-A; bez důkazů T22 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T23
+    task: T23-A
+    status: open
+    checkpoint_sha: b5225502a0594adc36cf6be5ac3d7b5162638b78
+    protocol: docs/rust/protokoly/T23.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t23-final"
+    implemented_tasks: [T23-A]
+    accepted_tasks: []
+    code_shas: [25c42a96f036261349a4a31f0c566f05f0259f81, b673f59069ab67adca5bd7e0ed7e97c66b227dba, 9a33515dbfc5486dd5aafb0351ba0aa084b578fa, b5225502a0594adc36cf6be5ac3d7b5162638b78]
+    code_sha: b5225502a0594adc36cf6be5ac3d7b5162638b78
+    wasm_sha256: 3b0ffeedd18b4decf2d22bcb99b8f1ee2f300ed7633fc5482798c0ff5885283d
+    checks: {K4: UNVERIFIED, K8: UNVERIFIED}
+    evidence: Rust resolver explicitních v1 vazeb, úplné a místní délky, veřejná legenda všech podlaží a síťový panel jsou integrovány; fmt/check a build pouze technicky. Funkční scénáře nebyly provedeny.
+    remaining:
+      T23-E1-9600: Cable-b 2000 mm, absolutní Z prostupu 2600 mm, vodorovná spojka 300 mm a cable-g 4700 mm dávají celek 9600 mm před i po posunu vnitřního úseku X 3300 na 3500 mm; vazba endLink zůstane.
+      T23-INVALID-LINK: Chybějící, cyklický, chybně směrovaný, systémově odlišný a neplatný koncový cíl jsou viditelně neúplné; lokální trasa a délka zůstanou, celková délka není tvrzena. Duplicitní ID odmítne v1 import před UI.
+      T23-Z1-ABSZ: Shodné XY 4100,200 bez explicitního linku nespojuje trasy; explicitní link mezi osami −250 a +2550 mm má svislici 2800 mm, ne 2450 mm rozdílu podlah. Zdrojové očekávání, nikoli zlatá data.
+      T23-LEGEND: Jediná legenda napříč podlažími, aktivní patro zvýrazněné, cíl se správným podlažím a značkou, skryté trasy respektují fázi a vrstvu bez změny JSON.
+      T23-V1: Přenos tam i zpět zachová ID, body, pointHeights, startLink/endLink a neznámá extra; neplatná vazba nesmí přepsat lokální trasu.
+      K4: Neexistující cíl vyvolá upozornění a neschová lokální trasu; starší polohu překladu, extra, duplicitní ID a nepodporovanou verzi doložit také v širší K4.
+      K8: Celá délka E1 je 9600 mm před i po posunu svislého vnitřního úseku o 200 mm, bez změny konců, počtu bodů a endLink.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b ověřit K4/K8 a vlastní scénáře v T37-A/T38-A, skutečný obousměrný v1 přenos v T37-A; bez důkazů T23 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T24
+    task: T24-A
+    status: open
+    checkpoint_sha: 7b5c0bad0f4bca5e7331956a281dd5337c8a3d44
+    protocol: docs/rust/protokoly/T24.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t24-final"
+    implemented_tasks: [T24-A]
+    accepted_tasks: []
+    code_shas: [4cdbe88b3e836753b6e2f4381b786a39c3b668b4, 57a243d328c392d764e6b42360f46a5f9f59bd86, 1794127b5ee1646079d6b911599ca4ca2d661d14, 7b5c0bad0f4bca5e7331956a281dd5337c8a3d44]
+    code_sha: 7b5c0bad0f4bca5e7331956a281dd5337c8a3d44
+    wasm_sha256: a3ebe7ad116e45e0367016ad255f7147c78c1e9a323e49c5ba1fc2bbf6acba5a
+    checks: {K7: UNVERIFIED, K8: UNVERIFIED, K9: UNVERIFIED}
+    evidence: Doména elektro, jediný Editor, veřejný pohled, společné vrstvy, číselný panel a pointer gesta jsou integrovány v dist/rust; fmt/check/syntax/build prošly jen technicky. Funkční UI nebylo ověřeno.
+    remaining:
+      T24-SOCKET-OPENING: Zásuvka/skupina 2–5 kusů na/do zdi mimo okna a dveře; neplatná poloha odmítne celý návrh bez historie.
+      T24-ROTATE: R/90°, Shift snap, Ctrl/⌘ volný úhel a numerický údaj; jeden preview/commit/cancel/Undo/Redo.
+      T24-HDS-FENCE: HDS na plotě s orientací, připojený konec trasy, společný přesun plotu a zařízení jedním Undo; segment pod 20 mm odmítne vše.
+      T24-SOCKET-CABLE: Zásuvka X 2950→2600 mm pohne skutečně připojeným koncem, ostatní body zůstanou; Undo obnoví obojí.
+      T24-CIRCUIT-E1: Okruh, podlaží, paleta barev a společná legenda E1 napříč patry; referenční délka 9600 mm po posunu trasy zůstane.
+      T24-HISTORY-CANCEL: Platný mezikrok pak neplatný poslední návrh bez commitu; Escape, pointercancel, lostpointercapture, změna patra/varianty/nástroje a pan bez dat a historie.
+      T24-V1: ID, fáze, okruh, barva, počet, montáž, body, pointHeights, explicitní odkazy a neznámá extra při historii a skutečném obousměrném JSON přenosu.
+      K7: Na kandidátu celý exteriér včetně HDS a připojené trasy, fází, vrstev a atomického odmítnutí.
+      K8: Na kandidátu kabel E1 se zachovanými konci, body, odkazem a délkou 9600 mm při elektro změnách.
+      K9: Na kandidátu správné okruhy, barvy a napojení; širší profese a výkaz doplní další karty.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K7/K8/K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T24 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T25
+    task: T25-A
+    status: open
+    checkpoint_sha: e9e41a8b2e9bc9ba45933a0e1c5307d511835e34
+    protocol: docs/rust/protokoly/T25.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t25-final"
+    implemented_tasks: [T25-A]
+    accepted_tasks: []
+    code_shas: [799028b01a10a96fddee12a997782bb027cbebaa, 452007c37550d5ac9f0760450a64de98238f3df2, 87f19d3d4deb2b7211ce2795a2d57b023e594cc6, 65e4a1c0fd0781df5bc416dce1e6ce2311ecaedc, cbea8d128eb7815ba789d3afb243a2f8760789e5, e9e41a8b2e9bc9ba45933a0e1c5307d511835e34]
+    code_sha: e9e41a8b2e9bc9ba45933a0e1c5307d511835e34
+    wasm_sha256: 6ec196f5c455ff4c983ffe828fe9bb715ed8f5655298a2aaaa9b7536c0b83fe1
+    checks: {K9: UNVERIFIED}
+    evidence: Doména supply/drain, jediný Editor, odvozený pohled, panel a společný Draft jsou integrovány v dist/rust; kompilace, syntaxe a jediný build pouze technicky. Funkční UI neověřeno.
+    remaining:
+      T25-SUPPLY-DRAIN: Voda cold/hot/circulation a odpad sewer, koncové prvky, neslučitelné systémy bez spojení či změny dat.
+      T25-GRADE: Výška osy, pointHeights, invert, průměr a spád v procentech po úpravě, uložení a znovuotevření; prostorové délky a absolutní Z v mm.
+      T25-LINK: Platná explicitní meziúrovňová vazba; chybný/cyklický cíl bez poškození lokální trasy, odstranění cíle bezpečně vyčistí příchozí odkazy.
+      T25-TERMINATE: Ukončení na slučitelném aktivním zařízení i pravým klikem, neslučitelný cíl bez změny Draftu a historie, restart a jeden Undo.
+      T25-DEVICE-HISTORY: Atomický přesun připojeného konce a zařízení, neplatný segment pod 19,99 mm odmítne vše, Cancel a neplatný poslední návrh bez commitu; Undo/Redo, přepnutí patra nebo varianty, společná legenda/fáze/vrstvy.
+      T25-V1: Skutečný obousměrný přenos zachová ID, body, pointHeights, slope, invert, průměr, odkazy a neznámá extra.
+      K9: Na kandidátu ověřit vodu/odpady a všechny scénáře, výkaz a další profese podle dalších karet.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T25 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T26
+    task: T26-A/T26-B
+    status: open
+    checkpoint_sha: ba50c6cd73de1fcc6536792a0bd9c32b3bd0206c
+    protocol: docs/rust/protokoly/T26.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t26-final"
+    implemented_tasks: [T26-A, T26-B]
+    accepted_tasks: []
+    code_shas: [b27c14af23302e18865f430a3ba8a20b34c4b45f, c0b8dcf1bb4a5a9a770ba0935ea74436b500d2e0, 200c1809f85d59033b92e2dd12cbfb1aa8d8e8c5, 3157731dff036db21be25453b44926da59cc5ec7, bb9a0da455db0140b07bc2d0d34e5f7d15f03548, 33497b895e50c4a02231e4be407d315ea4b53366, c656f83a699376a26bbb930c7fa8cd49c0defaf1, cd64173fa588381bac0f278c725f7079c1c96bac, ba50c6cd73de1fcc6536792a0bd9c32b3bd0206c]
+    code_sha: ba50c6cd73de1fcc6536792a0bd9c32b3bd0206c
+    wasm_sha256: 434c2025a8144eae9c3ba15ba47c25848f421e1cd741a1154c9b4fb5600821af
+    checks: {K7: UNVERIFIED, K9: UNVERIFIED}
+    evidence: Plyn a radiátory mají doménu, jeden Editor, odvozené scény, společné vrstvy, číselné panely, RouteDraft a radiátorová gesta v dist/rust. Kompilace, syntaxe a sestavení prošly pouze technicky; funkční UI neověřeno.
+    remaining:
+      T26-GAS-FENCE: Plot (0,-2000) až (6000,-2000) mm; plynoměr X1000, HDS X2000, elektroměrový rozvaděč X3000 a branka střed X4500 šířky 1000; plyn a elektro mají oddělené trasy s vzdálenými konci Y=-1700. Posun plotu +100 mm Y přesune zařízení a dva připojené konce v jednom Undo, vzdálené konce stojí; z baseline +290 mm dává 10 mm úsek a odmítne vše bez historie.
+      T26-GAS-DELETE: Smazání plotu odstraní jen fenceId, ponechá zařízení, XY a trasy; Undo obnoví všechna uchycení.
+      T26-GAS-V1: Obousměrný JSON přenos zachová ID, fáze, body/výšky, plotová uchycení, odkazy a neznámá extra.
+      T26-GAS-COMPAT: Plyn skončí na aktivním plynovém zařízení či pravým klikem; cizí nebo odstraněný cíl nemění Draft ani historii, restart funguje.
+      T26-GAS-LAYERS: Žlutá značka, šest fází, plotová geometrie, jediná profesní ikona a společná legenda všech pater.
+      T26-GAS-HISTORY: Vlastněný náhled, Cancel/Escape/přepnutí patra či varianty, neplatný poslední tah a jeden Undo/Redo bez částečného zápisu.
+      T26-RADIATOR-DIMENSIONS: Radiátor 1000x150x600 mm, poloha, úhel, uživatelem zadané watts a uložené Z odpovídají formuláři, scéně, uložené variantě i historii.
+      T26-RADIATOR-LINK: Supply/return skončí na kompatibilním aktivním radiator/manifold či pravým klikem; cizí nebo odstraněný cíl nezmění Draft či historii, platný cíl a restart fungují.
+      T26-RADIATOR-V1: Obousměrný JSON přenos zachová rozměry, watts, úhel, fázi, ID, body, pointHeights, odkazy a neznámá extra.
+      T26-HEATING-LEGEND: Syntetická T02-B kopie P1/T1/T2 v přízemí a T1/T2 nahoře; po ground.t02-b-radiator-1.phase=removed má after přízemí T2 a horní patro T1/T2; upper.heat-1 je plocha, nikoli trasa.
+      T26-HEATING-CATEGORY: Sítě → Topení má skutečně použitelnou kategorii Radiátory, Přichycení hned pod výběrem; podlahová kategorie se plní až v T27 a poté se musí ověřit umístění obou typů.
+      T26-RADIATOR-HISTORY: Umístění, přesun, otočení R/90°, Shift snap a volný Ctrl/⌘ přes jeden náhled/commit/Undo; neplatný poslední tah, Escape, ztráta capture či změna patra/varianty/nástroje bez starého commitu.
+      K7: Na neměnném kandidátu ověřit společný plán, vrstvy, fáze a plot se zařízeními i trasami.
+      K9: Na neměnném kandidátu ověřit oddělený plyn, elektro a radiátorový rozvod s kompatibilitou, legendou a výkazem.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K7/K9 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T26 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T27a
+    task: T27a-A
+    status: open
+    checkpoint_sha: 7c1ed71afff5d8cd5a55ed91d0ecf7b38d88b083
+    protocol: docs/rust/protokoly/T27a.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t27a-final"
+    implemented_tasks: [T27a-A]
+    accepted_tasks: []
+    code_shas: [a917bfebe8ff592fd42b40f9ad3d0dc660ed5732, ff35566812ba653fdf9184465e759daba24003c6, e1f3f8df5e2e42225cab881226f56667bcef16e8, 82737d4ab62453e942c176dba54e5021e5a257bb, 508625e508ed76502011a2b763e9063741edd996, 331a513b8af0ccbdaf484d5173483e38a6b82d3d, 7c1ed71afff5d8cd5a55ed91d0ecf7b38d88b083]
+    code_sha: 7c1ed71afff5d8cd5a55ed91d0ecf7b38d88b083
+    wasm_sha256: 39aeaa21279dd17921b063f8905866fed41be1515076da4e019f54210cf5b0b9
+    checks: {K10: UNVERIFIED}
+    evidence: Ruční obdélník má doménu, Editor příkazy, Rust pohled, SVG a číselný panel v jediné sekci Topení. Technická kompilace, syntaxe a sestavení dist/rust prošly; funkční UI neověřeno.
+    remaining:
+      T27a-HEAT-1: Referenční heat-1 6 m², jeden okruh, 14 řad, délka v ploše 42917.193178 mm a celkem s přívody 46917.193178 mm.
+      T27a-UNUSABLE: Nepoužitelná plocha, krátký směr nebo limit pod jednou řadou se odmítne bez změny dat a historie.
+      T27a-UNITS: Souřadnice, limit a přívody jsou ve v1 metrech; rozteč v mm, odvozené délky v mm; 150 mm, 80 m a 4 m se nezamění.
+      T27a-V1: Obousměrný přenos zachová ID, underfloor:zone, body, rozteč, limit, přívody, směr, fázi a neznámá extra.
+      T27a-CATEGORY: Radiátory a Podlahové topení jsou použitelné v jediné sekci Topení, Přichycení pod výběrem, společné vrstvy a T legenda před fázovým filtrem.
+      T27a-MANUAL: Číselné přidání, úprava a odstranění ručního obdélníku bez kotvy místnosti, výluk a rozdělovače; Rust odvozený náhled odpovídá potvrzenému pohledu.
+      T27a-HISTORY: Jediný Editor preview/commit/cancel/Undo/Redo, přepnutí patra, varianty či nástroje zruší vlastní náhled; neplatný návrh neponechá starého kandidáta.
+      K10: Referenční geometrie a délky, limity, jednotky, ovládání a návaznost na další topení na neměnném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K10 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T27a nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T27b
+    task: T27b-A
+    status: open
+    checkpoint_sha: e6434699a93c5c84d88025d3e21da64873ab373d
+    protocol: docs/rust/protokoly/T27b.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t27b-final"
+    implemented_tasks: [T27b-A]
+    accepted_tasks: []
+    code_shas: [ab6c4bd9ca9ca391189cb4539f7cc2aff8b09627, e6b41287499a87fa845760ef1e46942e60948e26, 5c9363d0c3f67f9238e3717a0f9bb8ccab38889c, 7f4f8586f6ad93ce117a75649be759494964007d, e6434699a93c5c84d88025d3e21da64873ab373d]
+    code_sha: e6434699a93c5c84d88025d3e21da64873ab373d
+    wasm_sha256: d70357d73fc99af7683c4d93bb0e9870a59541f01da5b5085e59700b88a4f378
+    checks: {K10: UNVERIFIED}
+    evidence: Místnostní obrys T17, výluky, podlahový rozdělovač a přívody v jediné v1 variantě/Editoru. Technická kompilace, syntaxe a jediné sestavení dist/rust prošly; funkčnost neověřena.
+    remaining:
+      T27b-ROOM-OUTLINE: Přepočet podle odvozeného uzavřeného obrysu T17 a jeho změny.
+      T27b-EXCLUSIONS: Volné a překrývající se výluky bez řad i spojek uvnitř; správná zbývající plocha.
+      T27b-LEADS-ONCE: Pevné přívody bez aktivního rozdělovače nebo dva skutečné přívody s rozdílem Z právě jednou a v limitu.
+      T27b-MANIFOLD: Přidání, posun, výška, fáze a odebrání rozdělovače přepočtou pohled bez poškození uložené zóny.
+      T27b-PHASE: Fáze zóny, šest filtrů a odpovídající podklad T17.
+      T27b-HEAT-1: Původní heat-1 zůstane se 6 m², jednou smyčkou, 14 řadami, délkami 42917.193178/46917.193178 mm a neznámými extra.
+      T27b-HISTORY: Jeden Editor preview/commit/cancel/Undo/Redo a obousměrný v1 přenos kotvy, výluk, manifoldId, výšek, fází, ID a extra.
+      T27b-CATEGORY-LEGEND: Radiátory a Podlahové topení v jediné sekci Sítě → Topení, Přichycení a společná legenda/vrstvy.
+      K10: Na neměnném kandidátu ověřit geometrii, limity, jednotky a návaznost na topení.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K10 a scénáře v T38-A, obousměrný v1 přenos v T37-A; bez důkazů T27b nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T28
+    task: T28-A
+    status: open
+    checkpoint_sha: e5798dd6e9ac6de56091f0ff356437e846114c6e
+    protocol: docs/rust/protokoly/T28.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t28-final"
+    implemented_tasks: [T28-A]
+    accepted_tasks: []
+    code_shas: [3a988420577835ab570089a389706a999440fd97, e7f7d655876de15f5024d416d8f4ce62a63585a0]
+    code_sha: e7f7d655876de15f5024d416d8f4ce62a63585a0
+    wasm_sha256: 733bfe34cfd2a6fcd5f8d0e0a454057b0dbc5d00878a0524c3553cc3a7a87126
+    checks: {K10: UNVERIFIED, K12: UNVERIFIED}
+    evidence: Rust Editor, podklad a záznam trasy, oddělený IndexedDB store, místní PDF.js a dist/rust. Kompilace, syntaxe a jediné sestavení jsou pouze technické; funkčnost neověřena.
+    remaining:
+      T28-T02-C: Syntetická kopie s PNG origin(0,0), 0.025 m/px, opacity 0.45, cable-g.record foto a poznámka T02 umělý snímek trasy.
+      T28-PDF: Nový import t02-kalibrace.pdf s PDF.js API/worker/WASM/packed CMaps/fonty a digitální kalibrací; žádný fyzický tisk.
+      T28-REOPEN: Uložení, reload a otevření varianty zachová polohu podkladu i fotografii u správné trasy.
+      T28-V1: Skutečný obousměrný přenos v1 s extra poli a přílohami.
+      T28-HISTORY: Jeden Editor, Undo/Redo, smazání a ochrana originálu.
+      T28-ATTACH: Oddělená data, migrace starého záznamu, chybějící příloha a atomický zápis.
+      K10_K12: Všechna kritéria na neměnném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K10/K12 a vlastní scénáře v T37/T38; bez důkazů T28 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T29
+    task: T29-A
+    status: open
+    checkpoint_sha: 24ef03d5d8dad264e4cf8bcdd25a8495ac2b16c4
+    protocol: docs/rust/protokoly/T29.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t29-final"
+    implemented_tasks: [T29-A]
+    accepted_tasks: []
+    code_shas: [b54c84a4a3b965c6ef6c3c19e2fa072bc9e546ac, 2c68c29e8cfc08775b0723bb514520f70c5a2270, 3f0d558bdf3931940c3739390f8834d5e75eed25, ffd97b33bdd9358810f772fe38709ed912a15afa, 48d0b0a3ff471a3ea7654e51f11111298ac65c96]
+    code_sha: 48d0b0a3ff471a3ea7654e51f11111298ac65c96
+    wasm_sha256: 6ed8273a7b25679344b3c7db17c197cbdca103262ac15d768e9ca1223d50c102
+    checks: {K4: UNVERIFIED, K8: UNVERIFIED, K9: UNVERIFIED, K10: UNVERIFIED}
+    evidence: Rust síťová kontrola, soupis, CSV, jediná read-only hranice VariantProject, webové zobrazení a stažení jsou integrovány v dist/rust; kompilace, syntaxe a jeden build pouze technicky, funkční scénáře neprovedeny.
+    remaining:
+      T29-E1-9600: Správný kabel 9600 mm jako jedna položka před a po posunu; UNVERIFIED.
+      T29-E1-BAD-ID: Vadný cíl a místních 6700 mm pouze neúplně s missingTarget v UI i CSV; UNVERIFIED.
+      T29-E1-HIDDEN-PHASE: Existující cíl jen skrytý fází má targetOutsidePhase, nikoli missingTarget; UNVERIFIED.
+      T29-Z1-ABSZ: Explicitní spoj s +2800 mm svislice, nikoli 2450 mm; UNVERIFIED.
+      T29-NO-XY-LINK: Shodné XY samo nespojí podlaží; UNVERIFIED.
+      T29-NO-DOUBLE: Platný prostup jednou v soupisu i CSV; UNVERIFIED.
+      T29-PROFESSIONS: E/V/K/P/T, zařízení, spád, výšky a topná smyčka; UNVERIFIED.
+      T29-PHASE-CODES: Společné číslování a šest fází bez změny v1; UNVERIFIED.
+      T29-NETWORK-FINDINGS: Volné konce, možné stoupačky a prostorové překryvy; UNVERIFIED.
+      T29-CSV: Řádky, jednotky, diakritika, neúplnost, důvody a bezpečné escapování; UNVERIFIED.
+      T29-ACTIVE-DOWNLOAD: Aktivní potvrzená varianta a skutečné stažení shodné se zobrazením; UNVERIFIED.
+      T29-HEAT-1: Smyčka celkem 46917.193178 mm s přívody jednou; UNVERIFIED.
+      K4_K8_K9_K10: Na neměnném kandidátu doložit všechna kritéria; UNVERIFIED.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K4/K8/K9/K10 a všechny scénáře v T37/T38; bez důkazů T29 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T30
+    task: T30-Q
+    status: open
+    checkpoint_sha: b87196ae24cb94072a1f7689c4e271bdfd7e4f15
+    protocol: docs/rust/protokoly/T30.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t30-final"
+    implemented_tasks: [T30-A]
+    accepted_tasks: []
+    code_sha: 25e02919e23e4a898602ce0a8990050fce1f052a
+    wasm_sha256: e26b09b457afe9926f39b1ddd0b8e73fab3455928df0e52410d3c1edcbcd1c50
+    checks: {K4: UNVERIFIED, K7: UNVERIFIED, K8: UNVERIFIED, K9: UNVERIFIED, K10: UNVERIFIED}
+    independent_review: {id: T30-Q, status: UNVERIFIED}
+    evidence: Doména legendy a okruhů, společné filtry, zobrazení a CSV jsou integrovány; cargo fmt/check, node syntax a jediné sestavení pouze technicky. Funkční scénáře ani review neprovedeny.
+    remaining:
+      T30-LEGEND-FILTER: Značky E/V/K/P/T, okruhy, legenda všech pater a společné filtry bez mazání skrytých dat.
+      T30-T29-PARITY: Shoda výkazu, CSV, délek, nálezů a prostupů; missingTarget odlišný od targetOutsidePhase.
+      T30-T02-B: Badge E1 versus uložené okruhy E1/E2/E3 a barvy na třech podlažích.
+      T30-LABEL-PDF: labelPosition nezávislé na geometrii a předání pro PDF.
+      T30-PLOT-UNDO: Přesun plotu, odpojení zařízení a Zpět.
+      T30-HEAT-RECORD: Výluky podlahovky, foto trasy a nevyřešený cíl.
+      T30-Q: Fresh read-only K4/K7/K8/K9/K10 na zmrazeném kandidátu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit všechny scénáře a T30-Q; bez důkazů T30 nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T31a
+    task: T31a-A
+    status: open
+    checkpoint_sha: afa92e712df0229c863068c138a02fc603954751
+    protocol: docs/rust/protokoly/T31a.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t31a-final"
+    implemented_tasks: [T31a-A]
+    accepted_tasks: []
+    code_shas: [84a9012bcb24c1dbfb118b369b68c7d64efd9b96, 025706e31622e7a6948d60c12b9d21159996beaf, f06d68a49b5d0731364284c9ac4e5f0cdbe29f00]
+    code_sha: f06d68a49b5d0731364284c9ac4e5f0cdbe29f00
+    wasm_sha256: e992eb93fc179bc23b6f056c32587271e06cc6eac32ca6763808a58fbd97a8ea
+    checks: {K11: UNVERIFIED}
+    evidence: Stavební 3D scéna a potvrzený Editor jsou integrovány ve WASM a dist/rust; cargo check, syntaxe a sestavení pouze technicky. Funkční scénáře neprovedeny.
+    remaining:
+      T31a-FLOORS: Vybrané patro, všechna patra a změna varianty čtou stejnou potvrzenou revizi.
+      T31a-PHASE: Šest filtrů viditelnosti a dva podklady geometrie místností a desek bez změny v1.
+      T31a-OPENINGS: Otvory ve zdech a odvozené překlady po změně dveří, oken, balkonů a pouzder.
+      T31a-STAIR-CUT: Příchozí rameno řeže horní podlahu a odchozí dolní strop.
+      T31a-CHIMNEY-CUT: Komín protíná jen příslušnou desku či vrstvu stropu.
+      T31a-BEAM-UPPER: Trám upperFloor má top +3100 mm a bottom +2860 mm při 240 mm.
+      T31a-LAYERS: Desky, stropy, SDK, schody, překlady, komíny a exteriér respektují vrstvy a přepínač stropů.
+      T31a-CAMERA: WebGL, náhradní Canvas 2D, otočení, pravý tah a zoom; 3D pravý pan nezaměnit za T15 2D.
+      K11: Úplné 3D a kamerové kritérium na neměnném kandidátu včetně T31b sítí a pozdějšího řezu.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K11 a všechny scénáře v T39; bez důkazů T31a nepřijímat.
+    required_before: [T40, COMPLETE, release]
+  - block: T31b
+    task: T31b-A
+    status: open
+    checkpoint_sha: c36bdd282e0867009cff00591d612227ba4d7e3c
+    protocol: docs/rust/protokoly/T31b.md
+    record: "docs/rust/ODLOZENE-KONTROLY.md#t31b-final"
+    implemented_tasks: [T31b-A]
+    accepted_tasks: []
+    code_shas: [707a37cd88cef37fb1c113e0135b5f8f27d80396, 8f325103ba2ac5ff16ddd8a332ea0a65a17c0bd5, 2003fb77f524022801b2d67db78ce75adfad3d7f, 7cf161130f570d0a39a5cd2fb96f8d9014c52ccd, 090a2472b89699764e971ee1852f19f80cebdb0c, dbf9a4deb3267677f000541e5b385d122fb47be4, 0386354da2c9fc301dc35256333c39fec10955f3]
+    code_sha: 0386354da2c9fc301dc35256333c39fec10955f3
+    wasm_sha256: fb38ae16a7aaa272a24edcc3757672c575d90b961d259af0fdfb7d9d562aeb12
+    checks: {K8: UNVERIFIED, K11: UNVERIFIED}
+    evidence: Trasy, explicitní prostupy, zařízení E/V/K/P/T a odvozené topné smyčky jsou ve společné 3D scéně WebGL/Canvas z potvrzeného Editoru. Cargo check, syntaxe a jediné release sestavení jsou pouze technické; funkční scénáře neprovedeny.
+    remaining:
+      T31b-E1-9600: E1 má z T23 místních 2000 a 4700 mm a výslovný prostup 2600 + 300 mm; v 3D je jeden spoj a součet 9600 mm před/po K8 posunu.
+      T31b-E1-BAD-ID: Vadný cíl vrací jen místních 6700 mm a warning missingTarget, bez vymyšleného segmentu.
+      T31b-E1-HIDDEN-PHASE: Skrytý existující cíl má targetOutsidePhase, nikoli missingTarget.
+      T31b-Z1-ABSZ: Pouze explicitní Z1 má +2800 mm svislici v absolutní Z.
+      T31b-ENDPOINT-2170: Historický koncový bod má očekávanou výšku 2170 mm.
+      T31b-NO-XY-LINK: Shodné XY bez odkazu nevytvoří mezi patry prostup.
+      T31b-FLOORS: Zvolené každé patro a všechna patra zobrazí odpovídající trasy, zařízení a jediný prostup; změna varianty obnoví stejný potvrzený snímek.
+      T31b-LAYERS: Šest fází, přepínač stropů, vrstva tras a E/P/T vrstvy mění viditelnost v WebGL i Canvas bez zásahu do v1 a historie.
+      T31b-DEVICES: E/V/K/P/T včetně plotových zařízení, radiátorů a rozdělovačů mají správné absolutní body, rozměry a správné podlaží.
+      T31b-LOOPS: Ruční a místnostní smyčky T27 mají řady, oblouky, výluky a přívody; délky v ploše i celkové zůstávají z T27 bez přepočtu nebo dvojího započtení.
+      T31b-RENDER: WebGL a náhradní Canvas zobrazí tytéž prvky; změna projektu, patra, fáze nebo filtru sítí obnoví scénu.
+      K8: Na neměnném kandidátu doložit geometrii a délku kabelu mezi podlažími včetně undo.
+      K11: Na neměnném kandidátu doložit 3D sítě, stropy, kameru, náhradní Canvas a pozdější řez.
+    exception: Jakub 29. 12. 2026 ve 12:41 CET schválil odložení všech zbývajících kontrol do závěrečné fáze.
+    resume: Na neměnném kandidátu T36b doložit K8/K11 a scénáře v T38/T39; bez důkazů T31b nepřijímat.
+    required_before: [T40, COMPLETE, release]
+accepted_tasks: []
+active_tasks: []
+blocker: T37-A/B nemohou dokončit K1, K3, K4 a K5b kvůli nestabilnímu nativnímu cloudovému UI a souborovému dialogu. Souhlas k nativnímu Chromium výhradně v cloud VM je udělen; A nedostal okno, B otevřel Open File, ale výběr souboru zůstal No file chosen a reset ovládání okno zavřel. Skutečný JSON download/import ani držené gesto nejsou doloženy. Bez dalšího stejného pokusu nebo obcházení politik.
+roles:
+  orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
+  worker: {model: gpt-6-sol, reasoning_effort: medium}
+  integrator: {model: gpt-6-sol, reasoning_effort: medium, single_writer: true}
+  reviewer: {model: gpt-6-sol, reasoning_effort: medium, fresh_instance: true, read_only: true}
+limits:
+  concurrent_sol_max: 2
+  blocks_per_run_max: 1
+  auto_continue: true
+  window_options_minutes: [300, 360]
+  handoff_reserve_minutes: {300: 45, 360: 60}
+window:
+  started_at: null
+  ends_at: null
+  minutes_remaining: null
+  capacity_percent_remaining: null
+  pause_reason: null
+baseline:
+  block: T01
+  source: archived_js_measurements
+  measured_commit: 4e151ea207fa3794ae68211b813299d2eaed397c
+  dist_tree: 06cb5880eb2fc55c51c38c91c33fa1ca4de55234
+  reference: docs/rust/reference/T01.md
+  sample: docs/rust/reference/dum-v1.json
+  sample_sha256: f1f5b114127369efe9574d40560cf8da2f4e1582c015f3e0b15e95f570ccb16e
+  dist_files_matched: 16
+  browser_verified: false
+  rust_sources_present_at_planning_base: false
+last_accepted:
+  block: T14
+  code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
+  evidence: docs/rust/protokoly/T14.md
+  scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
+work_in_progress: null
+candidate:
+  source_block: T36b
+  code_sha: abad577975e1763362c940b198976d76fe83df44
+  artifact: "git:e28b8c8d44d1db11c1276a8a62c02a04918a2895:dist/rust; git archive --format=tar"
+  sha256: fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b
+  passed: []
+  failed: []
+  unverified: [K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13]
+deployment_started: false
+solidcraft_started: false

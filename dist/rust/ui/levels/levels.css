@@ -1,0 +1,10 @@
+#levels { border-top: 1px solid #c9d4db; padding-top: .8rem; }
+#levels form { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; }
+#levels label { display: grid; gap: .2rem; }
+#levels input { max-width: 11rem; box-sizing: border-box; padding: .35rem; }
+#levels .variant-actions { margin: .65rem 0; }
+#level-status[data-error] { color: #9c2c22; }
+.level-table-wrap { overflow-x: auto; }
+#levels table { width: 100%; border-collapse: collapse; }
+#levels th, #levels td { border: 1px solid #c9d4db; padding: .35rem .5rem; text-align: left; }
+#levels tr[data-changed] { background: #fff2d6; }

@@ -1,0 +1,10 @@
+#structure { border-top: 1px solid #c9d4db; padding-top: .8rem; }
+#structure form { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; }
+#structure label { display: grid; gap: .2rem; }
+#structure input { width: 8rem; }
+#structure svg { width: 100%; min-height: 180px; border: 1px solid #aaa; background: #f8f8f6; }
+#structure .beam-segment { stroke: #805c3e; stroke-width: 60; }
+#structure .chimney-body { fill: #d2baab; stroke: #633f31; stroke-width: 15; }
+#structure .chimney-cutout { fill: none; stroke: #af4f28; stroke-width: 18; stroke-dasharray: 75 40; }
+#structure .chimney-flue { fill: white; stroke: #633f31; stroke-width: 9; }
+#structure-status[data-error] { color: #9a2424; }

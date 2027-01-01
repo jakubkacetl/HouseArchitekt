@@ -1,0 +1,13 @@
+[package]
+name = "plumbing"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Voda a odpady nad společnými v1 trasami a prostorovou geometrií."
+
+[lints]
+workspace = true
+
+[dependencies]
+routes = { path = "../routes" }
+serialization = { path = "../../project/serialization" }

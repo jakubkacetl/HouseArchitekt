@@ -1,0 +1,5 @@
+#network-overview-filters { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+#network-overview-content section[data-active="true"] { border-left: .25rem solid #1466ae; padding-left: .6rem; }
+#network-overview-content small { display: block; margin-left: 1.5rem; }
+.network-overview-swatch { display: inline-block; width: .9rem; height: .9rem; margin-right: .4rem; border: 1px solid #444; }
+.network-overview-issue { color: #a42c38; font-weight: 600; }

@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "name": "T02 C · umělý podklad a snímek",
+  "active": "ground",
+  "circuitColors": {
+    "e1": "#1466ae"
+  },
+  "floors": [
+    {
+      "id": "basement",
+      "name": "Sklep",
+      "z": -2.6,
+      "height": 2.4,
+      "walls": [
+        {
+          "id": "basement-w1",
+          "a": {
+            "x": 0,
+            "y": 0
+          },
+          "b": {
+            "x": 6,
+            "y": 0
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        },
+        {
+          "id": "basement-w2",
+          "a": {
+            "x": 6,
+            "y": 0
+          },
+          "b": {
+            "x": 6,
+            "y": 4
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        },
+        {
+          "id": "basement-w3",
+          "a": {
+            "x": 6,
+            "y": 4
+          },
+          "b": {
+            "x": 0,
+            "y": 4
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        },
+        {
+          "id": "basement-w4",
+          "a": {
+            "x": 0,
+            "y": 4
+          },
+          "b": {
+            "x": 0,
+            "y": 0
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        }
+      ],
+      "dimensions": [],
+      "ceiling": [
+        {
+          "name": "Strop",
+          "mm": 160
+        },
+        {
+          "name": "Podlaha",
+          "mm": 40
+        }
+      ],
+      "stairs": [],
+      "installations": [
+        {
+          "id": "panel-1",
+          "type": "panel",
+          "name": "Rozvaděč",
+          "system": "electricity",
+          "mountHeight": 0.3,
+          "mount": "surface",
+          "p": {
+            "x": 0,
+            "y": 1
+          },
+          "circuit": "E1"
+        },
+        {
+          "id": "cable-b",
+          "type": "cable",
+          "system": "electricity",
+          "name": "K prostupu",
+          "mountHeight": 0.3,
+          "size": 12,
+          "circuit": "E1",
+          "points": [
+            {
+              "x": 0,
+              "y": 1
+            },
+            {
+              "x": 2,
+              "y": 1
+            }
+          ],
+          "endLink": {
+            "id": "cable-g",
+            "end": "start"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ground",
+      "name": "Přízemí",
+      "z": 0,
+      "height": 2.8,
+      "walls": [
+        {
+          "id": "ground-w1",
+          "a": {
+            "x": 0,
+            "y": 0
+          },
+          "b": {
+            "x": 6,
+            "y": 0
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": [
+            {
+              "id": "door-1",
+              "type": "door",
+              "offset": 3,
+              "width": 1,
+              "height": 2.05,
+              "sill": 0,
+              "lintels": [
+                {
+                  "id": "lintel-1",
+                  "material": "concrete",
+                  "width": 0.1,
+                  "height": 0.16,
+                  "transverse": -0.08,
+                  "coupling": 1,
+                  "position": {
+                    "start": 2.35,
+                    "length": 1.3,
+                    "bottom": 2.05
+                  }
+                },
+                {
+                  "id": "lintel-2",
+                  "material": "concrete",
+                  "width": 0.1,
+                  "height": 0.16,
+                  "bearingStart": 0.15,
+                  "bearingEnd": 0.15,
+                  "transverse": 0.08,
+                  "coupling": 1
+                }
+              ],
+              "lintelRodCounts": {
+                "1": 3
+              },
+              "lintelCouplingNotes": {
+                "1": "Ukázka S1"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ground-w2",
+          "a": {
+            "x": 6,
+            "y": 0
+          },
+          "b": {
+            "x": 6,
+            "y": 4
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        },
+        {
+          "id": "ground-w3",
+          "a": {
+            "x": 6,
+            "y": 4
+          },
+          "b": {
+            "x": 0,
+            "y": 4
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        },
+        {
+          "id": "ground-w4",
+          "a": {
+            "x": 0,
+            "y": 4
+          },
+          "b": {
+            "x": 0,
+            "y": 0
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        }
+      ],
+      "dimensions": [
+        {
+          "id": "dim-1",
+          "a": {
+            "x": 0,
+            "y": 4
+          },
+          "b": {
+            "x": 6,
+            "y": 4
+          },
+          "offset": 0.7
+        }
+      ],
+      "ceiling": [
+        {
+          "name": "Strop",
+          "mm": 160
+        },
+        {
+          "name": "Podlaha",
+          "mm": 40
+        }
+      ],
+      "stairs": [
+        {
+          "id": "stairs-1",
+          "a": {
+            "x": 0.95,
+            "y": 0.55
+          },
+          "b": {
+            "x": 0.95,
+            "y": 3.45
+          },
+          "width": 0.9,
+          "rises": 16,
+          "toFloorId": "upper"
+        }
+      ],
+      "installations": [
+        {
+          "id": "cable-g",
+          "type": "cable",
+          "system": "electricity",
+          "name": "Od prostupu",
+          "mountHeight": 0.3,
+          "size": 12,
+          "circuit": "E1",
+          "points": [
+            {
+              "x": 2.3,
+              "y": 1
+            },
+            {
+              "x": 3.3,
+              "y": 1
+            },
+            {
+              "x": 3.3,
+              "y": 2
+            },
+            {
+              "x": 6,
+              "y": 2
+            }
+          ],
+          "record": {
+            "photo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAAClElEQVR42u3dMU4qQRjA8cHQ2th4DxIazmBJae0ZuICJB6H0HDYmtrSU0NBwAQsSs1GXyLozu/Px+3WP5LPY/TsZ9r15O9lsdwmimKaU7u9uuw3vD0ezZkc1e+N3mkgEjaBB0CBoEDSCBkGDoEHQIGgEDYIGQYOgQdAIGgQNIzBxppBInCk0G2rWlgN7aBA0CBoEjaBB0CBoEDQIGkGDoEHQIGgQNIIGQYOgoV/OFBKKM4VmQ83acmAPDYIGQYOgETQIGgQNggZBI2gQNIzH1CWgX/PlqvnH99cXKzRBav71Eys0NdX89vjR/HCxns2Xq2LrtKCHWbei+lbz6ZOSTdtyqDljzc3Py1wHQas5lGlKaX84dp43e8bD07PCul29zvfImcJCs/y9NGcKQdD0bbGenfncUw4iNF2y5uQ59CAuvbsVfWeYL1c/my75t99WaPL+rhb+txxWaLI0PdQTISs0oQgaQYOgQdAgaAQNggZBg6BB0AgaKudMYbnZ//wQ1/mCoJ0LLDDbdOkPcZ1tObCHBkGDoEHQIGgEDYIGQYOgQdAIGmo0wH8FNux77LBCZ6w5eQsJ9a7QY3iPHYLOWHNqvMfOzaCaLUdbzV9NuxNUuYeG7FuOwc/YXRtnCvPNDnam8Jo5U5hv1pajNM9zIuyhT3fx/Hvs1ExNXwrbmlYzPX8pLHlHe3mPXaX7QrWFWqHb2rVuUesK3SzYExIirNAgaBA0ggZBg6BB0CBoBA2CBkGDoKHdZLPduQqE4T2FZkPN2nJgDw2CBkGDoBE0CBoEDYIGQSNoEDQIGgQNgkbQIGgQNPTLmUJCcabQbKhZWw7soUHQIGgQNIIGQYOgQdAgaAQNggZBg6BB0AgaBA2Chn59AkzGxDm8FNfSAAAAAElFTkSuQmCC",
+            "note": "T02 umělý snímek trasy",
+            "cornerDistance": null,
+            "floorHeight": null
+          }
+        },
+        {
+          "id": "socket-1",
+          "type": "socket",
+          "name": "Zásuvka",
+          "system": "electricity",
+          "mountHeight": 0.3,
+          "mount": "surface",
+          "p": {
+            "x": 6,
+            "y": 2
+          },
+          "circuit": "E1"
+        }
+      ],
+      "underlay": {
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAAClElEQVR42u3dMU4qQRjA8cHQ2th4DxIazmBJae0ZuICJB6H0HDYmtrSU0NBwAQsSs1GXyLozu/Px+3WP5LPY/TsZ9r15O9lsdwmimKaU7u9uuw3vD0ezZkc1e+N3mkgEjaBB0CBoEDSCBkGDoEHQIGgEDYIGQYOgQdAIGgQNIzBxppBInCk0G2rWlgN7aBA0CBoEjaBB0CBoEDQIGkGDoEHQIGgQNIIGQYOgoV/OFBKKM4VmQ83acmAPDYIGQYOgETQIGgQNggZBI2gQNIzH1CWgX/PlqvnH99cXKzRBav71Eys0NdX89vjR/HCxns2Xq2LrtKCHWbei+lbz6ZOSTdtyqDljzc3Py1wHQas5lGlKaX84dp43e8bD07PCul29zvfImcJCs/y9NGcKQdD0bbGenfncUw4iNF2y5uQ59CAuvbsVfWeYL1c/my75t99WaPL+rhb+txxWaLI0PdQTISs0oQgaQYOgQdAgaAQNggZBg6BB0AgaKudMYbnZ//wQ1/mCoJ0LLDDbdOkPcZ1tObCHBkGDoEHQIGgEDYIGQYOgQdAIGmo0wH8FNux77LBCZ6w5eQsJ9a7QY3iPHYLOWHNqvMfOzaCaLUdbzV9NuxNUuYeG7FuOwc/YXRtnCvPNDnam8Jo5U5hv1pajNM9zIuyhT3fx/Hvs1ExNXwrbmlYzPX8pLHlHe3mPXaX7QrWFWqHb2rVuUesK3SzYExIirNAgaBA0ggZBg6BB0CBoBA2CBkGDoKHdZLPduQqE4T2FZkPN2nJgDw2CBkGDoBE0CBoEDYIGQSNoEDQIGgQNgkbQIGgQNPTLmUJCcabQbKhZWw7soUHQIGgQNIIGQYOgQdAgaAQNggZBg6BB0AgaBA2Chn59AkzGxDm8FNfSAAAAAElFTkSuQmCC",
+        "origin": {
+          "x": 0,
+          "y": 0
+        },
+        "ratio": 0.025,
+        "opacity": 0.45,
+        "locked": false,
+        "visible": true
+      }
+    },
+    {
+      "id": "upper",
+      "name": "1. patro",
+      "z": 3,
+      "height": 2.6,
+      "walls": [
+        {
+          "id": "upper-w1",
+          "a": {
+            "x": 0,
+            "y": 0
+          },
+          "b": {
+            "x": 6,
+            "y": 0
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": [
+            {
+              "id": "window-1",
+              "type": "window",
+              "offset": 3.00025,
+              "width": 1.6,
+              "height": 1.25,
+              "sill": 0.9,
+              "variant": "double"
+            }
+          ]
+        },
+        {
+          "id": "upper-w2",
+          "a": {
+            "x": 6,
+            "y": 0
+          },
+          "b": {
+            "x": 6,
+            "y": 4
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        },
+        {
+          "id": "upper-w3",
+          "a": {
+            "x": 6,
+            "y": 4
+          },
+          "b": {
+            "x": 0,
+            "y": 4
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        },
+        {
+          "id": "upper-w4",
+          "a": {
+            "x": 0,
+            "y": 4
+          },
+          "b": {
+            "x": 0,
+            "y": 0
+          },
+          "material": "brick",
+          "thickness": 0.45,
+          "openings": []
+        }
+      ],
+      "dimensions": [],
+      "ceiling": [],
+      "stairs": [],
+      "installations": [
+        {
+          "id": "heat-1",
+          "type": "zone",
+          "system": "underfloor",
+          "name": "Plocha",
+          "a": {
+            "x": 2,
+            "y": 1
+          },
+          "b": {
+            "x": 5,
+            "y": 3
+          },
+          "size": 16,
+          "spacing": 150,
+          "limit": 80,
+          "leads": 4,
+          "direction": "x"
+        }
+      ]
+    }
+  ]
+}

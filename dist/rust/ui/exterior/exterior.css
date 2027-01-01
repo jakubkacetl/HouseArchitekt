@@ -1,0 +1,10 @@
+#exterior { border-top: 1px solid #c9d4db; padding-top: 1rem; margin-top: 1.5rem; }
+#exterior-plan { display: block; inline-size: 100%; block-size: min(58vw, 430px); min-block-size: 230px;
+  border: 1px solid #9aaeb7; background: #f8faf7; margin: .8rem 0 1.2rem; }
+#exterior .exterior-fields { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+#exterior .exterior-fields label { display: grid; gap: .15rem; }
+#exterior .exterior-fields input { inline-size: 8rem; max-inline-size: 100%; }
+#exterior textarea { inline-size: min(100%, 34rem); block-size: 5rem; font: inherit; }
+#exterior table { inline-size: 100%; border-collapse: collapse; margin: .35rem 0 1rem; }
+#exterior th, #exterior td { text-align: left; border-bottom: 1px solid #d8e0e2; padding: .25rem; }
+#exterior [data-error] { color: #9c2c22; }

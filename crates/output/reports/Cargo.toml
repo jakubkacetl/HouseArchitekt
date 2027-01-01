@@ -1,0 +1,17 @@
+[package]
+name = "reports"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+architecture = { path = "../../building/architecture" }
+electrical = { path = "../../systems/electrical" }
+heating = { path = "../../systems/heating" }
+routes = { path = "../../systems/routes" }
+serialization = { path = "../../project/serialization" }
+views = { path = "../views" }
+serde = { version = "1", features = ["derive"] }

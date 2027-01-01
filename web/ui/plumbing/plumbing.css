@@ -1,0 +1,5 @@
+#plumbing { border-top: 1px solid #c9d4db; padding-top: 1rem; margin-top: 1.5rem; }
+#plumbing .plumbing-fields { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
+#plumbing .plumbing-fields label { display: grid; gap: .2rem; }
+#plumbing .plumbing-fields input { inline-size: 8.5rem; max-inline-size: 100%; }
+#plumbing [data-error] { color: #9c2c22; }

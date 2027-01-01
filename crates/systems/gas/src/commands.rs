@@ -1,0 +1,330 @@
+//! Návrh celého v1 kandidáta; vlastnictví náhledu a historii drží Editor.
+
+use crate::{connections, devices, propose_route_link};
+use routes::{edit, links};
+use serialization::v1::schema::{self, Field};
+
+#[derive(Default)]
+pub struct Change {
+    pub kind: Option<String>,
+    pub name: Option<String>,
+    pub phase: Option<Field<String>>,
+    pub position: Option<schema::Point>,
+    pub mount_height: Option<Field<f64>>,
+    pub fence_id: Option<Field<String>>,
+    pub point_heights: Option<Field<Vec<Option<f64>>>>,
+    pub size: Option<Field<u32>>,
+}
+
+pub enum Operation {
+    Create(schema::Installation),
+    CreateAtDevice {
+        item: schema::Installation,
+        end: String,
+        device_id: String,
+    },
+    Edit {
+        id: String,
+        change: Change,
+    },
+    RouteGeometry {
+        id: String,
+        operation: edit::Operation,
+    },
+    Connect {
+        id: String,
+        end: String,
+        target_id: String,
+        target_end: String,
+    },
+    Disconnect {
+        id: String,
+        end: String,
+    },
+    FinishAtDevice {
+        id: String,
+        end: String,
+        device_id: String,
+    },
+    Remove {
+        id: String,
+    },
+}
+
+fn is_route(item: &schema::Installation) -> bool {
+    devices::route(item)
+}
+
+fn is_device(item: &schema::Installation) -> bool {
+    devices::device(item)
+}
+
+fn items(floor: &schema::Floor) -> &[schema::Installation] {
+    match &floor.installations {
+        Field::Value(items) => items,
+        _ => &[],
+    }
+}
+
+fn items_mut(floor: &mut schema::Floor) -> &mut Vec<schema::Installation> {
+    if !matches!(floor.installations, Field::Value(_)) {
+        floor.installations = Field::Value(Vec::new());
+    }
+    let Field::Value(items) = &mut floor.installations else {
+        unreachable!()
+    };
+    items
+}
+
+fn device_position(
+    floor: &schema::Floor,
+    route: &schema::Installation,
+    device_id: &str,
+) -> Result<schema::Point, String> {
+    let device = items(floor)
+        .iter()
+        .find(|item| item.id == device_id)
+        .ok_or("Koncové zařízení neexistuje.")?;
+    if !crate::compatible_target(device, &route.system) {
+        return Err("Koncové zařízení patří neslučitelné profesi.".into());
+    }
+    match &device.p {
+        Field::Value(point) => Ok(point.clone()),
+        _ => Err("Koncové zařízení nemá polohu.".into()),
+    }
+}
+
+fn endpoint_index(route: &schema::Installation, end: &str) -> Result<usize, String> {
+    let Field::Value(points) = &route.points else {
+        return Err("Trasa nemá body.".into());
+    };
+    match end {
+        "start" => Ok(0),
+        "end" if !points.is_empty() => Ok(points.len() - 1),
+        _ => Err("Neplatná koncovka trasy.".into()),
+    }
+}
+
+fn validate_new_links(project: &schema::Project, floor_id: &str, id: &str) -> Result<(), String> {
+    let item = project
+        .floors
+        .iter()
+        .find(|floor| floor.id == floor_id)
+        .and_then(|floor| items(floor).iter().find(|item| item.id == id))
+        .ok_or("Nová trasa chybí.")?;
+    let network = links::resolve(project);
+    for (end, reference) in [("start", &item.start_link), ("end", &item.end_link)] {
+        if let Field::Value(reference) = reference {
+            let valid = network.links.iter().any(|link| {
+                link.source_id == id
+                    && link.source_floor_id == floor_id
+                    && link.source_end == end
+                    && link.target_id == reference.id
+                    && link.target_end == reference.end
+                    && link.status == links::LinkStatus::Connected
+            });
+            if !valid {
+                return Err("Nová trasa má neplatnou explicitní vazbu.".into());
+            }
+        }
+    }
+    Ok(())
+}
+
+fn apply_change(floor: &mut schema::Floor, index: usize, change: Change) -> Result<(), String> {
+    let old = items(floor)[index].clone();
+    let mut next = old.clone();
+    if let Some(kind) = change.kind {
+        next.kind = kind;
+    }
+    if let Some(name) = change.name {
+        next.name = name;
+    }
+    if let Some(phase) = change.phase {
+        next.phase = phase;
+    }
+    if let Some(height) = change.mount_height {
+        next.mount_height = height;
+    }
+    if let Some(fence_id) = change.fence_id {
+        next.fence_id = fence_id;
+    }
+    if let Some(heights) = change.point_heights {
+        next.point_heights = heights;
+    }
+    if let Some(size) = change.size {
+        next.size = size;
+    }
+    if (!is_route(&next) && !is_device(&next))
+        || is_route(&old) != is_route(&next)
+        || is_device(&old) != is_device(&next)
+    {
+        return Err("Změna druhu nesmí převést zařízení na trasu ani opačně.".into());
+    }
+    if let Some(position) = change.position {
+        if !is_device(&next) {
+            return Err("Poloha patří jen koncovému zařízení.".into());
+        }
+        let Field::Value(point) = &mut next.p else {
+            return Err("Zařízení nemá polohu.".into());
+        };
+        point.x = position.x;
+        point.y = position.y;
+        if let Field::Value(old_point) = &old.p {
+            if point.x != old_point.x || point.y != old_point.y {
+                for (route_index, moved) in connections::moved_routes(floor, &old, point)? {
+                    items_mut(floor)[route_index] = moved;
+                }
+            }
+        }
+    }
+    if matches!(next.fence_id, Field::Value(_)) && !devices::fence_mountable(&next) {
+        return Err("Tento plynový prvek nelze uchytit na plot.".into());
+    }
+    items_mut(floor)[index] = next;
+    Ok(())
+}
+
+/// Návrh se skládá na klonu a do původního projektu se přepíše jedině po
+/// úspěchu. Editor nad výsledkem ještě provede společnou úplnou v1 validaci.
+pub fn apply(
+    source: &mut schema::Project,
+    floor_id: &str,
+    operation: Operation,
+) -> Result<(), String> {
+    let mut candidate = source.clone();
+    let floor_index = candidate
+        .floors
+        .iter()
+        .position(|floor| floor.id == floor_id)
+        .ok_or("Chybí podlaží.")?;
+    match operation {
+        Operation::Create(item) => {
+            if !is_route(&item) && !is_device(&item) {
+                return Err("Neznámý druh plynu.".into());
+            }
+            if item.id.is_empty()
+                || candidate
+                    .floors
+                    .iter()
+                    .flat_map(items)
+                    .any(|other| other.id == item.id)
+            {
+                return Err("Instalační ID chybí nebo už existuje.".into());
+            }
+            if items(&candidate.floors[floor_index]).len() >= 500 {
+                return Err("Podlaží už má 500 instalačních prvků.".into());
+            }
+            if matches!(item.fence_id, Field::Value(_)) && !devices::fence_mountable(&item) {
+                return Err("Tento plynový prvek nelze uchytit na plot.".into());
+            }
+            if is_route(&item) {
+                let id = item.id.clone();
+                edit::apply(&mut candidate, floor_id, &id, edit::Operation::Create(item))?;
+                validate_new_links(&candidate, floor_id, &id)?;
+            } else {
+                items_mut(&mut candidate.floors[floor_index]).push(item);
+            }
+        }
+        Operation::CreateAtDevice {
+            mut item,
+            end,
+            device_id,
+        } => {
+            if !is_route(&item) {
+                return Err("Očekává se plynová trasa.".into());
+            }
+            let point = device_position(&candidate.floors[floor_index], &item, &device_id)?;
+            let index = endpoint_index(&item, &end)?;
+            let Field::Value(points) = &item.points else {
+                unreachable!()
+            };
+            let mut next_points = points.clone();
+            next_points[index].x = point.x;
+            next_points[index].y = point.y;
+            item.points = Field::Value(next_points);
+            return apply(source, floor_id, Operation::Create(item));
+        }
+        Operation::Edit { id, change } => {
+            let index = items(&candidate.floors[floor_index])
+                .iter()
+                .position(|item| item.id == id && (is_route(item) || is_device(item)))
+                .ok_or("Plynový prvek neexistuje.")?;
+            apply_change(&mut candidate.floors[floor_index], index, change)?;
+        }
+        Operation::RouteGeometry { id, operation } => {
+            let route = items(&candidate.floors[floor_index])
+                .iter()
+                .find(|item| item.id == id)
+                .ok_or("Trasa neexistuje.")?;
+            if !is_route(route) || matches!(operation, edit::Operation::Create(_)) {
+                return Err("Očekává se změna existující plynové trasy.".into());
+            }
+            edit::apply(&mut candidate, floor_id, &id, operation)?;
+        }
+        Operation::Connect {
+            id,
+            end,
+            target_id,
+            target_end,
+        } => {
+            candidate =
+                propose_route_link(&candidate, floor_id, &id, &end, &target_id, &target_end)
+                    .map_err(str::to_owned)?;
+        }
+        Operation::Disconnect { id, end } => {
+            let item = items_mut(&mut candidate.floors[floor_index])
+                .iter_mut()
+                .find(|item| item.id == id && is_route(item))
+                .ok_or("Trasa neexistuje.")?;
+            match end.as_str() {
+                "start" => item.start_link = Field::Null,
+                "end" => item.end_link = Field::Null,
+                _ => return Err("Neplatná koncovka trasy.".into()),
+            }
+        }
+        Operation::FinishAtDevice { id, end, device_id } => {
+            let route = items(&candidate.floors[floor_index])
+                .iter()
+                .find(|item| item.id == id)
+                .ok_or("Trasa neexistuje.")?;
+            if !is_route(route) {
+                return Err("Očekává se plynová trasa.".into());
+            }
+            let point = device_position(&candidate.floors[floor_index], route, &device_id)?;
+            let index = endpoint_index(route, &end)?;
+            edit::apply(
+                &mut candidate,
+                floor_id,
+                &id,
+                edit::Operation::MoveEndpoint {
+                    index,
+                    target: point,
+                },
+            )?;
+        }
+        Operation::Remove { id } => {
+            let items = items_mut(&mut candidate.floors[floor_index]);
+            let index = items
+                .iter()
+                .position(|item| item.id == id && (is_route(item) || is_device(item)))
+                .ok_or("Plynový prvek neexistuje.")?;
+            items.remove(index);
+            for floor in &mut candidate.floors {
+                let Field::Value(items) = &mut floor.installations else {
+                    continue;
+                };
+                for item in items {
+                    if matches!(&item.start_link, Field::Value(link) if link.id == id) {
+                        item.start_link = Field::Null;
+                    }
+                    if matches!(&item.end_link, Field::Value(link) if link.id == id) {
+                        item.end_link = Field::Null;
+                    }
+                }
+            }
+        }
+    }
+    *source = candidate;
+    Ok(())
+}
