@@ -2,7 +2,7 @@
 
 Původní příprava vyšla z revize `6ec855b5021ad5fc434d3718dfe367244ddbb925`. T36a má uložený build commit `3baf5d809ebd9b6c55baea43512c7f3e7651dc55` a WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b` podle [protokolu](../protokoly/T36a.md). T36b má technicky doložený clean build a uložený balíček popsaný níže; UI a funkční ověření neproběhlo.
 
-## T36b · jediné čisté sestavení
+## T36b · původní čisté sestavení (archiv)
 
 Zdrojový commit `7b324a6633cefbefc68b1380f96a6ad1adc3718d` byl před sestavením potvrzen na vzdálené větvi a v nové čisté cloudové kopii. Je to existující samostatná revize zdrojů a dokumentace; nevznikl prázdný označovací commit. Podle připraveného postupu byl v této kopii odstraněn pouze `dist/rust/` a jednou spuštěn `./tools/build-rust.sh`.
 
@@ -18,20 +18,51 @@ Zdrojový commit `7b324a6633cefbefc68b1380f96a6ad1adc3718d` byl před sestavení
 
 Po buildu se proti zdrojovému commitu změnil jen `dist/rust/wasm/browser_bg.wasm` (3 471 813 → 3 471 941 B); tento soubor byl uložen samostatným commitem výstupu. Odlišný otisk WASM oproti T36a není důkazem funkční změny ani její absence.
 
-## Neměnný balíček a obnova
+## Původní neměnný balíček a obnova
 
-Balíčkem je přesný Git obsah `dist/rust/` v build commitu `70721fa1fd571046e90c3c914034fdc1400da8dd`. [Úplný deterministicky řazený soupis SHA-256](t36b-files.sha256) obsahuje **271 souborů**, včetně **198 souborů `vendor/pdf/`** (modul, worker, mapy znaků, fonty a WASM PDF.js). SHA-256 soupisu je `9715c00226e33b645ad7e53a07abc796ef400355677147364b8a897950a34ba2`. Git strom `dist/rust` v pozdějším dokumentačním commitu `63604d62ca17e151311606d28c19bfad2feb6dff` je shodný se stromem build commitu: `3ff653b51efdf6662770f17dc885f96050eb1b3d`.
+Balíčkem byl přesný Git obsah `dist/rust/` v build commitu `70721fa1fd571046e90c3c914034fdc1400da8dd`. Jeho původní soupis 271 souborů včetně 198 souborů `vendor/pdf/` lze načíst z dokumentačního commitu `63604d62ca17e151311606d28c19bfad2feb6dff` příkazem `git show 63604d62:docs/rust/reference/t36b-files.sha256`; SHA-256 tohoto starého soupisu je `9715c00226e33b645ad7e53a07abc796ef400355677147364b8a897950a34ba2`. Současná cesta `t36b-files.sha256` již obsahuje nový soupis. Git strom původního `dist/rust` má SHA `3ff653b51efdf6662770f17dc885f96050eb1b3d`.
 
 Kanoničnost archivu určuje příkaz s **commit SHA**, formátem tar a cestou `dist/rust`; archiv není duplikován v Gitu. Výsledný proud má 8 929 280 B a SHA-256 **`ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6`**. Z kořene čisté Git kopie jej obnovíš přesně takto:
 
 ```sh
 git archive --format=tar 70721fa1fd571046e90c3c914034fdc1400da8dd dist/rust | tar -xf -
-sha256sum --status -c docs/rust/reference/t36b-files.sha256
+git show 63604d62:docs/rust/reference/t36b-files.sha256 | sha256sum --status -c /dev/stdin
 ```
 
-Pro ověření tar otisku bez uložení velké kopie: `git archive --format=tar 70721fa1fd571046e90c3c914034fdc1400da8dd dist/rust | sha256sum`. Soupis je dostupný z následujícího dokumentačního commitu, ne ze staršího build commitu. Při extrakci do samostatného prázdného adresáře zadej `tar -xf - -C CIL`; pak ověř soupis z kořene `CIL`.
+Pro ověření tar otisku bez uložení velké kopie: `git archive --format=tar 70721fa1fd571046e90c3c914034fdc1400da8dd dist/rust | sha256sum`. Starý soupis načti z commitu `63604d62`. Při extrakci do samostatného prázdného adresáře zadej `tar -xf - -C CIL`; pak ověř soupis z kořene `CIL`.
 
 Technická obnova byla skutečně provedena: nový vzdálený Git klon se čistě přepnul na `70721fa1fd571046e90c3c914034fdc1400da8dd`; tar otisk byl znovu `ed0af507…d6` a `sha256sum --status -c` uspěl pro všech 271 souborů. Samostatné rozbalení archivu dalo rovněž 271 shodných souborů. Jde o dostupnost a bajtovou shodu artefaktu, nikoli o spuštění `/rust/`, funkční shodu, tisk či review.
+
+## Nový kandidát po opravě K5
+
+Zdrojový commit je `abad577975e1763362c940b198976d76fe83df44`; samostatný commit balíčku je `e28b8c8d44d1db11c1276a8a62c02a04918a2895`. Porovnání původního build commitu `70721fa1fd571046e90c3c914034fdc1400da8dd` se zdrojem ukazuje v aplikaci pouze změny `crates/browser/src/storage/indexed_db/variants.js` a `web/ui/projects/projects.js`. `Cargo.lock`, Rust, `tools/build-rust.sh`, PDF.js i ostatní kopírované vstupy se nezměnily. V této cloudové relaci nejsou příkazy `rustc`, `cargo` a `wasm-bindgen` dostupné. Binární Rust součásti se proto znovu nepřekládaly: čistý adresář balíčku vznikl reprodukovatelně z přesného verzovaného starého výstupu a dvou opravených JS zdrojů. Tento postup je platný jen pro uvedený rozdíl vstupů; při změně Rustu nebo build skriptu je nutné běžné čisté release sestavení.
+
+```sh
+git checkout --detach abad577975e1763362c940b198976d76fe83df44
+test -z "$(git status --porcelain)"
+git diff --name-only 70721fa1fd571046e90c3c914034fdc1400da8dd HEAD -- crates web tools Cargo.toml Cargo.lock rust-toolchain.toml dist
+# Výstup musí obsahovat jen uvedené dva JS zdroje.
+rm -rf -- dist/rust
+git archive --format=tar 70721fa1fd571046e90c3c914034fdc1400da8dd dist/rust | tar -xf -
+cp -- crates/browser/src/storage/indexed_db/variants.js dist/rust/storage/variants.js
+cp -- web/ui/projects/projects.js dist/rust/ui/projects/projects.js
+git diff --name-only -- dist/rust
+# Výstup musí obsahovat jen tyto dva soubory v dist/rust.
+```
+
+Před regenerací byl strom `dist/rust` shodný se starým build commitem (`3ff653b51efdf6662770f17dc885f96050eb1b3d`). Po regeneraci se změnily přesně dva uvedené JS soubory; ostatních 269 souborů včetně WASM a 198 PDF.js souborů zůstalo bajtově shodných. Rust 1.85.1 a wasm-bindgen-cli 0.2.100 jsou verze doložené u původního binárního buildu, nikoli nově spuštěné nástroje. Nový strom `dist/rust` má Git SHA `2300cd1880aa2eed55091a14bf8afa3d70a59fba`; WASM SHA-256 zůstává `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034`.
+
+[Úplný nový soupis SHA-256](t36b-files.sha256) má 271 řádků a vlastní SHA-256 `119ca295bbbc2cd853a6acc0bc167f057afb30ce8c7b2635913fa20271b55992`. Kanonický `git archive --format=tar e28b8c8d44d1db11c1276a8a62c02a04918a2895 dist/rust` má **8 929 280 B** a SHA-256 **`fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b`**. Archiv lze z commitu znovu vytvořit, není duplikován v Gitu. V nové vzdálené čisté kopii na build commitu se shodoval Git strom, tar SHA i všech 271 souborů podle soupisu. Samostatně rozbalený archiv v prázdném adresáři měl opět všech 271 shodných souborů.
+
+```sh
+git archive --format=tar e28b8c8d44d1db11c1276a8a62c02a04918a2895 dist/rust | sha256sum
+sha256sum --status -c docs/rust/reference/t36b-files.sha256
+mkdir -p ROZBALENO
+git archive --format=tar e28b8c8d44d1db11c1276a8a62c02a04918a2895 dist/rust | tar -xf - -C ROZBALENO
+(cd ROZBALENO && sha256sum --status -c ../docs/rust/reference/t36b-files.sha256)
+```
+
+V čisté kopii použij soupis z následujícího dokumentačního commitu; build commit jej ještě neobsahuje. Spuštění `/rust/` a návrat na původní JS `/` jsou popsány níže. Jejich skutečné chování, K1–K13 a nezávislá review jsou na novém kandidátu **UNVERIFIED**.
 
 ## Inventura čtrnácti původních skriptů
 
@@ -118,4 +149,4 @@ Pro místní spuštění v kořeni této kopie použij `python3 -m http.server 8
 - Čistý build na zdrojovém commitu `7b324a6`, verze nástrojů, úplný soupis, PDF.js součásti, tar SHA-256 a shoda po technické obnově z nové kopie jsou doloženy výše. Chování po otevření v prohlížeči: **UNVERIFIED**.
 - Úplnost převodu všech 14 skriptů na úrovni jednotlivých funkcí, funkční spuštění `/rust/`, návrat k původnímu JS, obousměrný přenos v1 a nezměněnost jeho dat: **UNVERIFIED**.
 - K2, K11, K12 včetně řezu po úpravě, tisku a náhradního 3D, i nezávislé T36b-Q: **UNVERIFIED** podle `final_only`.
-- T36b-A je technicky implementována; kandidát je zmrazen na build commitu `70721fa`. T36b jako celek není přijat a nasazení nezačalo.
+- T36b-A je technicky implementována; nový kandidát je zmrazen na build commitu `e28b8c8`. Původní `70721fa` zůstává historickým kandidátem s K5 FAIL. T36b jako celek není přijat a nasazení nezačalo.

@@ -5,31 +5,31 @@ planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
-phase: implementation
-next_block: T36b
-card: docs/rust/bloky/T36b.yaml
+phase: final_verification
+next_block: T37
+card: docs/rust/bloky/T37.yaml
 next_step: prepare
-next_task: T36b-A
-next_action: Po zdrojové opravě K5 na abad577975e1763362c940b198976d76fe83df44 připravit nový neměnný kandidát T36b-A podle karty. Starý kandidát a T37-A/B důkazy jsou archivovány v protokolu T37; nová K1-K13 jsou UNVERIFIED. Tento běh nespouští T36b build, formální K testy ani review.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a]
+next_task: T37-A
+next_action: Na novém neměnném kandidátu e28b8c8d44d1db11c1276a8a62c02a04918a2895 zahájit nezávislé závěrečné T37-A; staré T37-A/B důkazy a K5 FAIL platí jen pro archivovaný kandidát. K1-K13 a všechna odložená review jsou na novém kandidátu UNVERIFIED.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a, T36b]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T36b
     task: T36b-Q
     status: open
-    checkpoint_sha: 70721fa1fd571046e90c3c914034fdc1400da8dd
+    checkpoint_sha: e28b8c8d44d1db11c1276a8a62c02a04918a2895
     protocol: docs/rust/protokoly/T36b.md
     record: "docs/rust/ODLOZENE-KONTROLY.md#t36b-final"
     implemented_tasks: [T36b-A]
     accepted_tasks: []
-    code_sha: 7b324a6633cefbefc68b1380f96a6ad1adc3718d
-    build_sha: 70721fa1fd571046e90c3c914034fdc1400da8dd
+    code_sha: abad577975e1763362c940b198976d76fe83df44
+    build_sha: e28b8c8d44d1db11c1276a8a62c02a04918a2895
     wasm_sha256: 22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034
-    package_sha256: ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6
+    package_sha256: fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b
     checks: {K2: UNVERIFIED, K11: UNVERIFIED, K12: UNVERIFIED}
     independent_review: {id: T36b-Q, status: UNVERIFIED}
-    evidence: Clean build, úplný soupis 271 souborů včetně PDF.js, deterministický tar otisk a shoda po nové čisté Git kopii jsou technicky doloženy; UI ani akceptační scénáře neproběhly.
+    evidence: Čistá regenerace balíčku z nezměněného Rust/WASM a opravených dvou JS zdrojů, úplný soupis 271 souborů včetně PDF.js, deterministický tar otisk a shoda po nové čisté Git kopii jsou technicky doloženy; UI ani akceptační scénáře neproběhly. Starý kandidát a K5 FAIL zůstávají v T37.
     remaining:
       T36b-CARD-ACCEPT: Nezávislý kontrolor ověří řez, tisk a náhradní 3D na stejném kandidátu; bez výsledku T36b nepřijmout.
       T36b-Q: Fresh read-only K2/K11/K12, řez po úpravě, společný popis, náhradní vykreslení a tisk 6 m při 1:50 jako 120 mm na papíře.
@@ -726,15 +726,12 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  base_sha: abad577975e1763362c940b198976d76fe83df44
-  scope: Nové zmrazení T36b po izolaci poškozeného záznamu K5; zdrojová oprava je uložená, build čeká.
-  protocol: docs/rust/protokoly/T37.md
+work_in_progress: null
 candidate:
   source_block: T36b
-  code_sha: null
-  artifact: null
-  sha256: null
+  code_sha: abad577975e1763362c940b198976d76fe83df44
+  artifact: "git:e28b8c8d44d1db11c1276a8a62c02a04918a2895:dist/rust; git archive --format=tar"
+  sha256: fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b
   passed: []
   failed: []
   unverified: [K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13]
