@@ -4,7 +4,7 @@
 
 ## Stav přepisu a dopad na návrh
 
-Rozbor zdrojového kódu větve `feauture/HouseArchitekt-Rust` na revizi [7410ab9](https://github.com/jakubkacetl/HouseArchitekt/blob/7410ab9140f68fcea117025892480d0c62ab3445/docs/rust/stav.yaml). Větev AI vychází z main na revizi 7d51580. Odkazy níže vedou přímo na kontrolovanou verzi Rustu. Tento dokument nepřenáší její kód do větve AI.
+Rozbor zdrojového kódu větve `feauture/HouseArchitekt-Rust` na revizi [7410ab9](https://github.com/jakubkacetl/HouseArchitekt/blob/7410ab9140f68fcea117025892480d0c62ab3445/docs/rust/stav.yaml). Větev AI vznikla z main na revizi 7d51580 a převzala tuto verzi Rustu [sloučením #9](https://github.com/jakubkacetl/HouseArchitekt/pull/9). Odkazy vedou na převzatou revizi.
 
 Podle evidence vývoje jsou bloky do T36b implementované. Závěrečné ověření T37-A je blokované. Chybí průkazný export a opětovný import JSON v nativním dialogu pro K1/K4/K5b a ověření drženého gesta K3. Celá sada K1–K13 má stav UNVERIFIED. Stav implementace vychází ze čtení kódu, funkčnost za běhu zatím není potvrzena.
 
@@ -19,7 +19,7 @@ Podle evidence vývoje jsou bloky do T36b implementované. Závěrečné ověře
 
 ## Pořadí vývoje
 
-**Souběžně s T37** připravit kroky 1–2 nad ukázkovými daty ve větvi AI. Zachovat neměnný kandidát T37. Pro kroky 3–6 začlenit do integrační větve konkrétní revizi Rustu a znovu porovnat podpisy metod. Před vydáním ověřit regresní scénáře na výsledné kombinaci. Samostatnou implementaci editací nad původními skripty z main vynechat.
+**Souběžně s T37** připravit kroky 1–2 nad ukázkovými daty ve větvi AI. Zachovat neměnný kandidát T37. Kroky 3–6 napojit přímo na Rust/WASM ve větvi AI. Při přebírání dalších oprav z větve Rust znovu porovnat podpisy metod. Před vydáním ověřit regresní scénáře na výsledné kombinaci. Samostatnou implementaci editací nad původními skripty z main vynechat.
 
 | Krok | Dodávka | Podmínka dokončení |
 | --- | --- | --- |
