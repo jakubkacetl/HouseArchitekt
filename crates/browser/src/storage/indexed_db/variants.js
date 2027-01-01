@@ -31,7 +31,9 @@ function pack(json, id) {
 }
 
 function hydrate(record, attachments) {
-  if (!record || !record.json.includes(marker)) return record;
+  if (!record) return record;
+  if (typeof record.json !== "string") throw new Error("Záznam neobsahuje JSON projektu.");
+  if (!record.json.includes(marker)) return record;
   const project = JSON.parse(record.json);
   const images = new Map(attachments.map(item => [item.id, item.data]));
   function image(value) {
@@ -95,8 +97,15 @@ export async function openVariantStorage() {
         const active = tx.objectStore(settingsStore).get(activeKey);
         const attachments = tx.objectStore(assetsStore).getAll();
         attachments.onsuccess = () => {
-          try { result({ variants: variants.result.map(item => hydrate(item, attachments.result)), activeId: active.result ?? null }); }
-          catch (error) { result(error); }
+          const damaged = [];
+          const records = variants.result.map(item => {
+            try { return hydrate(item, attachments.result); }
+            catch (error) {
+              damaged.push({ id: item.id, reason: error.message ?? String(error) });
+              return item;
+            }
+          });
+          result({ variants: records, activeId: active.result ?? null, damaged });
         };
       });
     },

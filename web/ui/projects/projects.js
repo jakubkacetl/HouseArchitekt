@@ -431,6 +431,10 @@ export async function startProjects(root, VariantProject, openStorage, WallGestu
         status.textContent = `Poslední variantu nelze otevřít. ${error.message ?? error}`;
       }
     }
+    if (initial.damaged?.length) {
+      const ids = initial.damaged.map(({ id }) => String(id)).join(", ");
+      status.textContent += `${status.textContent ? " " : ""}Poškozené varianty (${ids}) zůstaly v databázi. Ostatní varianty lze otevřít. Pro obnovu použijte lokální zálohu nebo import JSON.`;
+    }
   } catch (error) {
     status.textContent = `Databázi zkušebních variant nelze otevřít. ${error.message ?? error}`;
   }
