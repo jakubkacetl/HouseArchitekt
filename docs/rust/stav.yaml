@@ -5,13 +5,13 @@ planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
-phase: final_verification
-next_block: T37
-card: docs/rust/bloky/T37.yaml
+phase: implementation
+next_block: T36b
+card: docs/rust/bloky/T36b.yaml
 next_step: prepare
-next_task: T37-A
-next_action: T36b-A je technicky implementováno a kandidát z build commitu 70721fa1fd571046e90c3c914034fdc1400da8dd je zmrazen. T37 teprve připravit podle karty; na stejném artefaktu později doložit všechny odložené scénáře, K1-K13 a nezávislá review včetně T36b-Q. V tomto běhu nespouštět T37, browser ani review; T36b není přijato.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a, T36b]
+next_task: T36b-A
+next_action: Po zdrojové opravě K5 na abad577975e1763362c940b198976d76fe83df44 připravit nový neměnný kandidát T36b-A podle karty. Starý kandidát a T37-A/B důkazy jsou archivovány v protokolu T37; nová K1-K13 jsou UNVERIFIED. Tento běh nespouští T36b build, formální K testy ani review.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
@@ -726,12 +726,15 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress: null
+work_in_progress:
+  base_sha: abad577975e1763362c940b198976d76fe83df44
+  scope: Nové zmrazení T36b po izolaci poškozeného záznamu K5; zdrojová oprava je uložená, build čeká.
+  protocol: docs/rust/protokoly/T37.md
 candidate:
   source_block: T36b
-  code_sha: 7b324a6633cefbefc68b1380f96a6ad1adc3718d
-  artifact: "git:70721fa1fd571046e90c3c914034fdc1400da8dd:dist/rust; git archive --format=tar"
-  sha256: ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6
+  code_sha: null
+  artifact: null
+  sha256: null
   passed: []
   failed: []
   unverified: [K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13]
