@@ -2,7 +2,7 @@
 
 ## Přehled dokončení na kandidátu T36b
 
-Tento přehled sleduje celý rozsah závěrečné přejímky. `UNVERIFIED` znamená, že pro celé kritérium chybí důkaz, i když některé jeho části prošly. Podrobné požadavky jsou v [KONTROLY.md](KONTROLY.md), odložené scénáře níže a aktuální pořadí v [stav.yaml](stav.yaml). Původní kandidát `e28b8c8d44d1db11c1276a8a62c02a04918a2895` má strom `2300cd1880aa2eed55091a14bf8afa3d70a59fba`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` a otisk archivu `fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b`. Soupis všech 271 souborů prošel `sha256sum -c`. [Soupis](reference/t36b-files.sha256) patří tomuto archivnímu balíčku. Po zdrojové opravě K12 zatím není zmrazen nový kandidát; jeho K1–K13 jsou UNVERIFIED. Skutečný K12 FAIL původního kandidáta zůstává níže a v [T36b](protokoly/T36b.md).
+Tento přehled sleduje celý rozsah závěrečné přejímky. `UNVERIFIED` znamená, že pro celé kritérium chybí důkaz, i když některé jeho části prošly. Podrobné požadavky jsou v [KONTROLY.md](KONTROLY.md), odložené scénáře níže a aktuální pořadí v [stav.yaml](stav.yaml). Původní kandidát `e28b8c8d44d1db11c1276a8a62c02a04918a2895` má strom `2300cd1880aa2eed55091a14bf8afa3d70a59fba`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` a otisk archivu `fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b`. Soupis všech 271 souborů prošel `sha256sum -c`. Archivní soupis je v commitu `14d27ae717c6adecd971ec0b2014b763db1d46e9`; současný [soupis](reference/t36b-files.sha256) patří novému kandidátu. Po opravě K12 je technicky zmrazen zdroj `7d0165dc10afe3b2b5d66d856b54c7f57db407dd`, build `ca8522fa975387ad79ac2f3c1605176d2715546a`, soupis z commitu `816637a9ef002b8a9556341739e1da91f8eb6023`, strom `21a4cc6e61d336d3233507b7b12b9dc9d1f9440c`, WASM SHA-256 `ddd8aab58fa68f9674d25aa40d67b3348998a543f97e986909bc4ef5ca3be75d` a tar SHA-256 `f16f6783d4afedd63630e0cfa70ebce5f772dfba0fae54ca0bbdb3577e3f83b6`. Nové K1–K13 a odložené scénáře jsou UNVERIFIED. Skutečný K12 FAIL původního kandidáta zůstává níže a v [T36b](protokoly/T36b.md).
 
 | Kritérium | Stav celku | Doložená část | Co zbývá |
 | --- | --- | --- | --- |
@@ -22,11 +22,11 @@ Tento přehled sleduje celý rozsah závěrečné přejímky. `UNVERIFIED` zname
 
 | Podmínka ukončení | Stav | Doklad nebo překážka |
 | --- | --- | --- |
-| Neměnný balíček T36b | Původní archivován; nový čeká | Otisky původního balíčku výše a [T36b](protokoly/T36b.md). |
+| Neměnný balíček T36b | Nový technicky zmrazen | Zdroj, build, soupis a tar výše; [T36b](protokoly/T36b.md). |
 | T36b-Q a ostatní nezávislé kontroly | UNVERIFIED | Otevřené položky tohoto registru a `deferred_blocks` ve stavu. |
 | T37–T40 | UNVERIFIED | T37 je blokovaný souborovým přenosem a gestem. T38–T40 čekají na předchůdce. |
-| K1–K13 na jediném kandidátu | Nový kandidát dosud neexistuje | Původní K12 FAIL zachován; na novém jsou K1–K13 UNVERIFIED. |
-| Přijetí všech bloků | UNVERIFIED | Po návratu k T36b je ve stavu implementováno 42/47 a přijato 16/47 bloků. |
+| K1–K13 na jediném kandidátu | UNVERIFIED | Nový build `ca8522f` je zmrazen; původní K12 FAIL zachován. |
+| Přijetí všech bloků | UNVERIFIED | Po návratu k T36b je ve stavu implementováno 43/47 a přijato 16/47 bloků. |
 | `COMPLETE` a vydání | NEPROVEDENO | Chybí povinné doklady. Nasazení nebylo zahájeno. |
 
 Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připoj odkaz z protokolu a u odkladu také z `deferred_blocks` ve [stavu](stav.yaml). Evidence sama nedává výjimku. Odložení povinného kritéria vyžaduje výslovný souhlas. Uzavřené záznamy ponech s datem a odkazem na důkaz. Před závěrečným přijetím projdi všechny záznamy podle [návodu](START.md).
@@ -36,6 +36,8 @@ Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připo
 Jakub výslovně schválil odložení všech zbývajících kontrol až po dokončení celého přepisu. Od této chvíle eviduj nejen technické překážky, ale každé odložené povinné kritérium a nezávislou úlohu podle karet. Pro každou kartu uveď implementační SHA, protokol, ID, přesná zbývající očekávání a závěrečné přiřazení. Nezapisuj PASS bez důkazu. Dřívější omezené výjimky jsou rozšířeny tímto souhlasem; T12, T13b a T15 zůstávají otevřené a do závěrečné fáze se jejich kontroly už nespouštějí. T16 až T27b jsou implementované, ale nepřijaté. K1–K13, předepsaná nezávislá review a všechny zde evidované scénáře musí být doloženy před T40/COMPLETE bez nasazení.
 
 ## T36b-final
+
+**Obnovené technické zmrazení po opravě K12:** Zdrojový commit `7d0165dc10afe3b2b5d66d856b54c7f57db407dd`; jediné čisté sestavení `./tools/build-rust.sh` s Rust/Cargo 1.85.1, cílem `wasm32-unknown-unknown` a wasm-bindgen-cli 0.2.100 dalo build commit `ca8522fa975387ad79ac2f3c1605176d2715546a`. Strom `dist/rust` je `21a4cc6e61d336d3233507b7b12b9dc9d1f9440c`, WASM SHA-256 `ddd8aab58fa68f9674d25aa40d67b3348998a543f97e986909bc4ef5ca3be75d`. [Úplný soupis 271 souborů](reference/t36b-files.sha256) v samostatném commitu `816637a9ef002b8a9556341739e1da91f8eb6023` má SHA-256 `57e31436740c0ee867e4786fb47f714235747c75eb3241fc90470ba427d52012`; 198 položek je PDF.js. Kanonický tar 8 929 280 B má SHA-256 `f16f6783d4afedd63630e0cfa70ebce5f772dfba0fae54ca0bbdb3577e3f83b6`. Archiv i soubory byly ověřeny v nové čisté kopii a po rozbalení podle [protokolu](protokoly/T36b.md). T36b-A je technicky implementováno; T36b-Q, K1–K13 a všechny odložené scénáře na novém kandidátu **UNVERIFIED**. T36b není přijato. Starý K12 FAIL na `e28b8c8` zůstává archivován níže; nejde o funkční PASS opravy.
 
 **Archiv T37 starého kandidáta:** [protokol T37](protokoly/T37.md) zachycuje build `70721fa1fd571046e90c3c914034fdc1400da8dd`, zdroj `7b324a6633cefbefc68b1380f96a6ad1adc3718d`, WASM `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` a dist tar `ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6`. T37-A má dílčí Rust K2/K3 PASS, K1 a původní UI UNVERIFIED. T37-B má K4 UNVERIFIED a **K5 FAIL**: jediný záznam bez `json` zablokoval i zdravé varianty (`hydrate`, řádek 34). T12-K5a dílčí PASS, T12-K5b UNVERIFIED. Archivní důkazy jsou Library `libfile_89868b5c1f00819180d173be28869db2` a `libfile_9fc712d5268881919b6bd5c8f2211b1a`; otisky a reprodukce jsou v protokolu. Po opravě je nutné nové zmrazení T36b a nové nezávislé ověření K1–K13.
 

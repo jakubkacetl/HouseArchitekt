@@ -5,31 +5,32 @@ planning_base: 7d51580902f8415e259e5449b5a6b9addac84a23
 instructions: docs/rust/START.md
 status: READY
 verification_mode: final_only
-phase: implementation
-next_block: T36b
-card: docs/rust/bloky/T36b.yaml
+phase: final_verification
+next_block: T37
+card: docs/rust/bloky/T37.yaml
 next_step: prepare
-next_task: T36b-A
-next_action: Po zdrojové opravě K12 na 7d0165dc10afe3b2b5d66d856b54c7f57db407dd znovu sestavit a zmrazit T36b-A. Původní kandidát e28b8c8d44d1db11c1276a8a62c02a04918a2895 a jeho skutečný K12 FAIL zůstávají archivovány v T36b protokolu a registru. Na novém kandidátu opakovat dotčené kontroly; T37 navíc čeká na skutečný souborový přenos, oddělené profily a držené gesto.
-implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a]
+next_task: T37-A
+next_action: T36b-A je technicky obnoveno a kandidát ca8522fa975387ad79ac2f3c1605176d2715546a zmrazen. Připravit T37; na stejném balíčku doložit K1–K13, odložené scénáře a nezávislé T36b-Q. K12 opravy je UNVERIFIED, starý FAIL e28b8c8 zůstává archivován. T37 čeká na skutečný souborový přenos, oddělené profily a držené gesto.
+implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a, T36b]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
 deferred_blocks:
   - block: T36b
     task: T36b-Q
     status: open
-    checkpoint_sha: e28b8c8d44d1db11c1276a8a62c02a04918a2895
+    checkpoint_sha: ca8522fa975387ad79ac2f3c1605176d2715546a
     protocol: docs/rust/protokoly/T36b.md
     record: "docs/rust/ODLOZENE-KONTROLY.md#t36b-final"
     implemented_tasks: [T36b-A]
     accepted_tasks: []
-    code_sha: abad577975e1763362c940b198976d76fe83df44
-    build_sha: e28b8c8d44d1db11c1276a8a62c02a04918a2895
-    wasm_sha256: 22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034
-    package_sha256: fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b
+    code_sha: 7d0165dc10afe3b2b5d66d856b54c7f57db407dd
+    build_sha: ca8522fa975387ad79ac2f3c1605176d2715546a
+    manifest_sha: 816637a9ef002b8a9556341739e1da91f8eb6023
+    wasm_sha256: ddd8aab58fa68f9674d25aa40d67b3348998a543f97e986909bc4ef5ca3be75d
+    package_sha256: f16f6783d4afedd63630e0cfa70ebce5f772dfba0fae54ca0bbdb3577e3f83b6
     checks: {K2: UNVERIFIED, K11: UNVERIFIED, K12: UNVERIFIED}
     independent_review: {id: T36b-Q, status: UNVERIFIED}
-    evidence: Archivní kandidát e28b8c8 byl technicky zmrazen a nezávislá dílčí zkouška T36b-Q na něm zjistila skutečný K12 FAIL při dělení A2 na A4. Zdrojová příčina a oprava jsou v protokolu T36b; starý K5 FAIL zůstává v T37. Nový kandidát dosud neexistuje.
+    evidence: Nový kandidát ca8522f má jedno čisté Rust/WASM sestavení, soupis všech 271 souborů v commitu 816637a a ověřený tar i strom. K1–K13 a odložené scénáře jsou na něm UNVERIFIED. Archivní e28b8c8 má skutečný K12 FAIL při dělení A2 na A4; starý K5 FAIL zůstává v T37.
     remaining:
       T36b-CARD-ACCEPT: Nezávislý kontrolor ověří řez, tisk a náhradní 3D na stejném kandidátu; bez výsledku T36b nepřijmout.
       T36b-Q: Fresh read-only K2/K11/K12, řez po úpravě, společný popis, náhradní vykreslení a tisk 6 m při 1:50 jako 120 mm na papíře.
@@ -37,7 +38,7 @@ deferred_blocks:
       K11: Úplné 3D, kamera, vrstvy, řez a náhradní vykreslení.
       K12: Úplný PDF podklad, výkresy, měřítko a fyzický tisk.
     exception: Jakub 29. 12. 2026 schválil final_only; 31. 12. 2026 schválil jednorázové dokončení T36b-A s rezervou 5 procent.
-    resume: Po opravě K12 znovu sestavit, archivovat a zmrazit T36b-A; potom na novém kandidátu doložit K2/K11/K12 a T36b-Q.
+    resume: Na zmrazeném kandidátu ca8522f doložit K2/K11/K12 a T36b-Q; teprve poté rozhodnout o přijetí T36b.
     required_before: [T40, COMPLETE, release]
   - block: T36a
     task: T36a-A
@@ -726,15 +727,12 @@ last_accepted:
   code_sha: 0d0bd22d6b26f040ccc072915bbfb7b3cb1f9016
   evidence: docs/rust/protokoly/T14.md
   scope: Dělení ground-w1, přesun dveří a překladů, odmítnutí kolize a jeden krok historie. K2/K3/K6 PASS pouze v rozsahu karty T14.
-work_in_progress:
-  base_sha: 7d0165dc10afe3b2b5d66d856b54c7f57db407dd
-  scope: Nové zmrazení T36b po opravě zdrojové příčiny K12; zdrojová oprava je uložená, build čeká.
-  protocol: docs/rust/protokoly/T36b.md
+work_in_progress: null
 candidate:
   source_block: T36b
-  code_sha: null
-  artifact: null
-  sha256: null
+  code_sha: 7d0165dc10afe3b2b5d66d856b54c7f57db407dd
+  artifact: "git:ca8522fa975387ad79ac2f3c1605176d2715546a:dist/rust; git archive --format=tar"
+  sha256: f16f6783d4afedd63630e0cfa70ebce5f772dfba0fae54ca0bbdb3577e3f83b6
   passed: []
   failed: []
   unverified: [K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13]

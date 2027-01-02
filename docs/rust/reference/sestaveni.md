@@ -64,6 +64,28 @@ git archive --format=tar e28b8c8d44d1db11c1276a8a62c02a04918a2895 dist/rust | ta
 
 V čisté kopii použij soupis z následujícího dokumentačního commitu; build commit jej ještě neobsahuje. Spuštění `/rust/` a návrat na původní JS `/` jsou popsány níže. Jejich skutečné chování, K1–K13 a nezávislá review jsou na novém kandidátu **UNVERIFIED**.
 
+## Obnovený kandidát po zdrojové opravě K12
+
+Zdrojová oprava `7d0165dc10afe3b2b5d66d856b54c7f57db407dd` mění Rustové dělení listu a zobrazení chyby v JS. Základ čistého checkoutu a vzdálený HEAD před sestavením byly `14d27ae717c6adecd971ec0b2014b763db1d46e9`. Před jediným spuštěním `./tools/build-rust.sh` byl odstraněn pouze `dist/rust/`. Oficiální rustup poskytl `rustc 1.85.1 (4eb161250 2025-03-15)`, `cargo 1.85.1`, cíl `wasm32-unknown-unknown`; projektovým příkazem `cargo install --locked wasm-bindgen-cli --version 0.2.100` vznikl `wasm-bindgen 0.2.100`. Čistý release build prošel. Proti základu se ve výstupu změnily pouze `dist/rust/wasm/browser_bg.wasm` a `dist/rust/ui/printing/export/export.js`; ostatní soubory včetně PDF.js zůstaly bajtově shodné. Technická shoda neprokazuje funkčnost opravy K12.
+
+Samostatný build commit je `ca8522fa975387ad79ac2f3c1605176d2715546a`; strom `dist/rust` má Git SHA `21a4cc6e61d336d3233507b7b12b9dc9d1f9440c`. WASM `dist/rust/wasm/browser_bg.wasm` má SHA-256 `ddd8aab58fa68f9674d25aa40d67b3348998a543f97e986909bc4ef5ca3be75d`. [Soupis](t36b-files.sha256) zahrnuje **271 skutečných souborů**, z toho **198 v `vendor/pdf/`**; SHA-256 soupisu je `57e31436740c0ee867e4786fb47f714235747c75eb3241fc90470ba427d52012`. Soupis je uložen v samostatném dokumentačním commitu `816637a9ef002b8a9556341739e1da91f8eb6023`; načti jej z tohoto commitu, nikoli z build commitu.
+
+Kanonický archiv vytvoří `git archive --format=tar ca8522fa975387ad79ac2f3c1605176d2715546a dist/rust`. Má **8 929 280 B**, SHA-256 **`f16f6783d4afedd63630e0cfa70ebce5f772dfba0fae54ca0bbdb3577e3f83b6`** a není duplikován v Gitu. Ověření ze samostatného čistého klonu po dokončení dokumentačního commitu:
+
+```sh
+git checkout --detach ca8522fa975387ad79ac2f3c1605176d2715546a
+test -z "$(git status --porcelain)"
+git rev-parse HEAD:dist/rust
+git archive --format=tar HEAD dist/rust | sha256sum
+git show 816637a9ef002b8a9556341739e1da91f8eb6023:docs/rust/reference/t36b-files.sha256 | sha256sum
+git show 816637a9ef002b8a9556341739e1da91f8eb6023:docs/rust/reference/t36b-files.sha256 | sha256sum --status -c /dev/stdin
+mkdir -p ROZBALENO
+git archive --format=tar HEAD dist/rust | tar -xf - -C ROZBALENO
+(cd ROZBALENO && git -C .. show 816637a9ef002b8a9556341739e1da91f8eb6023:docs/rust/reference/t36b-files.sha256 | sha256sum --status -c /dev/stdin)
+```
+
+Spuštění `/rust/` a návrat na původní `/` jsou popsány v [nástrojovém návodu](../../../tools/README.md). K1–K13 a odložené scénáře na tomto kandidátu zůstávají **UNVERIFIED**; K12 FAIL starého buildu je zachován v protokolu.
+
 ## Inventura čtrnácti původních skriptů
 
 `dist/index.html` načítá následujících 14 klasických skriptů. Tabulka ukazuje existující zdrojové oblasti Rustu, které odpovídají jejich hlavním odpovědnostem; nejde o tvrzení, že všechny větve chování skriptu mají shodu. Podrobnější plán je v [mapě modulů](../MODULY.md).
