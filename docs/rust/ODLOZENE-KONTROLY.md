@@ -2,7 +2,7 @@
 
 ## Přehled dokončení na kandidátu T36b
 
-Tento přehled sleduje celý rozsah závěrečné přejímky. `UNVERIFIED` znamená, že pro celé kritérium chybí důkaz, i když některé jeho části prošly. Podrobné požadavky jsou v [KONTROLY.md](KONTROLY.md), odložené scénáře níže a aktuální pořadí v [stav.yaml](stav.yaml). Kandidát má strom `2300cd1880aa2eed55091a14bf8afa3d70a59fba`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` a otisk archivu `fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b`. Soupis všech 271 souborů v tomto dokumentačním commitu prošel `sha256sum -c`. Historický soupis uložený přímo v commitu `e28b8c8` předchází opravě dvou JS souborů, proto se pro aktuální balíček používá [nový soupis](reference/t36b-files.sha256).
+Tento přehled sleduje celý rozsah závěrečné přejímky. `UNVERIFIED` znamená, že pro celé kritérium chybí důkaz, i když některé jeho části prošly. Podrobné požadavky jsou v [KONTROLY.md](KONTROLY.md), odložené scénáře níže a aktuální pořadí v [stav.yaml](stav.yaml). Původní kandidát `e28b8c8d44d1db11c1276a8a62c02a04918a2895` má strom `2300cd1880aa2eed55091a14bf8afa3d70a59fba`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` a otisk archivu `fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b`. Soupis všech 271 souborů prošel `sha256sum -c`. [Soupis](reference/t36b-files.sha256) patří tomuto archivnímu balíčku. Po zdrojové opravě K12 zatím není zmrazen nový kandidát; jeho K1–K13 jsou UNVERIFIED. Skutečný K12 FAIL původního kandidáta zůstává níže a v [T36b](protokoly/T36b.md).
 
 | Kritérium | Stav celku | Doložená část | Co zbývá |
 | --- | --- | --- | --- |
@@ -17,16 +17,16 @@ Tento přehled sleduje celý rozsah závěrečné přejímky. `UNVERIFIED` zname
 | K9 · profese a napojení | UNVERIFIED | Dílčí starší doklady v registru | Celý [T38-B](bloky/T38.yaml), legenda, výkaz a vazby. |
 | K10 · topení a přílohy | UNVERIFIED | Dílčí starší doklady v registru | Celý [T38-B](bloky/T38.yaml), výchozí čísla, CSV a znovuotevření přílohy. |
 | K11 · 3D a kamera | UNVERIFIED | Náhradní Canvas se zobrazil při dílčím průchodu | Celý [T39-A](bloky/T39.yaml), kamera, vrstvy a shoda WebGL/Canvas. |
-| K12 · řez a tisk | FAIL v dílčí zkoušce, celek nepřijat | Po změně K2 byly v UI vidět hrany 2 210 a 2 230 mm. Zkouška A2 → A4 v [T36b](protokoly/T36b.md) zobrazila chybu `PDF se nepodařilo připravit: undefined`. | Opravit nebo vysvětlit selhání, vytvořit skutečný PDF soubor, dokončit [T39-B](bloky/T39.yaml) a fyzicky změřit 120 mm při tisku 100 %. |
+| K12 · řez a tisk | FAIL v dílčí zkoušce původního kandidáta; nový UNVERIFIED | Po změně K2 byly v UI vidět hrany 2 210 a 2 230 mm. Zkouška A2 → A4 v [T36b](protokoly/T36b.md) zobrazila chybu `PDF se nepodařilo připravit: undefined`. Zdrojová příčina je doložena a oprava uložena v `7d0165dc10afe3b2b5d66d856b54c7f57db407dd`. | Zmrazit nový kandidát, vytvořit skutečný PDF soubor, dokončit [T39-B](bloky/T39.yaml) a fyzicky změřit 120 mm při tisku 100 %. |
 | K13 · výkon a návrat | UNVERIFIED | Výchozí postup v [T01](reference/T01.md) a [T02](protokoly/T02.md) | Párová měření podle [KONTROLY.md](KONTROLY.md), selhání WASM a návrat. |
 
 | Podmínka ukončení | Stav | Doklad nebo překážka |
 | --- | --- | --- |
-| Neměnný balíček T36b | Doložena technická identita | Otisky výše a [T36b](protokoly/T36b.md). |
+| Neměnný balíček T36b | Původní archivován; nový čeká | Otisky původního balíčku výše a [T36b](protokoly/T36b.md). |
 | T36b-Q a ostatní nezávislé kontroly | UNVERIFIED | Otevřené položky tohoto registru a `deferred_blocks` ve stavu. |
 | T37–T40 | UNVERIFIED | T37 je blokovaný souborovým přenosem a gestem. T38–T40 čekají na předchůdce. |
-| K1–K13 na jediném kandidátu | FAIL pro K12, ostatní UNVERIFIED | Žádné celé kritérium není přijato. |
-| Přijetí všech bloků | UNVERIFIED | Ve stavu je implementováno 43/47 a přijato 16/47 bloků. |
+| K1–K13 na jediném kandidátu | Nový kandidát dosud neexistuje | Původní K12 FAIL zachován; na novém jsou K1–K13 UNVERIFIED. |
+| Přijetí všech bloků | UNVERIFIED | Po návratu k T36b je ve stavu implementováno 42/47 a přijato 16/47 bloků. |
 | `COMPLETE` a vydání | NEPROVEDENO | Chybí povinné doklady. Nasazení nebylo zahájeno. |
 
 Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připoj odkaz z protokolu a u odkladu také z `deferred_blocks` ve [stavu](stav.yaml). Evidence sama nedává výjimku. Odložení povinného kritéria vyžaduje výslovný souhlas. Uzavřené záznamy ponech s datem a odkazem na důkaz. Před závěrečným přijetím projdi všechny záznamy podle [návodu](START.md).
@@ -73,7 +73,7 @@ Závěrečnou kontrolu proveď podle T37–T40 a T36b-Q na stejném artefaktu; p
 
 ## T36a-final
 
-**T36a-A zdrojově implementováno; K12 a vlastní scénáře UNVERIFIED.** Zdroj `278c3bf65cfa30cb810d8e685b3aa031070a94c4`, build `3baf5d809ebd9b6c55baea43512c7f3e7651dc55`, WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b`, [protokol T36a](protokoly/T36a.md). Jediný technický release build není akceptace. Na neměnném kandidátu T36b v T39/T40 doložit:
+**T36a-A zdrojově implementováno; K12 a vlastní scénáře na novém kandidátu UNVERIFIED.** Původní zdroj `278c3bf65cfa30cb810d8e685b3aa031070a94c4`, build `3baf5d809ebd9b6c55baea43512c7f3e7651dc55`, WASM SHA-256 `77860ed30104b16c79fc19d3a83641de01409e5bc5326208f305def1a5ba290b`, [protokol T36a](protokoly/T36a.md). Pozorovaný K12 FAIL pozdějšího kandidáta `e28b8c8` a zdrojová oprava `7d0165dc10afe3b2b5d66d856b54c7f57db407dd` jsou v [T36b](protokoly/T36b.md#zdrojová-oprava-pozorovaného-k12-fail--2-1-2027); nový build čeká. Technická kompilace není akceptace. Na novém neměnném kandidátu T36b v T39/T40 doložit:
 
 | ID | Povinný scénář, zatím UNVERIFIED |
 | --- | --- |
