@@ -1,5 +1,34 @@
 # Odložené kontroly a technické překážky
 
+## Přehled dokončení na kandidátu T36b
+
+Tento přehled sleduje celý rozsah závěrečné přejímky. `UNVERIFIED` znamená, že pro celé kritérium chybí důkaz, i když některé jeho části prošly. Podrobné požadavky jsou v [KONTROLY.md](KONTROLY.md), odložené scénáře níže a aktuální pořadí v [stav.yaml](stav.yaml). Kandidát má strom `2300cd1880aa2eed55091a14bf8afa3d70a59fba`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034` a otisk archivu `fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b`. Soupis všech 271 souborů v tomto dokumentačním commitu prošel `sha256sum -c`. Historický soupis uložený přímo v commitu `e28b8c8` předchází opravě dvou JS souborů, proto se pro aktuální balíček používá [nový soupis](reference/t36b-files.sha256).
+
+| Kritérium | Stav celku | Doložená část | Co zbývá |
+| --- | --- | --- | --- |
+| K1 · obousměrný JSON | UNVERIFIED | Import referenčního domu v obou editorech v [T37](protokoly/T37.md) | Skutečné stažení a přenos v obou směrech, kontrola hodnot. |
+| K2 · dveře a historie | UNVERIFIED | Výška 180 mm, šířka dveří 1 100 mm, 2× Zpět a 2× Znovu v [T37](protokoly/T37.md) | Úplný společný popis a řez na stejném kandidátu, nezávislé T36b-Q. |
+| K3 · kolize | UNVERIFIED | Odmítnutí šířek 240 a 310 mm v [T37](protokoly/T37.md) | Držené tažení a jeho zrušení v původním editoru, shoda historie. |
+| K4 · starší a vadná data | UNVERIFIED | Pět vstupů připraveno v [T37](protokoly/T37.md) | Skutečný import všech kopií a ověření výsledků. |
+| K5 · uložení a obnova | UNVERIFIED | Izolace vadného záznamu, pozdní odpověď, konflikt karet a chybové stavy v [T37](protokoly/T37.md) | Skutečný záchranný JSON, opětovné otevření a celý scénář na odděleném profilu. |
+| K6 · zdi, kóty a patra | UNVERIFIED | Dílčí starší doklady v registru | Celý [T38-A](bloky/T38.yaml), včetně drženého pravého tahu a dělení 2 325 mm. |
+| K7 · konstrukce a exteriér | UNVERIFIED | Dílčí starší doklady v registru | Celý [T38-A](bloky/T38.yaml), zejména přesun plotu a vrácení neplatné změny. |
+| K8 · kabel mezi patry | UNVERIFIED | Dílčí starší doklady v registru | Celý [T38-B](bloky/T38.yaml), přesná geometrie, 9 600 mm a historie. |
+| K9 · profese a napojení | UNVERIFIED | Dílčí starší doklady v registru | Celý [T38-B](bloky/T38.yaml), legenda, výkaz a vazby. |
+| K10 · topení a přílohy | UNVERIFIED | Dílčí starší doklady v registru | Celý [T38-B](bloky/T38.yaml), výchozí čísla, CSV a znovuotevření přílohy. |
+| K11 · 3D a kamera | UNVERIFIED | Náhradní Canvas se zobrazil při dílčím průchodu | Celý [T39-A](bloky/T39.yaml), kamera, vrstvy a shoda WebGL/Canvas. |
+| K12 · řez a tisk | FAIL v dílčí zkoušce, celek nepřijat | Po změně K2 byly v UI vidět hrany 2 210 a 2 230 mm. Zkouška A2 → A4 v [T36b](protokoly/T36b.md) zobrazila chybu `PDF se nepodařilo připravit: undefined`. | Opravit nebo vysvětlit selhání, vytvořit skutečný PDF soubor, dokončit [T39-B](bloky/T39.yaml) a fyzicky změřit 120 mm při tisku 100 %. |
+| K13 · výkon a návrat | UNVERIFIED | Výchozí postup v [T01](reference/T01.md) a [T02](protokoly/T02.md) | Párová měření podle [KONTROLY.md](KONTROLY.md), selhání WASM a návrat. |
+
+| Podmínka ukončení | Stav | Doklad nebo překážka |
+| --- | --- | --- |
+| Neměnný balíček T36b | Doložena technická identita | Otisky výše a [T36b](protokoly/T36b.md). |
+| T36b-Q a ostatní nezávislé kontroly | UNVERIFIED | Otevřené položky tohoto registru a `deferred_blocks` ve stavu. |
+| T37–T40 | UNVERIFIED | T37 je blokovaný souborovým přenosem a gestem. T38–T40 čekají na předchůdce. |
+| K1–K13 na jediném kandidátu | FAIL pro K12, ostatní UNVERIFIED | Žádné celé kritérium není přijato. |
+| Přijetí všech bloků | UNVERIFIED | Ve stavu je implementováno 43/47 a přijato 16/47 bloků. |
+| `COMPLETE` a vydání | NEPROVEDENO | Chybí povinné doklady. Nasazení nebylo zahájeno. |
+
 Každou podobnou překážku zapiš pod stabilním ID podle polí níže. Připoj odkaz z protokolu a u odkladu také z `deferred_blocks` ve [stavu](stav.yaml). Evidence sama nedává výjimku. Odložení povinného kritéria vyžaduje výslovný souhlas. Uzavřené záznamy ponech s datem a odkazem na důkaz. Před závěrečným přijetím projdi všechny záznamy podle [návodu](START.md).
 
 ## Režim závěrečného ověření (29. 12. 2026 12:41 CET)
@@ -26,16 +55,18 @@ Jakub výslovně schválil odložení všech zbývajících kontrol až po dokon
 
 **Odlišný preflight B kolem 2. 1. 00:39 CET:** `foreign.json` se stejným SHA-256 `bea60482ffe882e7690c962da6f8efc9e015c882230d033488a1a68d648a5dc2` byl uložen do běžné Downloads, avšak nativní Chromium neposkytlo dostupné okno v CUA ani Sky; soubor nebylo možné vybrat. [Protokol](protokoly/T37.md#po-souhlasu-s-nativním-prohlížečem-v-cloud-vm), turn `01a2d39d-ced6-7478-9a0b-6e3b669e3f96`. K4/K5b **UNVERIFIED**, stav a kandidát beze změny; bez dalších pokusů.
 
+**Další cloudový průchod 2. 1. 2027:** [protokol T37](protokoly/T37.md#další-pokus-o-závěrečné-ověření-2-1-2027) zachycuje nový neúspěšný výběr připraveného souboru K4. Souborový dialog skončil `No file chosen`, takže K1/K4/K5b zůstávají UNVERIFIED. Kontrola neměla oddělený profil. [Nezávislý T36b-Q](protokoly/T36b.md#závěrečný-průchod-v-cloudovém-chromium-2-1-2027) doložil dílčí K2, řez a náhradní 3D, ale našel **FAIL K12** při dělení A2 → A4. Balíček se neměnil, T36b ani T37 nejsou přijaté. Fyzický tisk nelze v tomto cloudu doložit.
+
 **Archiv původního T36b-A, T36b nepřijato.** Zdroj `7b324a6633cefbefc68b1380f96a6ad1adc3718d`, build `70721fa1fd571046e90c3c914034fdc1400da8dd`, WASM SHA-256 `22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034`; původní soupis 271 souborů je v commitu `63604d62ca17e151311606d28c19bfad2feb6dff`, [postup a otisk balíčku](reference/sestaveni.md), [protokol](protokoly/T36b.md). Kanonický `git archive --format=tar` původního výstupu má SHA-256 `ed0af5072bee780117990b50385307cb70d59116451d8881d7357db22d7918d6`. V nové čisté Git kopii i po rozbalení archivu se shodovaly otisky všech souborů včetně PDF.js. To potvrzuje uložený historický artefakt, ne chování aplikace. Na jediném novém zmrazeném kandidátu doložit:
 
 | ID | Otevřené očekávání |
 | --- | --- |
 | T36b-A-ACCEPT | Technická část doložena: zdrojový commit, uložený balíček, SHA-256, návod k sestavení i návratu jsou dostupné. Skutečné spuštění a návrat v UI **UNVERIFIED**, při závěrečné kontrole ověřit. |
-| T36b-Q · UNVERIFIED | Nový nezávislý read-only kontrolor ověří K2/K11/K12 včetně řezu po úpravě, společného popisu a náhradního 3D. |
+| T36b-Q · otevřeno | [Nový průchod](protokoly/T36b.md#závěrečný-průchod-v-cloudovém-chromium-2-1-2027) doložil dílčí K2, řez a náhradní Canvas. Dělení A2 → A4 má pozorovaný FAIL. Celý rozsah úlohy není přijat. |
 | T36b-Q-ACCEPT · UNVERIFIED | Fyzický tisk 100 %: délka 6 m při 1 : 50 skutečně 120 mm na papíře; samostatný řez a společný popis. |
 | K2 · UNVERIFIED | Úprava překladu, historie a odpovídající řez ze stejné revize. |
 | K11 · UNVERIFIED | Úplná 3D stavba a sítě, vrstvy, kamera, řez a náhradní Canvas. |
-| K12 · UNVERIFIED | PDF.js podklad, kompletní a dělené výkresy, samostatný řez a fyzické měřítko. |
+| K12 · FAIL dílčí zkoušky | Dělení A2 → A4 skončilo hlášením `PDF se nepodařilo připravit: undefined`. PDF.js podklad, soubor výkresů a fyzické měřítko zůstávají UNVERIFIED. |
 | T36b-BLOCK-ACCEPT · UNVERIFIED | Technický balíček je doložen, ale kontrolor musí doložit řez, tisk a náhradní 3D; bez toho T36b nepřijmout. Bez nasazení. |
 
 Závěrečnou kontrolu proveď podle T37–T40 a T36b-Q na stejném artefaktu; při změně kódu či balíčku obnov kandidáta podle [START](START.md#obnova-po-změně-kontrolovaného-sestavení). Před T40/COMPLETE/release nesmí zůstat otevřeno.

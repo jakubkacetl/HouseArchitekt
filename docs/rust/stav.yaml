@@ -10,7 +10,7 @@ next_block: T37
 card: docs/rust/bloky/T37.yaml
 next_step: verify
 next_task: T37-A
-next_action: T37 na neměnném kandidátu e28b8c8d44d1db11c1276a8a62c02a04918a2895 čeká na stabilní nativní cloudové UI a souborový dialog pro skutečný export/import JSON K1/K4/K5b a podporu drženého K3 gesta. Jakub nativní prohlížeč výhradně v cloud VM výslovně povolil 2. 1. 00:30 CET; dosavadní pokusy nepřinesly soubor ani průkazný import. Znovu ověřovat pouze při změně technické dostupnosti, bez obcházení omezení. Celé K1-K13 UNVERIFIED.
+next_action: T37 na neměnném kandidátu e28b8c8d44d1db11c1276a8a62c02a04918a2895 čeká na průkazný obousměrný JSON souborový přenos K1, import K4, záchranný export K5b, oddělené profily a držené gesto K3. Další cloudový pokus 2. 1. 2027 opět nedoložil soubor ani import. Nezávislá dílčí zkouška T36b-Q zjistila FAIL dělení A2 na A4 v K12; před přijetím je nutná oprava, nové zmrazení kandidáta a dotčené kontroly. Ostatní K zůstávají UNVERIFIED.
 implemented_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T12, T13a, T13b, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27a, T27b, T28, T29, T30, T31a, T31b, T32, T33, T34, T35, T36a, T36b]
 implemented_tasks: []
 accepted_blocks: [T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07, T08, T09, T10a, T10b, T11, T13a, T14]
@@ -27,7 +27,7 @@ deferred_blocks:
     build_sha: e28b8c8d44d1db11c1276a8a62c02a04918a2895
     wasm_sha256: 22061e757c9ec65d0018e7f5d601e55bd0683266c5a9d9e34eef3fe803506034
     package_sha256: fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b
-    checks: {K2: UNVERIFIED, K11: UNVERIFIED, K12: UNVERIFIED}
+    checks: {K2: UNVERIFIED, K11: UNVERIFIED, K12: FAIL}
     independent_review: {id: T36b-Q, status: UNVERIFIED}
     evidence: Čistá regenerace balíčku z nezměněného Rust/WASM a opravených dvou JS zdrojů, úplný soupis 271 souborů včetně PDF.js, deterministický tar otisk a shoda po nové čisté Git kopii jsou technicky doloženy; UI ani akceptační scénáře neproběhly. Starý kandidát a K5 FAIL zůstávají v T37.
     remaining:
@@ -692,7 +692,7 @@ deferred_blocks:
     required_before: [T40, COMPLETE, release]
 accepted_tasks: []
 active_tasks: []
-blocker: T37-A/B nemohou dokončit K1, K3, K4 a K5b kvůli nestabilnímu nativnímu cloudovému UI a souborovému dialogu. Souhlas k nativnímu Chromium výhradně v cloud VM je udělen; A nedostal okno, B otevřel Open File, ale výběr souboru zůstal No file chosen a reset ovládání okno zavřel. Skutečný JSON download/import ani držené gesto nejsou doloženy. Bez dalšího stejného pokusu nebo obcházení politik.
+blocker: T37-A/B nemohou dokončit K1, K3, K4 a K5b kvůli nepřesvědčivému souborovému dialogu, nedoloženému stažení, chybějícím odděleným profilům a drženému gestu. Pokus 2. 1. 2027 v nativním Chromium znovu skončil No file chosen. T36b-Q navíc pozoroval FAIL K12 při dělení A2 na A4, PDF se nepodařilo připravit. Fyzický tisk v cloudovém prostředí není dostupný. Viz protokoly T37 a T36b.
 roles:
   orchestrator: {model: gpt-6.3-astra, reasoning_effort: medium, count: 1}
   worker: {model: gpt-6-sol, reasoning_effort: medium}
@@ -733,7 +733,7 @@ candidate:
   artifact: "git:e28b8c8d44d1db11c1276a8a62c02a04918a2895:dist/rust; git archive --format=tar"
   sha256: fb09c07240986c23394700345fb0dbe89b71375d4f046a1df615b7928791ce9b
   passed: []
-  failed: []
-  unverified: [K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13]
+  failed: [K12]
+  unverified: [K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K13]
 deployment_started: false
 solidcraft_started: false
