@@ -36,7 +36,14 @@ pub fn pages_json(
         .nth(sheet_index)
         .ok_or("Vybraný list neexistuje.")?;
     let source_id = format!("{}:{:?}", sheet.floor_id, sheet.kind);
-    let page = printing::pdf::sheet(sheet, request.scale_denominator)?;
+    let mut page = printing::pdf::sheet(sheet, request.scale_denominator)?;
+    // T35 volí nejmenší vhodný papír. Pro dělení polož menší list na A2
+    // při stejných papírových souřadnicích; větší list zůstane odmítnut.
+    if page.width_mm < 594.0 {
+        page.width_mm = 594.0;
+        page.height_mm = 420.0;
+        page.format = "A2";
+    }
     let mut fingerprint = std::collections::hash_map::DefaultHasher::new();
     serde_json::to_string(project.source())
         .map_err(|e| e.to_string())?

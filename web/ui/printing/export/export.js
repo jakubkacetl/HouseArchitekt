@@ -219,7 +219,7 @@ export function startPdfExport(root, { getActive, getOptions }) {
       link.download = `${metadata.name.replace(/[^\p{L}\p{N}._-]+/gu, "-")}-${section ? "rez" : "listy"}.pdf`;
       link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
       status.textContent = `PDF připraveno: ${pages.length} ${pages.length === 1 ? "list" : "listů"}. Tiskněte ve skutečné velikosti (100 %).`;
-    } catch (error) { status.textContent = `PDF se nepodařilo připravit: ${error.message}`; }
+    } catch (error) { status.textContent = `PDF se nepodařilo připravit: ${error instanceof Error ? error.message : String(error)}`; }
     finally { button.disabled = false; }
   });
 }
